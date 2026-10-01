@@ -118,26 +118,24 @@ fun ModelPicker(
             model.displayName.ifEmpty { model.name },
             style = MaterialTheme.typography.bodyMedium,
           )
-          if (!model.isAiCore) {
-            Row(
-              horizontalArrangement = Arrangement.spacedBy(4.dp),
-              verticalAlignment = Alignment.CenterVertically,
-            ) {
-              StatusIcon(
-                task = task,
-                model = model,
-                downloadStatus = modelManagerUiState.modelDownloadStatus[model.name],
-              )
-              Text(
-                if (model.downloadInfo.localRelativeDirPathOverride.isEmpty()) {
-                  model.downloadInfo.sizeInBytes.humanReadableSize()
-                } else {
-                  "{ext_file_dir}/${model.downloadInfo.localRelativeDirPathOverride}"
-                },
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = labelSmallNarrow.copy(lineHeight = 10.sp),
-              )
-            }
+          Row(
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            StatusIcon(
+              task = task,
+              model = model,
+              downloadStatus = modelManagerUiState.modelDownloadStatus[model.name],
+            )
+            Text(
+              if (model.downloadInfo.localRelativeDirPathOverride.isEmpty()) {
+                model.downloadInfo.sizeInBytes.humanReadableSize()
+              } else {
+                "{ext_file_dir}/${model.downloadInfo.localRelativeDirPathOverride}"
+              },
+              color = MaterialTheme.colorScheme.onSurfaceVariant,
+              style = labelSmallNarrow.copy(lineHeight = 10.sp),
+            )
           }
         }
         if (selected) {

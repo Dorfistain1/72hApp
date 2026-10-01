@@ -21,7 +21,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Log
 import androidx.compose.ui.graphics.asImageBitmap
-import cz.app72h.asistent.proto.AudioMessageProto
 import cz.app72h.asistent.proto.ChatMessageProto
 import cz.app72h.asistent.proto.ChatSideProto
 import java.io.File
@@ -127,30 +126,6 @@ object ChatMessageMapper {
             null
           }
         }
-        "AUDIO_CLIP" -> {
-          val firstAudio = protoMsg.audioClipsList.firstOrNull()
-          if (firstAudio != null) {
-            try {
-              ChatMessageAudioClip(
-                audioData = File(firstAudio.filePath).readBytes(),
-                sampleRate = firstAudio.sampleRate,
-                side = side,
-                latencyMs = protoMsg.latencyMs,
-                persistedPath = firstAudio.filePath,
-              )
-            } catch (e: Exception) {
-              Log.e(
-                TAG,
-                "Failed to deserialize audio clip from ${firstAudio.filePath}: ${e.message}",
-                e,
-              )
-              null
-            }
-          } else {
-            Log.e(TAG, "Failed to deserialize AUDIO_CLIP message: audioClipsList is empty")
-            null
-          }
-        }
         else -> {
           Log.w(TAG, "Unsupported messageType: ${protoMsg.messageType}")
           null
@@ -241,42 +216,6 @@ object ChatMessageMapper {
                     Log.e(TAG, "Failed to serialize image to ${file.absolutePath}: ${e.message}", e)
                   }
                 }
-              }
-            }
-          }
-        }
-        is ChatMessageAudioClip -> {
-          builder
-            .setMessageType("AUDIO_CLIP")
-            .setSide(mapChatSide(msg.side))
-            .setLatencyMs(msg.latencyMs)
-          msg.persistenceMutex.withLock {
-            val cachedPath = msg.persistedPath
-            if (cachedPath != null) {
-              val audioProto =
-                AudioMessageProto.newBuilder()
-                  .setFilePath(cachedPath)
-                  .setSampleRate(msg.sampleRate)
-                  .build()
-              builder.addAudioClips(audioProto)
-            } else if (context != null) {
-              val fileName = "audio_${sessionId}_$now.pcm"
-              val file = File(context.cacheDir, fileName)
-              try {
-                FileOutputStream(file).use { fos -> fos.write(msg.audioData) }
-                msg.persistedPath = file.absolutePath
-                val audioProto =
-                  AudioMessageProto.newBuilder()
-                    .setFilePath(file.absolutePath)
-                    .setSampleRate(msg.sampleRate)
-                    .build()
-                builder.addAudioClips(audioProto)
-              } catch (e: Exception) {
-                Log.e(
-                  TAG,
-                  "Failed to serialize audio clip to ${file.absolutePath}: ${e.message}",
-                  e,
-                )
               }
             }
           }

@@ -22,9 +22,6 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStoreFile
 import cz.app72h.asistent.AppLifecycleProvider
-import cz.app72h.asistent.BenchmarkResultsSerializer
-import cz.app72h.asistent.BuildConfig
-import cz.app72h.asistent.CutoutsSerializer
 import cz.app72h.asistent.GalleryLifecycleProvider
 import cz.app72h.asistent.SettingsSerializer
 import cz.app72h.asistent.SkillsSerializer
@@ -35,12 +32,9 @@ import cz.app72h.asistent.data.DefaultChatSessionRepository
 import cz.app72h.asistent.data.DefaultDataStoreRepository
 import cz.app72h.asistent.data.DefaultDownloadRepository
 import cz.app72h.asistent.data.DownloadRepository
-import cz.app72h.asistent.proto.BenchmarkResults
-import cz.app72h.asistent.proto.CutoutCollection
 import cz.app72h.asistent.proto.Settings
 import cz.app72h.asistent.proto.Skills
 import cz.app72h.asistent.proto.UserData
-import com.squareup.moshi.Moshi
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -59,25 +53,11 @@ internal object AppModule {
     return SettingsSerializer
   }
 
-  // Provides the CutoutSerializer
-  @Provides
-  @Singleton
-  fun provideCutoutSerializer(): Serializer<CutoutCollection> {
-    return CutoutsSerializer
-  }
-
   // Provides the UserDataSerializer
   @Provides
   @Singleton
   fun provideUserDataSerializer(): Serializer<UserData> {
     return UserDataSerializer
-  }
-
-  // Provides the BenchmarkResultsSerializer
-  @Provides
-  @Singleton
-  fun provideBenchmarkResultsSerializer(): Serializer<BenchmarkResults> {
-    return BenchmarkResultsSerializer
   }
 
   // Provides the SkillsSerializer
@@ -100,19 +80,6 @@ internal object AppModule {
     )
   }
 
-  // Provides DataStore<CutoutCollection>
-  @Provides
-  @Singleton
-  fun provideCutoutsDataStore(
-    @ApplicationContext context: Context,
-    cutoutsSerializer: Serializer<CutoutCollection>,
-  ): DataStore<CutoutCollection> {
-    return DataStoreFactory.create(
-      serializer = cutoutsSerializer,
-      produceFile = { context.dataStoreFile("cutouts.pb") },
-    )
-  }
-
   // Provides DataStore<UserData>
   @Provides
   @Singleton
@@ -123,19 +90,6 @@ internal object AppModule {
     return DataStoreFactory.create(
       serializer = userDataSerializer,
       produceFile = { context.dataStoreFile("user_data.pb") },
-    )
-  }
-
-  // Provides DataStore<BenchmarkResults>
-  @Provides
-  @Singleton
-  fun provideBenchmarkResultsDataStore(
-    @ApplicationContext context: Context,
-    benchmarkResultsSerializer: Serializer<BenchmarkResults>,
-  ): DataStore<BenchmarkResults> {
-    return DataStoreFactory.create(
-      serializer = benchmarkResultsSerializer,
-      produceFile = { context.dataStoreFile("benchmark_results.pb") },
     )
   }
 
@@ -165,15 +119,11 @@ internal object AppModule {
   fun provideDataStoreRepository(
     dataStore: DataStore<Settings>,
     userDataDataStore: DataStore<UserData>,
-    cutoutsDataStore: DataStore<CutoutCollection>,
-    benchmarkResultsStore: DataStore<BenchmarkResults>,
     skillsDataStore: DataStore<Skills>,
   ): DataStoreRepository {
     return DefaultDataStoreRepository(
       dataStore,
       userDataDataStore,
-      cutoutsDataStore,
-      benchmarkResultsStore,
       skillsDataStore,
     )
   }
@@ -193,11 +143,5 @@ internal object AppModule {
     lifecycleProvider: AppLifecycleProvider,
   ): DownloadRepository {
     return DefaultDownloadRepository(context, lifecycleProvider)
-  }
-
-  @Provides
-  @Singleton
-  fun provideMoshi(): Moshi {
-    return Moshi.Builder().build()
   }
 }

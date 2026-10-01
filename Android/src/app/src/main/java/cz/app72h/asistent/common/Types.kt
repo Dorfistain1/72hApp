@@ -16,18 +16,13 @@
 
 package cz.app72h.asistent.common
 
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 
 interface LatencyProvider {
   val latencyMs: Float
 }
 
-data class Classification(val label: String, val score: Float, val color: Color)
-
 data class JsonObjAndTextContent<T>(val jsonObj: T, val textContent: String)
-
-class AudioClip(val audioData: ByteArray, val sampleRate: Int)
 
 data class SkillTryOutChip(
   val icon: ImageVector,

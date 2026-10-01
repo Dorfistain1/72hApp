@@ -1,0 +1,59 @@
+/*
+ * Copyright 2026 The 72hApp Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package cz.app72h.asistent.data
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The model list ships inside the APK, so it must be valid and login-free on its own. */
+class BundledModelAllowlistTest {
+  private val models =
+    parseModelAllowlist(File("src/main/assets/$BUNDLED_MODEL_ALLOWLIST_ASSET").readText())
+      .models
+      .map { it.toModel() }
+
+  @Test
+  fun offersGemma4AndQwen() {
+    assertEquals(listOf("Gemma-4-E2B-it", "Qwen2.5-1.5B-Instruct"), models.map { it.name })
+  }
+
+  @Test
+  fun downloadsAreDirectHuggingFaceUrlsPinnedToACommit() {
+    for (model in models) {
+      val url = model.downloadInfo.url
+      assertTrue(url, url.startsWith("https://huggingface.co/litert-community/"))
+      assertTrue(url, url.contains("/resolve/${model.downloadInfo.version}/"))
+    }
+  }
+
+  @Test
+  fun everyModelDefaultsToCpu() {
+    for (model in models) {
+      val accelerator = model.configs.single { it.key == ConfigKeys.ACCELERATOR }
+      assertEquals(model.name, Accelerator.CPU.label, accelerator.defaultValue)
+    }
+  }
+
+  @Test
+  fun everyModelIsOfferedForChat() {
+    for (model in models) {
+      assertTrue(model.name, model.llmProfile != null)
+    }
+  }
+}

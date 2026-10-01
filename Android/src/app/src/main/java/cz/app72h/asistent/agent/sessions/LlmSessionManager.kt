@@ -16,7 +16,6 @@
 
 package cz.app72h.asistent.agent.sessions
 
-import android.graphics.Bitmap
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.proto.ChatMessageProto
 import cz.app72h.asistent.proto.ChatSessionProto
@@ -40,8 +39,6 @@ fun generateSessionId(): String = UUID.randomUUID().toString()
  *
  * @property model The [Model] associated with this session configuration.
  * @property taskId The task ID associated with this session.
- * @property supportImage Whether image input is enabled for this session.
- * @property supportAudio Whether audio input is enabled for this session.
  * @property systemInstruction Optional system instruction prompt prefix.
  * @property tools List of tool providers available to the model.
  * @property enableConversationConstrainedDecoding Whether conversation constrained decoding is
@@ -50,8 +47,6 @@ fun generateSessionId(): String = UUID.randomUUID().toString()
 data class SessionConfig(
   val model: Model,
   val taskId: String,
-  val supportImage: Boolean = false,
-  val supportAudio: Boolean = false,
   val systemInstruction: Contents? = null,
   val tools: List<ToolProvider> = emptyList(),
   val enableConversationConstrainedDecoding: Boolean = false,
@@ -178,8 +173,6 @@ interface LlmSessionManager {
    *   summarization and reset begin.
    * @param onCompactionFinished Callback invoked when triggered compaction finishes, with `true` if
    *   context was compacted and conversation reset, or `false` if compaction failed.
-   * @param images Optional input images.
-   * @param audioClips Optional input audio clips.
    * @param extraContext Optional key-value parameters for engine inference (e.g.
    *   "enable_thinking").
    * @param messageIndex Optional sequential message index within the conversation for telemetry
@@ -194,8 +187,6 @@ interface LlmSessionManager {
     onError: (message: String) -> Unit = {},
     onCompactionStart: () -> Unit = {},
     onCompactionFinished: (Boolean) -> Unit = {},
-    images: List<Bitmap> = emptyList(),
-    audioClips: List<ByteArray> = emptyList(),
     extraContext: Map<String, String> = emptyMap(),
     messageIndex: Int? = null,
   )

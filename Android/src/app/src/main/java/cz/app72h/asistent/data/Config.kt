@@ -64,38 +64,6 @@ object ConfigKeys {
   val TEMPERATURE = ConfigKey("temperature", "Temperature", R.string.config_label_temperature)
   val DEFAULT_MAX_TOKENS =
     ConfigKey("default_max_tokens", "Default max tokens", R.string.config_label_default_max_tokens)
-  val DEFAULT_TOPK = ConfigKey("default_topk", "Default TopK", R.string.config_label_default_topk)
-  val DEFAULT_TOPP = ConfigKey("default_topp", "Default TopP", R.string.config_label_default_topp)
-  val DEFAULT_TEMPERATURE =
-    ConfigKey(
-      "default_temperature",
-      "Default temperature",
-      R.string.config_label_default_temperature,
-    )
-  val SUPPORT_IMAGE =
-    ConfigKey("support_image", "Support image", R.string.config_label_support_image)
-  val SUPPORT_AUDIO =
-    ConfigKey("support_audio", "Support audio", R.string.config_label_support_audio)
-  val SUPPORT_TINY_GARDEN =
-    ConfigKey(
-      "support_tiny_garden",
-      "Support tiny garden",
-      R.string.config_label_support_tiny_garden,
-    )
-  val SUPPORT_MOBILE_ACTIONS =
-    ConfigKey(
-      "support_mobile_actions",
-      "Support mobile actions",
-      R.string.config_label_support_mobile_actions,
-    )
-  val SUPPORT_THINKING =
-    ConfigKey("support_thinking", "Support thinking", R.string.config_label_support_thinking)
-  val SUPPORT_SPECULATIVE_DECODING =
-    ConfigKey(
-      "support_speculative_decoding",
-      "Support speculative decoding",
-      R.string.config_label_support_speculative_decoding,
-    )
   val ENABLE_THINKING =
     ConfigKey("enable_thinking", "Enable thinking", R.string.config_label_enable_thinking)
   val ENABLE_SPECULATIVE_DECODING =
@@ -112,41 +80,7 @@ object ConfigKeys {
     )
   val MAX_RESULT_COUNT =
     ConfigKey("max_result_count", "Max result count", R.string.config_label_max_result_count)
-  val USE_GPU = ConfigKey("use_gpu", "Use GPU", R.string.config_label_use_gpu)
   val ACCELERATOR = ConfigKey("accelerator", "Accelerator", R.string.config_label_accelerator)
-  val VISION_ACCELERATOR =
-    ConfigKey("vision_accelerator", "Vision accelerator", R.string.config_label_vision_accelerator)
-  val COMPATIBLE_ACCELERATORS =
-    ConfigKey(
-      "compatible_accelerators",
-      "Compatible accelerators",
-      R.string.config_label_compatible_accelerators,
-    )
-  val WARM_UP_ITERATIONS =
-    ConfigKey("warm_up_iterations", "Warm up iterations", R.string.config_label_warm_up_iterations)
-  val BENCHMARK_ITERATIONS =
-    ConfigKey(
-      "benchmark_iterations",
-      "Benchmark iterations",
-      R.string.config_label_benchmark_iterations,
-    )
-  val ITERATIONS = ConfigKey("iterations", "Iterations", R.string.config_label_iterations)
-  val THEME = ConfigKey("theme", "Theme", R.string.theme_title)
-  val NAME = ConfigKey("name", "Name", R.string.name)
-  val MODEL_TYPE = ConfigKey("model_type", "Model type", R.string.config_label_model_type)
-  val MODEL = ConfigKey("model", "Model", R.string.config_label_model)
-  val RESET_CONVERSATION_TURN_COUNT =
-    ConfigKey(
-      "reset_conversation_turn_count",
-      "Number of turns before the conversation resets",
-      R.string.config_label_reset_conversation_turn_count,
-    )
-  val PREFILL_TOKENS =
-    ConfigKey("prefill_tokens", "Prefill tokens", R.string.config_label_prefill_tokens)
-  val DECODE_TOKENS =
-    ConfigKey("decode_tokens", "Decode tokens", R.string.config_label_decode_tokens)
-  val NUMBER_OF_RUNS =
-    ConfigKey("number_of_runs", "Number of runs", R.string.config_label_number_of_runs)
 }
 
 /**
@@ -172,43 +106,6 @@ open class Config(
     /** Returns whether the context compaction feature is enabled via feature flags. */
     fun isContextCompactEnabled(): Boolean = false
 
-    /**
-     * Creates the configuration settings displayed when importing an LLM model.
-     *
-     * When [isForTestOnly] is true, specialized task toggles (`SUPPORT_TINY_GARDEN` and
-     * `SUPPORT_MOBILE_ACTIONS`) are omitted.
-     */
-    fun createLlmImportConfigs(
-      accelerators: List<Accelerator> = DEFAULT_ACCELERATORS,
-      isForTestOnly: Boolean = false,
-    ): List<Config> {
-      return buildList {
-        add(LabelConfig(key = ConfigKeys.NAME))
-        add(LabelConfig(key = ConfigKeys.MODEL_TYPE))
-        add(createMaxTokensSliderConfig(key = ConfigKeys.DEFAULT_MAX_TOKENS))
-        add(createTopKSliderConfig(key = ConfigKeys.DEFAULT_TOPK))
-        add(createTopPSliderConfig(key = ConfigKeys.DEFAULT_TOPP))
-        add(createTemperatureSliderConfig(key = ConfigKeys.DEFAULT_TEMPERATURE))
-        add(BooleanSwitchConfig(key = ConfigKeys.SUPPORT_IMAGE, defaultValue = false))
-        add(BooleanSwitchConfig(key = ConfigKeys.SUPPORT_AUDIO, defaultValue = false))
-        if (!isForTestOnly) {
-          add(BooleanSwitchConfig(key = ConfigKeys.SUPPORT_TINY_GARDEN, defaultValue = false))
-          add(BooleanSwitchConfig(key = ConfigKeys.SUPPORT_MOBILE_ACTIONS, defaultValue = false))
-        }
-        add(BooleanSwitchConfig(key = ConfigKeys.SUPPORT_THINKING, defaultValue = false))
-        add(
-          BooleanSwitchConfig(key = ConfigKeys.SUPPORT_SPECULATIVE_DECODING, defaultValue = false)
-        )
-        add(
-          SegmentedButtonConfig(
-            key = ConfigKeys.COMPATIBLE_ACCELERATORS,
-            defaultValue = accelerators.firstOrNull()?.label.orEmpty(),
-            options = accelerators.map { it.label },
-            allowMultiple = true,
-          )
-        )
-      }
-    }
   }
 }
 
@@ -465,37 +362,6 @@ private fun createAutoContextCompactConfig(): Config =
     needReinitialization = false,
     descriptionRes = R.string.config_desc_enable_context_compression,
   )
-
-/**
- * Creates the configuration settings for an AICore model.
- *
- * AICore models support setting topK and temperature (clamped between 0.0 and 1.0), but not topP.
- */
-fun createAICoreConfigs(
-  defaultMaxToken: Int = DEFAULT_MAX_TOKEN,
-  defaultTopK: Int = DEFAULT_TOPK,
-  defaultTemperature: Float = DEFAULT_TEMPERATURE,
-  accelerators: List<Accelerator> = DEFAULT_ACCELERATORS,
-  defaultMaxOutputTokens: Int = DEFAULT_MAX_OUTPUT_TOKEN,
-): List<Config> {
-  return listOf(
-    LabelConfig(key = ConfigKeys.MAX_TOKENS, defaultValue = "$defaultMaxToken"),
-    createMaxTokensSliderConfig(
-      key = ConfigKeys.MAX_OUTPUT_TOKENS,
-      defaultValue = defaultMaxOutputTokens,
-    ),
-    createTopKSliderConfig(defaultValue = defaultTopK),
-    createTemperatureSliderConfig(
-      sliderMax = MAX_TEMPERATURE_AI_CORE,
-      defaultValue = defaultTemperature,
-    ),
-    SegmentedButtonConfig(
-      key = ConfigKeys.ACCELERATOR,
-      defaultValue = accelerators[0].label,
-      options = accelerators.map { it.label },
-    ),
-  )
-}
 
 fun getConfigValueString(value: Any, config: Config): String {
   var strNewValue = "$value"

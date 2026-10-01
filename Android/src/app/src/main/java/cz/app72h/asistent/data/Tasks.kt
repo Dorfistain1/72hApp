@@ -135,27 +135,4 @@ data class Task(
 
 object BuiltInTaskId {
   const val LLM_CHAT = "llm_chat"
-  /** The "Test it" task for testing user-imported OSS models in a multi-turn chat conversation. */
-  const val LLM_TEST = "llm_test"
-  const val LLM_PROMPT_LAB = "llm_prompt_lab"
-  const val LLM_ASK_IMAGE = "llm_ask_image"
-  const val LLM_ASK_AUDIO = "llm_ask_audio"
-  const val LLM_MOBILE_ACTIONS = "llm_mobile_actions"
-  const val LLM_TINY_GARDEN = "llm_tiny_garden"
-  const val MP_SCRAPBOOK = "mp_scrapbook"
-  const val LLM_AGENT_CHAT = "llm_agent_chat"
-}
-
-private val allLegacyTaskIds: Set<String> =
-  setOf(
-    BuiltInTaskId.LLM_CHAT,
-    BuiltInTaskId.LLM_TEST,
-    BuiltInTaskId.LLM_PROMPT_LAB,
-    BuiltInTaskId.LLM_ASK_IMAGE,
-    BuiltInTaskId.LLM_ASK_AUDIO,
-    BuiltInTaskId.LLM_AGENT_CHAT,
-  )
-
-fun isLegacyTasks(id: String): Boolean {
-  return allLegacyTaskIds.contains(id)
 }

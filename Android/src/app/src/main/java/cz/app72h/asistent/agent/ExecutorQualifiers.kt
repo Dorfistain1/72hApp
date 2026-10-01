@@ -20,6 +20,3 @@ import javax.inject.Qualifier
 
 /** Qualifier annotation for standard LLM Chat runtime executor without skills or tools. */
 @Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class AiChatExecutor
-
-/** Qualifier annotation for Agent Chat runtime executor with skills and MCP tools enabled. */
-@Qualifier @Retention(AnnotationRetention.RUNTIME) annotation class AgentChatExecutor

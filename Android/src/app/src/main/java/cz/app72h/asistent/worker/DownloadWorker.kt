@@ -29,9 +29,9 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ForegroundInfo
 import androidx.work.WorkerParameters
+import cz.app72h.asistent.MainActivity
 import cz.app72h.asistent.common.getModelStorageDir
 import cz.app72h.asistent.data.KEY_MODEL_COMMIT_HASH
-import cz.app72h.asistent.data.KEY_MODEL_DOWNLOAD_ACCESS_TOKEN
 import cz.app72h.asistent.data.KEY_MODEL_DOWNLOAD_ERROR_MESSAGE
 import cz.app72h.asistent.data.KEY_MODEL_DOWNLOAD_FILE_NAME
 import cz.app72h.asistent.data.KEY_MODEL_DOWNLOAD_MODEL_DIR
@@ -41,7 +41,6 @@ import cz.app72h.asistent.data.KEY_MODEL_DOWNLOAD_REMAINING_MS
 import cz.app72h.asistent.data.KEY_MODEL_EXTRA_DATA_DOWNLOAD_FILE_NAMES
 import cz.app72h.asistent.data.KEY_MODEL_EXTRA_DATA_ONLY
 import cz.app72h.asistent.data.KEY_MODEL_EXTRA_DATA_URLS
-import cz.app72h.asistent.data.KEY_MODEL_IS_IMPORTED
 import cz.app72h.asistent.data.KEY_MODEL_IS_ZIP
 import cz.app72h.asistent.data.KEY_MODEL_NAME
 import cz.app72h.asistent.data.KEY_MODEL_START_UNZIPPING
@@ -102,14 +101,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     val version = inputData.getString(KEY_MODEL_COMMIT_HASH)!!
     val fileName = inputData.getString(KEY_MODEL_DOWNLOAD_FILE_NAME)
     val modelDir = inputData.getString(KEY_MODEL_DOWNLOAD_MODEL_DIR)!!
-    val isModelImported = inputData.getBoolean(KEY_MODEL_IS_IMPORTED, false)
     val isZip = inputData.getBoolean(KEY_MODEL_IS_ZIP, false)
     val unzippedDir = inputData.getString(KEY_MODEL_UNZIPPED_DIR)
     val extraDataFileUrls = inputData.getString(KEY_MODEL_EXTRA_DATA_URLS)?.split(",") ?: listOf()
     val extraDataFileNames =
       inputData.getString(KEY_MODEL_EXTRA_DATA_DOWNLOAD_FILE_NAMES)?.split(",") ?: listOf()
     val totalBytes = inputData.getLong(KEY_MODEL_TOTAL_BYTES, 0L)
-    val accessToken = inputData.getString(KEY_MODEL_DOWNLOAD_ACCESS_TOKEN)
 
     return withContext(Dispatchers.IO) {
       if (!isExtraDataOnly && (fileUrl == null || fileName == null)) {
@@ -140,37 +137,21 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
             val url = URL(file.url)
 
             val connection = url.openConnection() as HttpURLConnection
-            if (accessToken != null) {
-              Log.d(TAG, "Using access token: ${accessToken.subSequence(0, 10)}...")
-              connection.setRequestProperty("Authorization", "Bearer $accessToken")
-            }
 
             // Prepare output file's dir.
             val outputDir =
-              if (isModelImported) {
-                File(modelsDir, modelDir)
-              } else {
-                File(modelsDir, listOf(modelDir, version).joinToString(separator = File.separator))
-              }
+              File(modelsDir, listOf(modelDir, version).joinToString(separator = File.separator))
             if (!outputDir.exists()) {
               outputDir.mkdirs()
             }
 
             // Read the tmp file and see if it is partially downloaded.
             val outputTmpFile =
-              if (isModelImported) {
-                File(
-                  modelsDir,
-                  listOf(modelDir, "${file.fileName}.$TMP_FILE_EXT")
-                    .joinToString(separator = File.separator),
-                )
-              } else {
-                File(
-                  modelsDir,
-                  listOf(modelDir, version, "${file.fileName}.$TMP_FILE_EXT")
-                    .joinToString(separator = File.separator),
-                )
-              }
+              File(
+                modelsDir,
+                listOf(modelDir, version, "${file.fileName}.$TMP_FILE_EXT")
+                  .joinToString(separator = File.separator),
+              )
             val outputFileBytes = outputTmpFile.length()
             if (outputFileBytes > 0) {
               Log.d(
@@ -386,7 +367,7 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
     val content = "Downloading in progress: $progress%"
 
     val intent =
-      Intent(applicationContext, Class.forName("cz.app72h.asistent.MainActivity")).apply {
+      Intent(applicationContext, MainActivity::class.java).apply {
         flags = Intent.FLAG_ACTIVITY_SINGLE_TOP
       }
     val pendingIntent =

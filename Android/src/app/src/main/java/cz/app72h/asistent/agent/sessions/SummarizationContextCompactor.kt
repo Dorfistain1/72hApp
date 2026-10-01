@@ -134,8 +134,6 @@ class SummarizationContextCompactor @Inject constructor() : ContextCompactor {
               Message.model(Contents.of(summaryText)),
             )
 
-          val supportImage = sessionConfig?.supportImage ?: false
-          val supportAudio = sessionConfig?.supportAudio ?: false
           val systemInstruction = sessionConfig?.systemInstruction
           val tools = sessionConfig?.tools ?: emptyList()
           val enableConversationConstrainedDecoding =
@@ -145,8 +143,6 @@ class SummarizationContextCompactor @Inject constructor() : ContextCompactor {
             currentCoroutineContext().ensureActive()
             model.runtimeHelper.resetConversation(
               model = model,
-              supportImage = supportImage,
-              supportAudio = supportAudio,
               systemInstruction = systemInstruction,
               tools = tools,
               enableConversationConstrainedDecoding = enableConversationConstrainedDecoding,

@@ -16,8 +16,6 @@
 
 package cz.app72h.asistent.data
 
-import com.google.gson.annotations.SerializedName
-
 /**
  * Strongly-typed metadata for a model in the model allowlist.
  *

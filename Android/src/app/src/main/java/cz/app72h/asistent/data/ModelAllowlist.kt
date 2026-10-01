@@ -20,6 +20,7 @@ import android.os.Build
 import android.util.Log
 import cz.app72h.asistent.common.isPixel10
 import cz.app72h.asistent.common.isPixelDevice
+import com.google.gson.Gson
 import com.google.gson.annotations.SerializedName
 
 private const val TAG = "AGModelAllowlist"
@@ -29,8 +30,6 @@ data class DefaultConfig(
   @SerializedName("topP") val topP: Float?,
   @SerializedName("temperature") val temperature: Float?,
   @SerializedName("accelerators") val accelerators: String?,
-  @SerializedName("visionAccelerator") val visionAccelerator: String?,
-  @SerializedName("audioAccelerator") val audioAccelerator: String? = null,
   @SerializedName("maxContextLength") val maxContextLength: Int?,
   @SerializedName("maxTokens") val maxTokens: Int?,
 )
@@ -54,10 +53,6 @@ data class AllowedModel(
   val defaultConfig: DefaultConfig? = null,
   val taskTypes: List<String>,
   val disabled: Boolean? = null,
-  val llmSupportImage: Boolean? = null,
-  val llmSupportAudio: Boolean? = null,
-  val llmSupportTinyGarden: Boolean? = null,
-  val llmSupportMobileActions: Boolean? = null,
   val capabilities: List<ModelCapability>? = null,
   val minDeviceMemoryInGb: Int? = null,
   val bestForTaskTypes: List<String>? = null,
@@ -65,8 +60,6 @@ data class AllowedModel(
   val url: String? = null,
   val socToModelFiles: Map<String, SocModelFile>? = null,
   val runtimeType: RuntimeType? = null,
-  val aicoreReleaseStage: AICoreModelReleaseStage? = null,
-  val aicorePreference: AICoreModelPreference? = null,
   val parentModelName: String? = null,
   val variantLabel: String? = null,
   val capabilityToTaskTypes: Map<ModelCapability, List<String>>? = null,
@@ -99,18 +92,11 @@ data class AllowedModel(
     }
 
     // Config.
-    val isLlmModel =
-      taskTypes.contains(BuiltInTaskId.LLM_CHAT) ||
-        taskTypes.contains(BuiltInTaskId.LLM_PROMPT_LAB) ||
-        taskTypes.contains(BuiltInTaskId.LLM_ASK_AUDIO) ||
-        taskTypes.contains(BuiltInTaskId.LLM_ASK_IMAGE) ||
-        taskTypes.contains(BuiltInTaskId.LLM_MOBILE_ACTIONS) ||
-        taskTypes.contains(BuiltInTaskId.LLM_TINY_GARDEN)
+    val isLlmModel = taskTypes.contains(BuiltInTaskId.LLM_CHAT)
     var configs: MutableList<Config> = mutableListOf()
     var llmMaxToken = DEFAULT_MAX_TOKEN
     var llmMaxContextLength: Int? = null
     var accelerators: List<Accelerator> = DEFAULT_ACCELERATORS
-    var visionAccelerator: Accelerator = DEFAULT_VISION_ACCELERATOR
 
     var finalDescription = description
     var acceleratorsStr = defaultConfig?.accelerators
@@ -135,9 +121,6 @@ data class AllowedModel(
       }
     }
 
-    Accelerator.fromLabel(defaultConfig?.visionAccelerator)?.let { visionAccelerator = it }
-    val audioAccelerator = Accelerator.fromLabel(defaultConfig?.audioAccelerator)
-
     if (isLlmModel) {
       val defaultTopK: Int = defaultConfig?.topK ?: DEFAULT_TOPK
       val defaultTopP: Float = defaultConfig?.topP ?: DEFAULT_TOPP
@@ -148,14 +131,7 @@ data class AllowedModel(
         accelerators.size == 1 &&
           (accelerators[0] == Accelerator.NPU || accelerators[0] == Accelerator.TPU)
       configs =
-        (if (runtimeType == RuntimeType.AICORE) {
-            createAICoreConfigs(
-              defaultTopK = defaultTopK,
-              defaultTemperature = if (defaultTemperature > 1.0f) 1.0f else defaultTemperature,
-              defaultMaxToken = llmMaxToken,
-              accelerators = accelerators,
-            )
-          } else if (npuOnly) {
+        (if (npuOnly) {
             createLlmChatConfigsForNpuModel(
               defaultMaxToken = llmMaxToken,
               accelerators = accelerators,
@@ -176,12 +152,7 @@ data class AllowedModel(
           .toMutableList()
     }
 
-    var learnMoreUrl = if (modelId.isEmpty()) "" else "https://huggingface.co/${modelId}"
-
-    if (runtimeType == RuntimeType.AICORE) {
-      downloadUrl = ""
-      learnMoreUrl = "https://developers.google.com/ml-kit/terms"
-    }
+    val learnMoreUrl = if (modelId.isEmpty()) "" else "https://huggingface.co/${modelId}"
 
     // Misc.
     var showRunAgainButton = true
@@ -202,8 +173,6 @@ data class AllowedModel(
     val llmProfile =
       if (isLlmModel) {
         LlmProfile(
-          supportTinyGarden = llmSupportTinyGarden == true,
-          supportMobileActions = llmSupportMobileActions == true,
           maxTokens = llmMaxToken,
         )
       } else {
@@ -220,16 +189,10 @@ data class AllowedModel(
       backendSpec =
         BackendSpec(
           runtimeType = runtimeType ?: RuntimeType.LITERT_LM,
-          aicoreReleaseStage = aicoreReleaseStage,
-          aicorePreference = aicorePreference,
           accelerators = accelerators,
-          visionAccelerator = visionAccelerator,
-          audioAccelerator = audioAccelerator,
         ),
       hierarchy = ModelHierarchy(parentModelName = parentModelName, variantLabel = variantLabel),
       llmProfile = llmProfile,
-      supportImage = llmSupportImage == true,
-      supportAudio = llmSupportAudio == true,
       capabilities = capabilities ?: emptyList(),
       capabilityToTaskTypes = capabilityToTaskTypes ?: emptyMap(),
       bestForTaskIds = bestForTaskTypes ?: listOf(),
@@ -242,22 +205,15 @@ data class AllowedModel(
   }
 }
 
-/** Specific device requirements grouped by a descriptive name. */
-data class NamedDeviceGroup(
-  @SerializedName("groupName") val groupName: String,
-  @SerializedName("description") val description: String? = null,
-  @SerializedName("deviceModels") val deviceModels: List<String>,
-)
-
-/** Hardware-based constraints for model deployment. */
-data class DeviceRequirements(
-  @SerializedName("allowedDeviceGroups") val allowedDeviceGroups: List<NamedDeviceGroup>? = null
-)
-
 /** The model allowlist. */
 data class ModelAllowlist(
   val models: List<AllowedModel>,
-  @SerializedName("aicoreRequirements") val aicoreRequirements: DeviceRequirements? = null,
   /** Flag overrides configured remotely via the allowlist. */
   @SerializedName("flags") val flags: Map<String, Boolean> = emptyMap(),
 )
+
+/** Asset holding the model list bundled in the APK. See docs/models.md. */
+const val BUNDLED_MODEL_ALLOWLIST_ASSET = "model_allowlist.json"
+
+fun parseModelAllowlist(json: String): ModelAllowlist =
+  Gson().fromJson(json, ModelAllowlist::class.java)

@@ -17,7 +17,6 @@
 package cz.app72h.asistent.agent.sessions
 
 import android.content.Context
-import android.graphics.Bitmap
 import android.util.Log
 import cz.app72h.asistent.data.ChatSessionRepository
 import cz.app72h.asistent.data.Config
@@ -114,8 +113,6 @@ constructor(
         try {
           config.model.runtimeHelper.resetConversation(
             model = config.model,
-            supportImage = config.supportImage,
-            supportAudio = config.supportAudio,
             systemInstruction = config.systemInstruction,
             tools = config.tools,
             enableConversationConstrainedDecoding = config.enableConversationConstrainedDecoding,
@@ -149,8 +146,6 @@ constructor(
         try {
           config.model.runtimeHelper.resetConversation(
             model = config.model,
-            supportImage = config.supportImage,
-            supportAudio = config.supportAudio,
             systemInstruction = config.systemInstruction,
             tools = config.tools,
             enableConversationConstrainedDecoding = config.enableConversationConstrainedDecoding,
@@ -183,8 +178,6 @@ constructor(
         try {
           config.model.runtimeHelper.resetConversation(
             model = config.model,
-            supportImage = config.supportImage,
-            supportAudio = config.supportAudio,
             systemInstruction = config.systemInstruction,
             tools = config.tools,
             enableConversationConstrainedDecoding = enableConversationConstrainedDecoding,
@@ -292,8 +285,6 @@ constructor(
     onError: (message: String) -> Unit,
     onCompactionStart: () -> Unit,
     onCompactionFinished: (Boolean) -> Unit,
-    images: List<Bitmap>,
-    audioClips: List<ByteArray>,
     extraContext: Map<String, String>,
     messageIndex: Int?,
   ) {
@@ -343,8 +334,6 @@ constructor(
     model.runtimeHelper.runInference(
       model = model,
       input = input,
-      images = images,
-      audioClips = audioClips,
       extraContext = extraContext.ifEmpty { null },
       sessionId = sessionId,
       messageIndex = messageIndex,

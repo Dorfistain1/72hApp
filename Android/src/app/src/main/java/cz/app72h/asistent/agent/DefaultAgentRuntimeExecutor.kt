@@ -86,8 +86,6 @@ open class DefaultAgentRuntimeExecutor(
       SessionConfig(
         model = config.model,
         taskId = config.taskId,
-        supportImage = config.supportImage,
-        supportAudio = config.supportAudio,
         systemInstruction = effectiveSystemInstruction,
         tools = toolsProvider.getLiteRtToolProviders(),
       )
@@ -105,8 +103,6 @@ open class DefaultAgentRuntimeExecutor(
       context = context,
       model = config.model,
       taskId = config.taskId,
-      supportImage = config.supportImage,
-      supportAudio = config.supportAudio,
       onDone = onDone,
       systemInstruction = effectiveSystemInstruction,
       tools = toolsProvider.getLiteRtToolProviders(),
@@ -139,10 +135,6 @@ open class DefaultAgentRuntimeExecutor(
       tools = toolsProvider.getAvailableTools(),
       context = session.toolExecutionContext,
     )
-
-    val images = request.attachments.filterIsInstance<Attachment.ImageBitmap>().map { it.bitmap }
-    val audioClips =
-      request.attachments.filterIsInstance<Attachment.AudioBytes>().map { it.audioBytes }
 
     val finalResponse = StringBuilder()
     val extraContext =
@@ -200,8 +192,6 @@ open class DefaultAgentRuntimeExecutor(
       onError = onError,
       onCompactionStart = onCompactionStart,
       onCompactionFinished = onCompactionFinished,
-      images = images,
-      audioClips = audioClips,
       extraContext = extraContext,
       messageIndex = messageIndex,
     )
@@ -253,8 +243,6 @@ open class DefaultAgentRuntimeExecutor(
       SessionConfig(
         model = config.model,
         taskId = config.taskId,
-        supportImage = config.supportImage,
-        supportAudio = config.supportAudio,
         systemInstruction = effectiveSystemInstruction,
         tools = toolsProvider.getLiteRtToolProviders(),
       )

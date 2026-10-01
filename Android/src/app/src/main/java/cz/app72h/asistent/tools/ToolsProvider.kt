@@ -24,8 +24,7 @@ interface ToolsProvider {
   fun getAvailableTools(): List<ToolDefinition>
 
   /**
-   * Registers a new tool definition at runtime (e.g., dynamically connected MCP servers or user
-   * skills).
+   * Registers a new tool definition at runtime (e.g., skills).
    */
   fun registerTool(tool: ToolDefinition)
 

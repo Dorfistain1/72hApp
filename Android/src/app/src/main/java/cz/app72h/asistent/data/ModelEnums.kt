@@ -26,15 +26,5 @@ enum class ModelCapability {
 enum class RuntimeType {
   @SerializedName("unknown") UNKNOWN,
   @SerializedName("litert_lm") LITERT_LM,
-  @SerializedName("aicore") AICORE,
 }
 
-enum class AICoreModelReleaseStage {
-  @SerializedName("stable") STABLE,
-  @SerializedName("preview") PREVIEW,
-}
-
-enum class AICoreModelPreference {
-  @SerializedName("fast") FAST,
-  @SerializedName("full") FULL,
-}

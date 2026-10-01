@@ -20,12 +20,7 @@ import android.content.Context
 
 /** Download and storage metadata for model files. */
 data class ModelDownloadInfo(
-  /**
-   * The URL to download the model from.
-   *
-   * If the url is from HuggingFace, we will automatically prompt users to fetch access token if the
-   * model is gated.
-   */
+  /** The URL to download the model from. Must be public: the app has no login. */
   val url: String = "",
 
   /**
@@ -96,9 +91,6 @@ data class ModelDownloadInfo(
    */
   val localModelFilePathOverride: String = "",
 
-  /** Whether the model is imported or not. */
-  val imported: Boolean = false,
-
   /**
    * The model files that this model can be upgraded from.
    *
@@ -115,13 +107,6 @@ data class ModelDownloadInfo(
    */
   val updateInfo: String = "",
 ) {
-  /**
-   * Transient access token for downloading gated models.
-   *
-   * Declared in the class body so it is excluded from [equals] and [hashCode].
-   */
-  var accessToken: String? = null
-
   /**
    * The total size in bytes for this model.
    *

@@ -20,18 +20,13 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.Bitmap
-import android.util.Log
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.VisibilityThreshold
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,28 +42,21 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ThumbDown
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -85,7 +73,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -99,17 +86,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cz.app72h.asistent.R
-import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.Config
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.ui.common.AudioAnimation
 import cz.app72h.asistent.ui.common.ErrorDialog
-import cz.app72h.asistent.ui.common.FloatingBanner
 import cz.app72h.asistent.ui.common.RotationalLoader
 import cz.app72h.asistent.ui.common.ScrollToBottomButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
@@ -122,8 +105,6 @@ import kotlinx.coroutines.launch
 private const val TAG = "AGChatPanel"
 private const val SCROLL_ANIMATION_DURATION_MS = 300
 
-private const val TEST_CHAT_LIMITED_NOTE_PROMO_ID = "test_chat_limited_functionality_note"
-
 /** Composable function for the main chat panel, displaying messages and handling user input. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,21 +115,12 @@ fun ChatPanel(
   viewModel: ChatViewModel,
   innerPadding: PaddingValues,
   modifier: Modifier = Modifier,
-  skillCount: Int = 0,
-  mcpCount: Int = 0,
   onSendMessage: (Model, List<ChatMessage>) -> Unit,
   onRunAgainClicked: (Model, ChatMessage) -> Unit,
-  onBenchmarkClicked: (Model, ChatMessage, warmUpIterations: Int, benchmarkIterations: Int) -> Unit,
   navigateUp: () -> Unit,
-  onStreamImageMessage: (Model, ChatMessageImage) -> Unit = { _, _ -> },
-  onStreamEnd: (Int) -> Unit = {},
   onStopButtonClicked: () -> Unit = {},
-  onSkillClicked: () -> Unit = {},
-  onMcpClicked: () -> Unit = {},
   onImageSelected: (bitmaps: List<Bitmap>, selectedBitmapIndex: Int) -> Unit = { _, _ -> },
   showStopButtonInInputWhenInProgress: Boolean = false,
-  showImagePicker: Boolean = false,
-  showAudioPicker: Boolean = false,
   emptyStateComposable: @Composable (Model) -> Unit = {},
   onNewChatClicked: () -> Unit = {},
 ) {
@@ -165,61 +137,18 @@ fun ChatPanel(
     remember(clipboard) {
       { text -> clipboard.setPrimaryClip(ClipData.newPlainText("message", text)) }
     }
-  val imageCountToLastConfigChange =
-    remember(messages) {
-      var imageCount = 0
-      for (message in messages.reversed()) {
-        if (message is ChatMessageConfigValuesChange) {
-          break
-        }
-        if (message is ChatMessageImage) {
-          imageCount += message.bitmaps.size
-        }
-      }
-      imageCount
-    }
-  val audioClipMesssageCountToLastconfigChange =
-    remember(messages) {
-      var audioClipMessageCount = 0
-      for (message in messages.reversed()) {
-        if (message is ChatMessageConfigValuesChange) {
-          break
-        }
-        if (message is ChatMessageAudioClip) {
-          audioClipMessageCount++
-        }
-      }
-      audioClipMessageCount
-    }
-
   var curMessage by remember { mutableStateOf("") } // Correct state
   val focusManager = LocalFocusManager.current
 
   // List state to control scrolling.
   val listState = rememberScrollState()
   val density = LocalDensity.current
-  var showBenchmarkConfigsDialog by remember { mutableStateOf(false) }
-  val benchmarkMessage: MutableState<ChatMessage?> = remember { mutableStateOf(null) }
 
   var showErrorDialog by remember { mutableStateOf(false) }
   var customErrorMessage by remember { mutableStateOf<String?>(null) }
   var showFeedbackDialog by remember { mutableStateOf(false) }
   var isPositiveFeedback by remember { mutableStateOf(true) }
   var feedbackMessageIndex by remember { mutableIntStateOf(-1) }
-
-  var showAudioRecorder by remember { mutableStateOf(false) }
-  var curAmplitude by remember { mutableIntStateOf(0) }
-  var pickedImagesCount by remember { mutableIntStateOf(0) }
-  var pickedAudioClipsCount by remember { mutableIntStateOf(0) }
-
-  var showImageLimitBanner by remember { mutableStateOf(false) }
-  var showTestChatLimitedBanner by
-    remember(task.id) {
-      mutableStateOf(
-        task.id == BuiltInTaskId.LLM_TEST &&
-          !modelManagerViewModel.dataStoreRepository.hasViewedPromo(TEST_CHAT_LIMITED_NOTE_PROMO_ID)
-      )
-    }
 
   // Stores the heights of the items in the list, indexed by the item index.
   val itemHeights = remember { mutableStateMapOf<Int, Int>() }
@@ -272,7 +201,7 @@ fun ChatPanel(
         val prevMessage = currentMessages.getOrNull(startIndex - 1)
         if (
           prevMessage != null &&
-            (prevMessage is ChatMessageImage || prevMessage is ChatMessageAudioClip)
+            prevMessage is ChatMessageImage
         ) {
           startIndex -= 1
         }
@@ -303,14 +232,6 @@ fun ChatPanel(
     }
   }
 
-  // Show the image limit banner for 3 seconds.
-  LaunchedEffect(showImageLimitBanner) {
-    if (showImageLimitBanner) {
-      delay(3000) // 3 seconds
-      showImageLimitBanner = false
-    }
-  }
-
   // Show the error dialog when the model initialization status is error.
   LaunchedEffect(modelInitStatus) {
     showErrorDialog = modelInitStatus is Model.InitializationStatus.Failed
@@ -333,25 +254,6 @@ fun ChatPanel(
   }
 
   Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
-    // Audio record animation.
-    AnimatedVisibility(
-      showAudioRecorder,
-      enter =
-        slideInVertically(
-          animationSpec =
-            spring(
-              stiffness = Spring.StiffnessLow,
-              visibilityThreshold = IntOffset.VisibilityThreshold,
-            )
-        ) {
-          it
-        } + fadeIn(animationSpec = spring(stiffness = Spring.StiffnessLow)),
-      exit = fadeOut(),
-      modifier = Modifier.graphicsLayer { alpha = 0.8f },
-    ) {
-      AudioAnimation(bgColor = MaterialTheme.colorScheme.surface, amplitude = curAmplitude)
-    }
-
     Column(
       modifier = modifier.padding(innerPadding).consumeWindowInsets(innerPadding).imePadding()
     ) {
@@ -373,7 +275,6 @@ fun ChatPanel(
           verticalArrangement = Arrangement.Top,
         ) {
           messages.forEachIndexed { index, message ->
-            val imageHistoryCurIndex = remember { mutableIntStateOf(0) }
             var hAlign: Alignment.Horizontal = Alignment.End
             var backgroundColor: Color = MaterialTheme.customColors.userBubbleBgColor
             var hardCornerAtLeftOrRight = false
@@ -386,7 +287,6 @@ fun ChatPanel(
               extraPaddingStart = 0.dp
               if (
                 message.type !== ChatMessageType.LOADING &&
-                  message.type !== ChatMessageType.WEBVIEW &&
                   message.type !== ChatMessageType.COLLAPSABLE_PROGRESS_PANEL
               ) {
                 extraPaddingEnd = 48.dp
@@ -398,10 +298,6 @@ fun ChatPanel(
             } else if (message.side == ChatSide.SYSTEM) {
               extraPaddingStart = 24.dp
               extraPaddingEnd = 24.dp
-              if (message.type == ChatMessageType.PROMPT_TEMPLATES) {
-                extraPaddingStart = 12.dp
-                extraPaddingEnd = 12.dp
-              }
             }
             if (message.type == ChatMessageType.IMAGE) {
               backgroundColor = Color.Transparent
@@ -434,11 +330,7 @@ fun ChatPanel(
                 agentName = "$agentName on ${message.accelerator}"
               }
               if (!message.hideSenderLabel) {
-                MessageSender(
-                  message = message,
-                  agentName = agentName,
-                  imageHistoryCurIndex = imageHistoryCurIndex.intValue,
-                )
+                MessageSender(message = message, agentName = agentName)
               }
 
               // Message body.
@@ -457,19 +349,6 @@ fun ChatPanel(
 
                 // Config values change.
                 is ChatMessageConfigValuesChange -> MessageBodyConfigUpdate(message = message)
-
-                // Prompt templates.
-                is ChatMessagePromptTemplates ->
-                  MessageBodyPromptTemplates(
-                    message = message,
-                    task = task,
-                    onPromptClicked = { template ->
-                      onSendMessage(
-                        selectedModel,
-                        listOf(ChatMessageText(content = template.prompt, side = ChatSide.USER)),
-                      )
-                    },
-                  )
 
                 // Non-system messages.
                 else -> {
@@ -515,22 +394,6 @@ fun ChatPanel(
                       is ChatMessageImage -> {
                         MessageBodyImage(message = message, onImageClicked = onImageSelected)
                       }
-
-                      // Audio clip.
-                      is ChatMessageAudioClip -> MessageBodyAudioClip(message = message)
-
-                      // Benchmark result.
-                      is ChatMessageBenchmarkResult -> MessageBodyBenchmark(message = message)
-
-                      // Benchmark LLM result.
-                      is ChatMessageBenchmarkLlmResult ->
-                        MessageBodyBenchmarkLlm(
-                          message = message,
-                          modifier = Modifier.wrapContentWidth(),
-                        )
-
-                      // Webview.
-                      is ChatMessageWebView -> MessageBodyWebview(message = message)
 
                       // Collapsable progress panel.
                       is ChatMessageCollapsableProgressPanel ->
@@ -599,7 +462,7 @@ fun ChatPanel(
         SnackbarHost(hostState = snackbarHostState, modifier = Modifier.padding(vertical = 4.dp))
 
         // Show empty state.
-        if (messages.isEmpty() && pickedImagesCount == 0 && pickedAudioClipsCount == 0) {
+        if (messages.isEmpty()) {
           emptyStateComposable(selectedModel)
         }
         // Loading screen when model is initialized for that first time.
@@ -641,27 +504,6 @@ fun ChatPanel(
           }
         }
 
-        FloatingBanner(
-          visible = showImageLimitBanner,
-          text = stringResource(R.string.aicore_image_limit_message),
-          modifier =
-            Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-
-        FloatingBanner(
-          visible = showTestChatLimitedBanner,
-          text = stringResource(R.string.test_chat_limited_functionality_note),
-          actionLabel = stringResource(R.string.dont_show_again),
-          onActionClick = {
-            showTestChatLimitedBanner = false
-            modelManagerViewModel.dataStoreRepository.addViewedPromoId(
-              TEST_CHAT_LIMITED_NOTE_PROMO_ID
-            )
-          },
-          modifier =
-            Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 8.dp),
-        )
-
         // "Scroll to bottom" button, only shown when the list is not at the bottom.
         Column(
           modifier =
@@ -677,9 +519,6 @@ fun ChatPanel(
         }
       }
 
-      val modelNotSupportImageMsg = stringResource(R.string.model_not_support_image_message)
-      val modelNotSupportAudioMsg = stringResource(R.string.model_not_support_audio_message)
-      val imageLimitIgnoredMsg = stringResource(R.string.image_limit_ignored_message)
       val contextCompactionFailedMsg = stringResource(R.string.context_compaction_failed_message)
 
       val contextCompactEnabled = Config.isContextCompactEnabled()
@@ -728,15 +567,10 @@ fun ChatPanel(
 
       MessageInputText(
         task = task,
-        modelManagerViewModel = modelManagerViewModel,
         curMessage = curMessage,
         inProgress = uiState.inProgress,
         isResettingSession = uiState.isResettingSession,
         modelPreparing = uiState.preparing,
-        imageCount = imageCountToLastConfigChange,
-        audioClipMessageCount = audioClipMesssageCountToLastconfigChange,
-        skillCount = skillCount,
-        mcpCount = mcpCount,
         modelInitializing = modelInitStatus is Model.InitializationStatus.Initializing,
         textFieldPlaceHolderRes = task.textInputPlaceHolderRes,
         onValueChanged = { curMessage = it },
@@ -746,47 +580,9 @@ fun ChatPanel(
           // Hide software keyboard.
           focusManager.clearFocus()
         },
-        onOpenPromptTemplatesClicked = {
-          onSendMessage(
-            selectedModel,
-            listOf(
-              ChatMessagePromptTemplates(
-                templates = selectedModel.llmProfile?.promptTemplates ?: emptyList(),
-                showMakeYourOwn = false,
-              )
-            ),
-          )
-        },
         onStopButtonClicked = onStopButtonClicked,
-        onSetAudioRecorderVisible = { start ->
-          showAudioRecorder = start
-          if (!showAudioRecorder) {
-            curAmplitude = 0
-          }
-        },
-        onAmplitudeChanged = { curAmplitude = it },
-        onSkillsClicked = onSkillClicked,
-        onMcpClicked = onMcpClicked,
-        onPickedImagesChanged = { pickedImagesCount = it.size },
-        onPickedAudioClipsChanged = { pickedAudioClipsCount = it.size },
-        showPromptTemplatesInMenu = false,
-        showSkillsPicker = task.id === BuiltInTaskId.LLM_AGENT_CHAT,
-        showMcpPicker = task.id === BuiltInTaskId.LLM_AGENT_CHAT,
-        showImagePicker = showImagePicker,
-        showAudioPicker = showAudioPicker,
         showStopButtonWhenInProgress = showStopButtonInInputWhenInProgress,
         isContextLimitReached = isContextLimitReached,
-        onImageLimitExceeded = { showImageLimitBanner = true },
-        onImagesIgnored = {
-          scope.launch {
-            snackbarHostState.showSnackbar(
-              message = imageLimitIgnoredMsg,
-              duration = SnackbarDuration.Short,
-            )
-          }
-        },
-        onModelNotSupportImage = { customErrorMessage = modelNotSupportImageMsg },
-        onModelNotSupportAudio = { customErrorMessage = modelNotSupportAudioMsg },
       )
     }
   }
@@ -803,17 +599,6 @@ fun ChatPanel(
         } else {
           showErrorDialog = false
         }
-      },
-    )
-  }
-
-  // Benchmark config dialog.
-  if (showBenchmarkConfigsDialog) {
-    BenchmarkConfigDialog(
-      onDismissed = { showBenchmarkConfigsDialog = false },
-      messageToBenchmark = benchmarkMessage.value,
-      onBenchmarkClicked = { message, warmUpIterations, benchmarkIterations ->
-        onBenchmarkClicked(selectedModel, message, warmUpIterations, benchmarkIterations)
       },
     )
   }

@@ -41,7 +41,7 @@ import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.DownloadAndTryButton
-import cz.app72h.asistent.ui.common.modelitem.calculateDownloadProgress
+import cz.app72h.asistent.data.ModelDownloadStatus
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 
 @Composable
@@ -113,4 +113,11 @@ fun ModelDownloadStatusInfoPanel(
       }
     }
   }
+}
+
+private fun calculateDownloadProgress(downloadStatus: ModelDownloadStatus?): Float {
+  val receivedBytes = downloadStatus?.receivedBytes ?: 0L
+  val totalBytes = downloadStatus?.totalBytes ?: 0L
+  if (totalBytes == 0L) return 0f
+  return receivedBytes.toFloat() / totalBytes.toFloat()
 }

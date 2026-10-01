@@ -18,116 +18,51 @@ package cz.app72h.asistent.ui.modelmanager
 
 import android.content.Context
 import android.util.Log
-import androidx.activity.result.ActivityResult
-import androidx.core.net.toUri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import cz.app72h.asistent.AppLifecycleProvider
-import cz.app72h.asistent.BuildConfig
-import cz.app72h.asistent.R
-import cz.app72h.asistent.common.ProjectConfig
 import cz.app72h.asistent.common.SystemPromptHelper
-import cz.app72h.asistent.common.getJsonResponse
 import cz.app72h.asistent.common.getModelStorageDir
-import cz.app72h.asistent.common.isAICoreSupported
 import cz.app72h.asistent.customtasks.common.CustomTask
 import cz.app72h.asistent.data.Accelerator
-import cz.app72h.asistent.data.BackendSpec
-import cz.app72h.asistent.data.BuiltInTaskId
-import cz.app72h.asistent.data.Category
-import cz.app72h.asistent.data.CategoryInfo
-import cz.app72h.asistent.data.Config
-import cz.app72h.asistent.data.ConfigKeys
-import cz.app72h.asistent.data.DEFAULT_MAX_TOKEN
+import cz.app72h.asistent.data.BUNDLED_MODEL_ALLOWLIST_ASSET
 import cz.app72h.asistent.data.DataStoreRepository
 import cz.app72h.asistent.data.DownloadRepository
 import cz.app72h.asistent.data.EMPTY_MODEL
-import cz.app72h.asistent.data.IMPORTS_DIR
-import cz.app72h.asistent.data.LlmProfile
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.data.ModelAccessibility
-import cz.app72h.asistent.data.ModelAllowlist
-import cz.app72h.asistent.data.ModelDownloadInfo
+import cz.app72h.asistent.data.parseModelAllowlist
 import cz.app72h.asistent.data.ModelDownloadStatus
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.ModelFile
-import cz.app72h.asistent.data.ModelUtils
-import cz.app72h.asistent.data.NumberSliderConfig
-import cz.app72h.asistent.data.RuntimeType
 import cz.app72h.asistent.data.SOC
 import cz.app72h.asistent.data.SystemPromptRepository
 import cz.app72h.asistent.data.TMP_FILE_EXT
 import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.data.ValueType
-import cz.app72h.asistent.data.createLlmChatConfigs
-import cz.app72h.asistent.data.getTargetTaskIdsForImportedModel
 import cz.app72h.asistent.data.markInitializationFailed
 import cz.app72h.asistent.data.markInitializationStarted
 import cz.app72h.asistent.data.markInitialized
 import cz.app72h.asistent.data.resetInitialization
-import cz.app72h.asistent.firebaseAnalytics
-import cz.app72h.asistent.huggingface.HuggingFaceApiClient
-import cz.app72h.asistent.proto.AccessTokenData
-import cz.app72h.asistent.proto.HfModelItemProto
-import cz.app72h.asistent.proto.ImportedModel
 import cz.app72h.asistent.proto.Theme
-import cz.app72h.asistent.runtime.aicore.AICoreModelHelper
 import com.google.ai.edge.litertlm.Contents
-import com.google.gson.Gson
-import com.google.gson.JsonSyntaxException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
-import kotlin.collections.sortedWith
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import net.openid.appauth.AuthorizationException
-import net.openid.appauth.AuthorizationRequest
-import net.openid.appauth.AuthorizationResponse
-import net.openid.appauth.AuthorizationService
-import net.openid.appauth.ResponseTypeValues
 
 private const val TAG = "AGModelManagerViewModel"
-private const val TEXT_INPUT_HISTORY_MAX_SIZE = 50
-private const val MODEL_ALLOWLIST_FILENAME = "model_allowlist.json"
-private const val MODEL_ALLOWLIST_TEST_FILENAME = "model_allowlist_test.json"
-private const val ALLOWLIST_BASE_URL =
-  "https://raw.githubusercontent.com/google-ai-edge/gallery/refs/heads/main/model_allowlists"
 private const val PLACEHOLDER_FILENAME = "placeholder"
 private const val UNPACKED_FILE_EXT = "unpacked"
-
-private const val TEST_MODEL_ALLOW_LIST = ""
-
-enum class TokenStatus {
-  NOT_STORED,
-  EXPIRED,
-  NOT_EXPIRED,
-}
-
-enum class TokenRequestResultType {
-  FAILED,
-  SUCCEEDED,
-  USER_CANCELLED,
-}
-
-data class TokenStatusAndData(val status: TokenStatus, val data: AccessTokenData?)
-
-data class TokenRequestResult(val status: TokenRequestResultType, val errorMessage: String? = null)
 
 data class ModelManagerUiState(
   /** A list of tasks available in the application. */
   val tasks: List<Task>,
-
-  /** Tasks grouped by category. */
-  val tasksByCategory: Map<String, List<Task>>,
 
   /** A map that tracks the download status of each model, indexed by model name. */
   val modelDownloadStatus: Map<String, ModelDownloadStatus>,
@@ -141,11 +76,7 @@ data class ModelManagerUiState(
   /** The currently selected model. */
   val selectedModel: Model = EMPTY_MODEL,
 
-  /** The history of text inputs entered by the user. */
-  val textInputHistory: List<String> = listOf(),
   val configValuesUpdateTrigger: Long = 0L,
-  // Updated when model is imported of an imported model is deleted.
-  val modelImportingUpdateTrigger: Long = 0L,
 
   /**
    * A map that tracks whether optional components are enabled for download for each model, indexed
@@ -165,26 +96,6 @@ data class ModelManagerUiState(
   }
 }
 
-private val RESET_CONVERSATION_TURN_COUNT_CONFIG =
-  NumberSliderConfig(
-    key = ConfigKeys.RESET_CONVERSATION_TURN_COUNT,
-    sliderMin = 1f,
-    sliderMax = 30f,
-    defaultValue = 3f,
-    valueType = ValueType.INT,
-  )
-private val PREDEFINED_LLM_TASK_ORDER =
-  listOf(
-    BuiltInTaskId.LLM_CHAT,
-    BuiltInTaskId.LLM_AGENT_CHAT,
-    BuiltInTaskId.LLM_ASK_IMAGE,
-    BuiltInTaskId.LLM_ASK_AUDIO,
-    BuiltInTaskId.LLM_PROMPT_LAB,
-    BuiltInTaskId.LLM_TINY_GARDEN,
-    BuiltInTaskId.LLM_MOBILE_ACTIONS,
-    BuiltInTaskId.MP_SCRAPBOOK,
-  )
-
 /**
  * ViewModel responsible for managing models, their download status, and initialization.
  *
@@ -201,7 +112,6 @@ constructor(
   private val lifecycleProvider: AppLifecycleProvider,
   private val customTasks: Set<@JvmSuppressWildcards CustomTask>,
   private val systemPromptRepository: SystemPromptRepository,
-  val huggingFaceApiClient: HuggingFaceApiClient,
   @ApplicationContext private val context: Context,
 ) :
   ViewModel()
@@ -210,19 +120,6 @@ constructor(
   private val modelsDir = getModelStorageDir(context)
   protected val _uiState = MutableStateFlow(createEmptyUiState())
   open val uiState = _uiState.asStateFlow()
-
-  open fun fetchModelDetails(modelId: String, onResult: (HfModelItemProto?) -> Unit) {
-    viewModelScope.launch {
-      try {
-        val token = getTokenStatusAndData().data?.accessToken
-        val details = huggingFaceApiClient.getModelDetails(modelId, accessToken = token)
-        onResult(details)
-      } catch (e: Exception) {
-        Log.e(TAG, "Failed to fetch model details for $modelId", e)
-        onResult(null)
-      }
-    }
-  }
 
   private var _allowlistModels: MutableList<Model> = mutableListOf()
   val allowlistModels: List<Model>
@@ -236,9 +133,6 @@ constructor(
     return initializedBackends[model.name]?.contains(backend) != true
   }
 
-  val authService = AuthorizationService(context)
-  var curAccessToken: String = ""
-
   open fun isDownloadOptionalComponentsEnabled(modelName: String): Boolean {
     return _uiState.value.isDownloadOptionalComponentsEnabled(modelName)
   }
@@ -249,10 +143,6 @@ constructor(
       newMap[modelName] = enabled
       currentState.copy(downloadOptionalComponents = newMap)
     }
-  }
-
-  override fun onCleared() {
-    authService.dispose()
   }
 
   fun getTaskById(id: String): Task? {
@@ -339,48 +229,9 @@ constructor(
       status = ModelDownloadStatus(status = ModelDownloadStatusType.IN_PROGRESS),
     )
 
-    if (model.isAiCore) {
-      AICoreModelHelper.downloadModel(
-        context = context,
-        coroutineScope = viewModelScope,
-        model = model,
-        onProgress = { downloaded: Long, total: Long ->
-          setDownloadStatus(
-            curModel = model,
-            status =
-              ModelDownloadStatus(
-                status = ModelDownloadStatusType.IN_PROGRESS,
-                receivedBytes = downloaded,
-                totalBytes = total,
-              ),
-          )
-        },
-        onDone = {
-          setDownloadStatus(
-            curModel = model,
-            status =
-              ModelDownloadStatus(
-                status = ModelDownloadStatusType.SUCCEEDED,
-                receivedBytes = model.downloadInfo.sizeInBytes,
-                totalBytes = model.downloadInfo.sizeInBytes,
-              ),
-          )
-        },
-        onError = { error: String ->
-          setDownloadStatus(
-            curModel = model,
-            status =
-              ModelDownloadStatus(status = ModelDownloadStatusType.FAILED, errorMessage = error),
-          )
-        },
-      )
-      return
-    }
-
     // Delete the model files first.
     deleteModel(
       model = model,
-      removeImportedFromModelList = false,
       preserveOptionalComponentsState = true,
     )
 
@@ -401,12 +252,8 @@ constructor(
   }
 
   fun cancelDownloadModel(model: Model) {
-    // AICore models cannot be deleted from the download repository within the app.
-    if (model.isAiCore) {
-      return
-    }
     downloadRepository.cancelDownloadModel(model)
-    deleteModel(model = model, removeImportedFromModelList = false)
+    deleteModel(model = model)
   }
 
   private fun isExtraDataPresentOnDisk(model: Model, taskId: String? = null): Boolean {
@@ -607,7 +454,6 @@ constructor(
 
   fun deleteModel(
     model: Model,
-    removeImportedFromModelList: Boolean = true,
     preserveOptionalComponentsState: Boolean = false,
   ) {
     for (curTask in uiState.value.tasks) {
@@ -623,7 +469,7 @@ constructor(
         uiState.value.modelDownloadStatus[it.name]?.status == ModelDownloadStatusType.SUCCEEDED
     }
 
-    if (remainingDownloadedVariants.isNotEmpty() && !model.downloadInfo.imported) {
+    if (remainingDownloadedVariants.isNotEmpty()) {
       val targetVariant = remainingDownloadedVariants.first()
       val srcModelDir =
         File(model.getPath(context = context, fileName = PLACEHOLDER_FILENAME)).parentFile
@@ -657,42 +503,14 @@ constructor(
       }
     }
 
-    if (model.downloadInfo.imported) {
-      deleteFilesFromImportDir(model.downloadInfo.downloadFileName)
-    } else {
-      deleteDirFromModelsDir(model.normalizedName)
-    }
+    deleteDirFromModelsDir(model.normalizedName)
 
     initializedBackends.remove(model.name)
 
-    // Delete model from the list if model is imported as a local model and
-    // removeImportedFromModelList is
-    // true.
-    if (model.downloadInfo.imported && removeImportedFromModelList) {
-      for (curTask in uiState.value.tasks) {
-        val index = curTask.models.indexOf(model)
-        if (index >= 0) {
-          curTask.models.removeAt(index)
-        }
-        curTask.updateTrigger.value = System.currentTimeMillis()
-      }
-
-      // Update data store.
-      val importedModels = dataStoreRepository.readImportedModels().toMutableList()
-      val importedModelIndex = importedModels.indexOfFirst { it.fileName == model.name }
-      if (importedModelIndex >= 0) {
-        importedModels.removeAt(importedModelIndex)
-      }
-      dataStoreRepository.saveImportedModels(importedModels = importedModels)
-    }
     _uiState.update { currentState ->
       val curModelDownloadStatus = currentState.modelDownloadStatus.toMutableMap()
-      if (model.downloadInfo.imported && removeImportedFromModelList) {
-        curModelDownloadStatus.remove(model.name)
-      } else {
-        curModelDownloadStatus[model.name] =
-          ModelDownloadStatus(status = ModelDownloadStatusType.NOT_DOWNLOADED)
-      }
+      curModelDownloadStatus[model.name] =
+        ModelDownloadStatus(status = ModelDownloadStatusType.NOT_DOWNLOADED)
       val updatedDownloadOptionalComponents = currentState.downloadOptionalComponents.toMutableMap()
       val curExtraDownloadStatus = currentState.extraDataDownloadStatus.toMutableMap()
       if (!preserveOptionalComponentsState) {
@@ -711,7 +529,6 @@ constructor(
         downloadOptionalComponents = updatedDownloadOptionalComponents,
         extraDataDownloadStatus = curExtraDownloadStatus,
         tasks = currentState.tasks.toList(),
-        modelImportingUpdateTrigger = System.currentTimeMillis(),
       )
     }
   }
@@ -859,327 +676,12 @@ constructor(
     }
   }
 
-  fun addTextInputHistory(text: String) {
-    if (uiState.value.textInputHistory.indexOf(text) < 0) {
-      val newHistory = uiState.value.textInputHistory.toMutableList()
-      newHistory.add(0, text)
-      if (newHistory.size > TEXT_INPUT_HISTORY_MAX_SIZE) {
-        newHistory.removeAt(newHistory.size - 1)
-      }
-      _uiState.update { it.copy(textInputHistory = newHistory) }
-      dataStoreRepository.saveTextInputHistory(_uiState.value.textInputHistory)
-    } else {
-      promoteTextInputHistoryItem(text)
-    }
-  }
-
-  fun promoteTextInputHistoryItem(text: String) {
-    val index = uiState.value.textInputHistory.indexOf(text)
-    if (index >= 0) {
-      val newHistory = uiState.value.textInputHistory.toMutableList()
-      newHistory.removeAt(index)
-      newHistory.add(0, text)
-      _uiState.update { it.copy(textInputHistory = newHistory) }
-      dataStoreRepository.saveTextInputHistory(_uiState.value.textInputHistory)
-    }
-  }
-
-  fun deleteTextInputHistory(text: String) {
-    val index = uiState.value.textInputHistory.indexOf(text)
-    if (index >= 0) {
-      val newHistory = uiState.value.textInputHistory.toMutableList()
-      newHistory.removeAt(index)
-      _uiState.update { it.copy(textInputHistory = newHistory) }
-      dataStoreRepository.saveTextInputHistory(_uiState.value.textInputHistory)
-    }
-  }
-
-  fun clearTextInputHistory() {
-    _uiState.update { it.copy(textInputHistory = mutableListOf()) }
-    dataStoreRepository.saveTextInputHistory(_uiState.value.textInputHistory)
-  }
-
   fun readThemeOverride(): Theme {
     return dataStoreRepository.readTheme()
   }
 
   fun saveThemeOverride(theme: Theme) {
     dataStoreRepository.saveTheme(theme = theme)
-  }
-
-  /**
-   * Retrieves whether Firebase Analytics collection is currently enabled.
-   *
-   * @return `true` if enabled or not explicitly disabled in settings; `false` if disabled.
-   */
-  fun readFirebaseAnalytics(): Boolean {
-    return dataStoreRepository.readFirebaseAnalytics()
-  }
-
-  /**
-   * Updates the user preference for Firebase Analytics data collection right away.
-   *
-   * Persists the setting to on-disk DataStore
-   * (`dataStoreRepository.saveFirebaseAnalytics(enabled)`) and dynamically updates the live
-   * Firebase SDK state via `firebaseAnalytics?.setAnalyticsCollectionEnabled(enabled)`.
-   *
-   * @param enabled `true` to enable diagnostic/analytics gathering; `false` to disable.
-   */
-  fun saveFirebaseAnalytics(enabled: Boolean) {
-    dataStoreRepository.saveFirebaseAnalytics(enabled = enabled)
-    firebaseAnalytics?.setAnalyticsCollectionEnabled(enabled)
-  }
-
-  /**
-   * Checks the accessibility of a remote model URL.
-   *
-   * @param model The model to probe.
-   * @param accessToken Optional Hugging Face or server access token.
-   * @return [ModelAccessibility] indicating if the model URL is accessible, gated, or needs auth.
-   */
-  suspend fun checkModelAccessibility(
-    model: Model,
-    accessToken: String? = null,
-  ): ModelAccessibility =
-    withContext(Dispatchers.IO) {
-      if (model.downloadInfo.url.isEmpty()) {
-        return@withContext ModelAccessibility.ACCESSIBLE
-      }
-      // If it's a Hugging Face URL, delegate to HuggingFaceApiClient.
-      if (HuggingFaceApiClient.isHuggingFaceUrl(model.downloadInfo.url)) {
-        return@withContext huggingFaceApiClient.checkModelAccessibility(
-          modelUrl = model.downloadInfo.url,
-          accessToken = accessToken,
-        )
-      }
-
-      val responseCode: Int
-      try {
-        val url = URL(model.downloadInfo.url)
-        val connection = url.openConnection() as HttpURLConnection
-        connection.requestMethod = "HEAD"
-        connection.connect()
-
-        responseCode = connection.responseCode
-      } catch (e: Exception) {
-        Log.e(TAG, "Error checking model accessibility for '${model.name}'", e)
-        return@withContext ModelAccessibility.ERROR
-      }
-
-      when (responseCode) {
-        in 200..299 -> ModelAccessibility.ACCESSIBLE
-        HttpURLConnection.HTTP_UNAUTHORIZED -> ModelAccessibility.NEEDS_TOKEN_EXCHANGE
-        HttpURLConnection.HTTP_FORBIDDEN -> ModelAccessibility.GATED
-        else -> {
-          Log.w(
-            TAG,
-            "Unexpected response code checking model accessibility for '${model.name}': $responseCode",
-          )
-          ModelAccessibility.ERROR
-        }
-      }
-    }
-
-  fun addImportedLlmModel(info: ImportedModel) {
-    Log.d(TAG, "adding imported llm model: $info")
-
-    val importsDir = File(modelsDir, IMPORTS_DIR)
-    if (!importsDir.exists()) {
-      importsDir.mkdirs()
-    }
-
-    // Create model.
-    val model = createModelFromImportedModelInfo(info = info)
-
-    // Remove duplicated imported model if existed across all tasks.
-    for (task in uiState.value.tasks) {
-      val modelIndex =
-        task.models.indexOfFirst { info.fileName == it.name && it.downloadInfo.imported }
-      if (modelIndex >= 0) {
-        Log.d(TAG, "duplicated imported model found in task. Removing it first")
-        task.models.removeAt(modelIndex)
-        task.updateTrigger.value = System.currentTimeMillis()
-      }
-    }
-
-    for (task in getTasksByIds(ids = model.getTargetTaskIdsForImportedModel())) {
-      task.models.add(model)
-      task.updateTrigger.value = System.currentTimeMillis()
-    }
-
-    // Add initial status and states.
-    val modelDownloadStatus = uiState.value.modelDownloadStatus.toMutableMap()
-    if (model.downloadInfo.url.isNotEmpty()) {
-      modelDownloadStatus[model.name] = getModelDownloadStatus(model = model)
-    } else {
-      modelDownloadStatus[model.name] =
-        ModelDownloadStatus(
-          status = ModelDownloadStatusType.SUCCEEDED,
-          receivedBytes = info.fileSize,
-          totalBytes = info.fileSize,
-        )
-    }
-
-    // Update ui state.
-    _uiState.update {
-      it.copy(
-        tasks = it.tasks.toList(),
-        modelDownloadStatus = modelDownloadStatus,
-        modelImportingUpdateTrigger = System.currentTimeMillis(),
-      )
-    }
-
-    // Add to data store.
-    val importedModels = dataStoreRepository.readImportedModels().toMutableList()
-    val importedModelIndex = importedModels.indexOfFirst { info.fileName == it.fileName }
-    if (importedModelIndex >= 0) {
-      Log.d(TAG, "duplicated imported model found in data store. Removing it first")
-      importedModels.removeAt(importedModelIndex)
-    }
-    importedModels.add(info)
-    dataStoreRepository.saveImportedModels(importedModels = importedModels)
-  }
-
-  fun getTokenStatusAndData(): TokenStatusAndData {
-    // Try to load token data from DataStore.
-    var tokenStatus = TokenStatus.NOT_STORED
-    Log.d(TAG, "Reading token data from data store...")
-    val tokenData = dataStoreRepository.readAccessTokenData()
-
-    // Token exists.
-    if (tokenData != null && tokenData.accessToken.isNotEmpty()) {
-      Log.d(TAG, "Token exists and loaded.")
-
-      // Check expiration (with 5-minute buffer).
-      val curTs = System.currentTimeMillis()
-      val expirationTs = tokenData.expiresAtMs - 5 * 60
-      Log.d(
-        TAG,
-        "Checking whether token has expired or not. Current ts: $curTs, expires at: $expirationTs",
-      )
-      if (curTs >= expirationTs) {
-        Log.d(TAG, "Token expired!")
-        tokenStatus = TokenStatus.EXPIRED
-      } else {
-        Log.d(TAG, "Token not expired.")
-        tokenStatus = TokenStatus.NOT_EXPIRED
-        curAccessToken = tokenData.accessToken
-      }
-    } else {
-      Log.d(TAG, "Token doesn't exists.")
-    }
-
-    return TokenStatusAndData(status = tokenStatus, data = tokenData)
-  }
-
-  fun getAuthorizationRequest(): AuthorizationRequest {
-    return AuthorizationRequest.Builder(
-        ProjectConfig.authServiceConfig,
-        ProjectConfig.clientId,
-        ResponseTypeValues.CODE,
-        ProjectConfig.redirectUri.toUri(),
-      )
-      .setScope("read-repos")
-      .build()
-  }
-
-  fun handleAuthResult(result: ActivityResult, onTokenRequested: (TokenRequestResult) -> Unit) {
-    val dataIntent = result.data
-    if (dataIntent == null) {
-      onTokenRequested(
-        TokenRequestResult(
-          status = TokenRequestResultType.FAILED,
-          errorMessage = "Empty auth result",
-        )
-      )
-      return
-    }
-
-    val response = AuthorizationResponse.fromIntent(dataIntent)
-    val exception = AuthorizationException.fromIntent(dataIntent)
-
-    when {
-      response?.authorizationCode != null -> {
-        // Authorization successful, exchange the code for tokens
-        var errorMessage: String? = null
-        authService.performTokenRequest(response.createTokenExchangeRequest()) {
-          tokenResponse,
-          tokenEx ->
-          if (tokenResponse != null) {
-            if (tokenResponse.accessToken == null) {
-              errorMessage = "Empty access token"
-            } else if (tokenResponse.refreshToken == null) {
-              errorMessage = "Empty refresh token"
-            } else if (tokenResponse.accessTokenExpirationTime == null) {
-              errorMessage = "Empty expiration time"
-            } else {
-              // Token exchange successful. Store the tokens securely
-              Log.d(TAG, "Token exchange successful. Storing tokens...")
-              saveAccessToken(
-                accessToken = tokenResponse.accessToken!!,
-                refreshToken = tokenResponse.refreshToken!!,
-                expiresAt = tokenResponse.accessTokenExpirationTime!!,
-              )
-              curAccessToken = tokenResponse.accessToken!!
-              Log.d(TAG, "Token successfully saved.")
-            }
-          } else if (tokenEx != null) {
-            errorMessage = "Token exchange failed: ${tokenEx.message}"
-          } else {
-            errorMessage = "Token exchange failed"
-          }
-          if (errorMessage == null) {
-            onTokenRequested(TokenRequestResult(status = TokenRequestResultType.SUCCEEDED))
-          } else {
-            onTokenRequested(
-              TokenRequestResult(
-                status = TokenRequestResultType.FAILED,
-                errorMessage = errorMessage,
-              )
-            )
-          }
-        }
-      }
-
-      exception != null -> {
-        onTokenRequested(
-          TokenRequestResult(
-            status =
-              if (exception.message == "User cancelled flow") TokenRequestResultType.USER_CANCELLED
-              else TokenRequestResultType.FAILED,
-            errorMessage = exception.message,
-          )
-        )
-      }
-
-      else -> {
-        onTokenRequested(TokenRequestResult(status = TokenRequestResultType.USER_CANCELLED))
-      }
-    }
-  }
-
-  fun saveAccessToken(accessToken: String, refreshToken: String, expiresAt: Long) {
-    dataStoreRepository.saveAccessTokenData(
-      accessToken = accessToken,
-      refreshToken = refreshToken,
-      expiresAt = expiresAt,
-    )
-  }
-
-  fun clearAccessToken() {
-    dataStoreRepository.clearAccessTokenData()
-  }
-
-  private fun checkAICoreModelStatuses() {
-    viewModelScope.launch(Dispatchers.Main) {
-      val aicoreModels =
-        uiState.value.tasks.flatMap { it.models }.filter { it.isAiCore }.distinctBy { it.name }
-
-      // Proactively attempt AICore model download upon app startup.
-      for (model in aicoreModels) {
-        downloadModel(task = null, model = model)
-      }
-    }
   }
 
   private fun processPendingDownloads() {
@@ -1189,7 +691,6 @@ constructor(
 
       viewModelScope.launch(Dispatchers.Main) {
         val checkedModelNames = mutableSetOf<String>()
-        val tokenStatusAndData = getTokenStatusAndData()
         for (task in uiState.value.tasks) {
           for (model in task.models) {
             if (checkedModelNames.contains(model.name)) {
@@ -1199,12 +700,6 @@ constructor(
             // Start download for partially downloaded models.
             val downloadStatus = uiState.value.modelDownloadStatus[model.name]?.status
             if (downloadStatus == ModelDownloadStatusType.PARTIALLY_DOWNLOADED) {
-              if (
-                tokenStatusAndData.status == TokenStatus.NOT_EXPIRED &&
-                  tokenStatusAndData.data != null
-              ) {
-                model.downloadInfo.accessToken = tokenStatusAndData.data.accessToken
-              }
               Log.d(TAG, "Sending a new download request for '${model.name}'")
               downloadRepository.downloadModel(
                 task = task,
@@ -1228,60 +723,12 @@ constructor(
         // Clear existing allowlist models.
         _allowlistModels.clear()
 
-        // Load model allowlist json.
-        // Try to read the test allowlist first.
-        Log.d(TAG, "Loading test model allowlist.")
-        var modelAllowlist = readModelAllowlistFromDisk(fileName = MODEL_ALLOWLIST_TEST_FILENAME)
-
-        // Local test only.
-        if (TEST_MODEL_ALLOW_LIST.isNotEmpty()) {
-          Log.d(TAG, "Loading local model allowlist for testing.")
-          val gson = Gson()
-          try {
-            modelAllowlist = gson.fromJson(TEST_MODEL_ALLOW_LIST, ModelAllowlist::class.java)
-          } catch (e: JsonSyntaxException) {
-            Log.e(TAG, "Failed to parse local test json", e)
+        // The model list ships inside the APK; it is never fetched from the network.
+        val modelAllowlist =
+          context.assets.open(BUNDLED_MODEL_ALLOWLIST_ASSET).bufferedReader().use {
+            parseModelAllowlist(it.readText())
           }
-        }
-
-        if (modelAllowlist == null) {
-          // Load from github.
-          var version = BuildConfig.VERSION_NAME.replace(".", "_")
-          val url = getAllowlistUrl(version)
-          Log.d(TAG, "Loading model allowlist from internet. Url: $url")
-          val data = getJsonResponse<ModelAllowlist>(url = url)
-          modelAllowlist = data?.jsonObj
-
-          if (modelAllowlist == null) {
-            Log.w(TAG, "Failed to load model allowlist from internet. Trying to load it from disk")
-            modelAllowlist = readModelAllowlistFromDisk()
-          } else {
-            Log.d(TAG, "Done: loading model allowlist from internet")
-            saveModelAllowlistToDisk(modelAllowlistContent = data?.textContent ?: "{}")
-          }
-        }
-
-        if (modelAllowlist == null) {
-          _uiState.update { it.copy(loadingModelAllowlistError = "Failed to load model list") }
-          return@launch
-        }
-
         Log.d(TAG, "Allowlist: $modelAllowlist")
-
-        val isAICoreAvailable by lazy {
-          Log.d(TAG, "loadModelAllowlist: Checking AICore availability")
-          // Build a fast-lookup set of all supported device models.
-          // This extracts the models from all allowed groups, flattens them into a single stream,
-          // lowercases them for case-insensitive matching, and stores them in a Set.
-          val allowedDeviceModelsSet =
-            modelAllowlist.aicoreRequirements
-              ?.allowedDeviceGroups
-              ?.asSequence()
-              ?.flatMap { it.deviceModels }
-              ?.map { it.lowercase() }
-              ?.toSet()
-          isAICoreSupported(allowedDeviceModelsSet)
-        }
 
         // Convert models in the allowlist.
         Log.d(
@@ -1292,10 +739,6 @@ constructor(
         val nameToModel = mutableMapOf<String, Model>()
         for (allowedModel in modelAllowlist.models) {
           if (allowedModel.disabled == true) {
-            continue
-          }
-
-          if (allowedModel.runtimeType == RuntimeType.AICORE && !isAICoreAvailable) {
             continue
           }
 
@@ -1318,15 +761,7 @@ constructor(
           _allowlistModels.add(model)
           nameToModel.put(model.name, model)
           for (taskType in allowedModel.taskTypes) {
-            if (taskType == BuiltInTaskId.LLM_TEST) continue
-            val task = curTasks.find { it.id == taskType }
-            task?.models?.add(model)
-
-            if (task?.id == BuiltInTaskId.LLM_TINY_GARDEN) {
-              val newConfigs = model.configs.toMutableList()
-              newConfigs.add(RESET_CONVERSATION_TURN_COUNT_CONFIG)
-              model.configs = newConfigs
-            }
+            curTasks.find { it.id == taskType }?.models?.add(model)
           }
         }
 
@@ -1357,74 +792,27 @@ constructor(
             .copy(
               loadingModelAllowlist = false,
               tasks = curTasks,
-              tasksByCategory = groupTasksByCategory(),
             )
         }
 
         // Process pending downloads.
         Log.d(TAG, "loadModelAllowlist: Processing pending downloads")
         processPendingDownloads()
-
-        // Wait for AICore models statuses and update download indicators
-        Log.d(TAG, "loadModelAllowlist: Checking AICore model statuses")
-        checkAICoreModelStatuses()
         Log.d(TAG, "loadModelAllowlist: Done")
       } catch (e: Exception) {
         Log.e(TAG, "Failed to load model allowlist", e)
+        _uiState.update {
+          it.copy(
+            loadingModelAllowlist = false,
+            loadingModelAllowlistError = e.message ?: e.javaClass.simpleName,
+          )
+        }
       }
-    }
-  }
-
-  fun clearLoadModelAllowlistError() {
-    val curTasks = getActiveCustomTasks().map { it.task }
-    processTasks()
-    _uiState.update {
-      createUiState()
-        .copy(
-          loadingModelAllowlist = false,
-          tasks = curTasks,
-          loadingModelAllowlistError = "",
-          tasksByCategory = groupTasksByCategory(),
-        )
     }
   }
 
   fun setAppInForeground(foreground: Boolean) {
     lifecycleProvider.isAppInForeground = foreground
-  }
-
-  private fun saveModelAllowlistToDisk(modelAllowlistContent: String) {
-    try {
-      Log.d(TAG, "Saving model allowlist to disk...")
-      val file = File(modelsDir, MODEL_ALLOWLIST_FILENAME)
-      file.writeText(modelAllowlistContent)
-      Log.d(TAG, "Done: saving model allowlist to disk.")
-    } catch (e: Exception) {
-      Log.e(TAG, "failed to write model allowlist to disk", e)
-    }
-  }
-
-  private fun readModelAllowlistFromDisk(
-    fileName: String = MODEL_ALLOWLIST_FILENAME
-  ): ModelAllowlist? {
-    try {
-      Log.d(TAG, "Reading model allowlist from disk: $fileName")
-      val baseDir =
-        if (fileName == MODEL_ALLOWLIST_TEST_FILENAME) File("/data/local/tmp") else modelsDir
-      val file = File(baseDir, fileName)
-      if (file.exists()) {
-        val content = file.readText()
-        Log.d(TAG, "Model allowlist content from local file: $content")
-
-        val gson = Gson()
-        return gson.fromJson(content, ModelAllowlist::class.java)
-      }
-    } catch (e: Exception) {
-      Log.e(TAG, "failed to read model allowlist from disk", e)
-      return null
-    }
-
-    return null
   }
 
   private fun isModelPartiallyDownloaded(model: Model): Boolean {
@@ -1444,7 +832,6 @@ constructor(
   private fun createEmptyUiState(): ModelManagerUiState {
     return ModelManagerUiState(
       tasks = listOf(),
-      tasksByCategory = mapOf(),
       modelDownloadStatus = mapOf(),
     )
   }
@@ -1478,174 +865,13 @@ constructor(
       }
     }
 
-    // Load imported models.
-    for (importedModel in dataStoreRepository.readImportedModels()) {
-      Log.d(TAG, "stored imported model: $importedModel")
-
-      // Create model.
-      val model = createModelFromImportedModelInfo(info = importedModel)
-
-      // Add to task.
-      for (taskId in model.getTargetTaskIdsForImportedModel()) {
-        tasks.get(key = taskId)?.models?.add(model)
-      }
-
-      // Update status.
-      if (model.downloadInfo.url.isNotEmpty()) {
-        modelDownloadStatus[model.name] = getModelDownloadStatus(model = model)
-      } else {
-        modelDownloadStatus[model.name] =
-          ModelDownloadStatus(
-            status = ModelDownloadStatusType.SUCCEEDED,
-            receivedBytes = importedModel.fileSize,
-            totalBytes = importedModel.fileSize,
-          )
-      }
-    }
-
-    val textInputHistory = dataStoreRepository.readTextInputHistory()
-    Log.d(TAG, "text input history: $textInputHistory")
-
     Log.d(TAG, "model download status: $modelDownloadStatus")
     return ModelManagerUiState(
       tasks = getActiveCustomTasks().map { it.task }.toList(),
-      tasksByCategory = mapOf(),
       modelDownloadStatus = modelDownloadStatus,
-      textInputHistory = textInputHistory,
       downloadOptionalComponents = _uiState.value.downloadOptionalComponents,
       extraDataDownloadStatus = extraDataDownloadStatus,
     )
-  }
-
-  private fun createModelFromImportedModelInfo(info: ImportedModel): Model {
-    val accelerators: MutableList<Accelerator> =
-      info.llmConfig.compatibleAcceleratorsList
-        .mapNotNull { acceleratorLabel ->
-          when (acceleratorLabel.trim()) {
-            Accelerator.GPU.label -> Accelerator.GPU
-            Accelerator.CPU.label -> Accelerator.CPU
-            Accelerator.NPU.label -> Accelerator.NPU
-
-            else -> null // Ignore unknown accelerator labels
-          }
-        }
-        .ifEmpty { listOf(Accelerator.CPU) }
-        .toMutableList()
-    val llmMaxToken = info.llmConfig.defaultMaxTokens.takeIf { it > 0 } ?: DEFAULT_MAX_TOKEN
-    val llmSupportImage = info.llmConfig.supportImage
-    val llmSupportAudio = info.llmConfig.supportAudio
-    val llmSupportTinyGarden = info.llmConfig.supportTinyGarden
-    val llmSupportMobileActions = info.llmConfig.supportMobileActions
-    val llmSupportThinking = info.llmConfig.supportThinking
-    val llmSupportSpeculativeDecoding = info.llmConfig.supportSpeculativeDecoding
-    val isForTestOnly = ModelUtils.isImportedUrlForTestOnly(info.url)
-    val configs: MutableList<Config> =
-      createLlmChatConfigs(
-          defaultMaxToken = llmMaxToken,
-          defaultTopK = info.llmConfig.defaultTopk,
-          defaultTopP = info.llmConfig.defaultTopp,
-          defaultTemperature = info.llmConfig.defaultTemperature,
-          accelerators = accelerators,
-          supportThinking = llmSupportThinking,
-          supportSpeculativeDecoding = llmSupportSpeculativeDecoding,
-        )
-        .toMutableList()
-    if (llmSupportTinyGarden && !isForTestOnly) {
-      configs.add(RESET_CONVERSATION_TURN_COUNT_CONFIG)
-    }
-    val capabilityToTaskTypes =
-      ModelUtils.buildImportedModelCapabilityToTaskTypes(
-        supportThinking = llmSupportThinking,
-        supportSpeculativeDecoding = llmSupportSpeculativeDecoding,
-        isForTestOnly = isForTestOnly,
-      )
-    val downloadInfo =
-      ModelDownloadInfo(
-        url = info.url,
-        sizeInBytes = info.fileSize,
-        downloadFileName = info.fileName,
-        imported = true,
-      )
-    // We assume all imported models are LLM for now.
-    val llmProfile =
-      LlmProfile(
-        supportTinyGarden = llmSupportTinyGarden,
-        supportMobileActions = llmSupportMobileActions,
-        maxTokens = llmMaxToken,
-      )
-    val model =
-      Model(
-        name = info.fileName,
-        configs = configs,
-        showRunAgainButton = false,
-        downloadInfo = downloadInfo,
-        llmProfile = llmProfile,
-        supportImage = llmSupportImage,
-        supportAudio = llmSupportAudio,
-        capabilities = capabilityToTaskTypes.keys.toList(),
-        capabilityToTaskTypes = capabilityToTaskTypes,
-        backendSpec = BackendSpec(runtimeType = RuntimeType.LITERT_LM, accelerators = accelerators),
-      )
-    model.preProcess()
-
-    return model
-  }
-
-  private fun groupTasksByCategory(): Map<String, List<Task>> {
-    val tasks = getActiveCustomTasks().map { it.task }.filter { it.id != BuiltInTaskId.LLM_TEST }
-
-    val categoryMap: Map<String, CategoryInfo> =
-      tasks.associateBy { it.category.id }.mapValues { it.value.category }
-
-    val groupedTasks = tasks.groupBy { it.category.id }
-    val groupedSortedTasks: MutableMap<String, List<Task>> = mutableMapOf()
-    // Sort the tasks in categories by pre-defined order. Sort other tasks by label.
-    for (categoryId in groupedTasks.keys) {
-      val sortedTasks =
-        groupedTasks[categoryId]!!.sortedWith { a, b ->
-          if (categoryId == Category.LLM.id) {
-            val order: List<String> =
-              when (categoryId) {
-                Category.LLM.id -> PREDEFINED_LLM_TASK_ORDER
-                else -> listOf()
-              }
-            val indexA = order.indexOf(a.id)
-            val indexB = order.indexOf(b.id)
-            if (indexA != -1 && indexB != -1) {
-              indexA.compareTo(indexB)
-            } else if (indexA != -1) {
-              -1
-            } else if (indexB != -1) {
-              1
-            } else {
-              val ca = categoryMap[a.id]!!
-              val cb = categoryMap[b.id]!!
-              val caLabel = getCategoryLabel(context = context, category = ca)
-              val cbLabel = getCategoryLabel(context = context, category = cb)
-              caLabel.compareTo(cbLabel)
-            }
-          } else {
-            a.label.compareTo(b.label)
-          }
-        }
-      for ((index, task) in sortedTasks.withIndex()) {
-        task.index = index
-      }
-      groupedSortedTasks[categoryId] = sortedTasks
-    }
-
-    return groupedSortedTasks
-  }
-
-  private fun getCategoryLabel(context: Context, category: CategoryInfo): String {
-    val stringRes = category.labelStringRes
-    val label = category.label
-    if (stringRes != null) {
-      return context.getString(stringRes)
-    } else if (label != null) {
-      return label
-    }
-    return context.getString(R.string.category_unlabeled)
   }
 
   /**
@@ -1743,23 +969,6 @@ constructor(
     }
   }
 
-  /**
-   * Deletes files from the the model imports directory whose absolute paths start with a given
-   * prefix.
-   */
-  private fun deleteFilesFromImportDir(fileName: String) {
-    val prefixAbsolutePath =
-      "${modelsDir.absolutePath}${File.separator}$IMPORTS_DIR${File.separator}$fileName"
-    val filesToDelete =
-      File(modelsDir, IMPORTS_DIR).listFiles { dirFile, name ->
-        File(dirFile, name).absolutePath.startsWith(prefixAbsolutePath)
-      } ?: arrayOf()
-    for (file in filesToDelete) {
-      Log.d(TAG, "Deleting file: ${file.name}")
-      file.delete()
-    }
-  }
-
   private fun deleteDirFromModelsDir(dir: String) {
     if (isFileInModelsDir(dir)) {
       val file = File(modelsDir, dir)
@@ -1788,11 +997,7 @@ constructor(
     fileName: String = model.downloadInfo.downloadFileName,
   ): Boolean {
     val modelRelativePath =
-      if (model.downloadInfo.imported) {
-        listOf(IMPORTS_DIR, fileName).joinToString(File.separator)
-      } else {
-        listOf(model.normalizedName, version, fileName).joinToString(File.separator)
-      }
+      listOf(model.normalizedName, version, fileName).joinToString(File.separator)
     val downloadedFileExists =
       fileName.isNotEmpty() &&
         ((model.downloadInfo.localModelFilePathOverride.isEmpty() &&
@@ -1810,10 +1015,6 @@ constructor(
 
     return downloadedFileExists || unzippedDirectoryExists
   }
-}
-
-private fun getAllowlistUrl(version: String): String {
-  return "$ALLOWLIST_BASE_URL/${version}.json"
 }
 
 /**

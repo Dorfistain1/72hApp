@@ -25,7 +25,6 @@ package cz.app72h.asistent.agent
  */
 data class AgentRequest(
   val query: String,
-  val attachments: List<Attachment> = emptyList(),
   val metadata: Map<String, Any> = emptyMap(),
 ) {
   companion object {

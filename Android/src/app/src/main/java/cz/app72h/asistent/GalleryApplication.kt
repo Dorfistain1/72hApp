@@ -18,9 +18,7 @@ package cz.app72h.asistent
 
 import android.app.Application
 import cz.app72h.asistent.data.DataStoreRepository
-import cz.app72h.asistent.notifications.NotificationScheduleManager
 import cz.app72h.asistent.ui.theme.ThemeSettings
-import com.google.firebase.FirebaseApp
 import dagger.hilt.android.HiltAndroidApp
 import javax.inject.Inject
 
@@ -28,18 +26,11 @@ import javax.inject.Inject
 class GalleryApplication : Application() {
 
   @Inject lateinit var dataStoreRepository: DataStoreRepository
-  @Inject lateinit var notificationScheduleManager: NotificationScheduleManager
 
   override fun onCreate() {
     super.onCreate()
-    // Initialize the notification schedule manager to load the scheduled notifications from the
-    // disk.
-    notificationScheduleManager.initialize()
 
     // Load saved theme.
     ThemeSettings.themeOverride.value = dataStoreRepository.readTheme()
-
-    FirebaseApp.initializeApp(this)
-    firebaseAnalytics?.setAnalyticsCollectionEnabled(dataStoreRepository.readFirebaseAnalytics())
   }
 }

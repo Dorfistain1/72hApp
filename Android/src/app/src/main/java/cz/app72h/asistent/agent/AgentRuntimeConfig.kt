@@ -29,8 +29,6 @@ import kotlinx.coroutines.channels.SendChannel
  * @property sessionId Unique identifier for the conversation session.
  * @property actionChannel Optional channel for sending tool invocation events and UI action
  *   updates.
- * @property supportImage Whether image input modality is supported for model prefill.
- * @property supportAudio Whether audio input modality is supported for model prefill.
  * @property enableConversationConstrainedDecoding Whether constrained decoding (e.g., tool call
  *   schema constraints) is active during output generation.
  * @property systemInstruction System instructions formatted as a prompt prefix for the conversation
@@ -42,8 +40,6 @@ data class AgentRuntimeConfig(
   val taskId: String,
   val sessionId: String = "",
   val actionChannel: SendChannel<ToolAction>? = null,
-  val supportImage: Boolean = true,
-  val supportAudio: Boolean = true,
   val enableConversationConstrainedDecoding: Boolean = false,
   val systemInstruction: String? = null,
   val initialMessages: List<Message> = listOf(),

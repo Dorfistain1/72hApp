@@ -22,7 +22,6 @@ package cz.app72h.asistent.ui.common.chat
 // import cz.app72h.asistent.ui.theme.GalleryTheme
 
 import android.graphics.Bitmap
-import android.os.Bundle
 import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -78,15 +77,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import cz.app72h.asistent.GalleryEvent
 import cz.app72h.asistent.R
-import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.Config
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.firebaseAnalytics
 import cz.app72h.asistent.proto.ChatSessionProto
 import cz.app72h.asistent.ui.common.ModelPageAppBar
 import cz.app72h.asistent.ui.common.copyBitmapToClipboard
@@ -116,23 +112,15 @@ fun ChatView(
   modelManagerViewModel: ModelManagerViewModel,
   onSendMessage: (Model, List<ChatMessage>) -> Unit,
   onRunAgainClicked: (Model, ChatMessage) -> Unit,
-  onBenchmarkClicked: (Model, ChatMessage, Int, Int) -> Unit,
   navigateUp: () -> Unit,
   modifier: Modifier = Modifier,
-  skillCount: Int = 0,
-  mcpCount: Int = 0,
   /** Callback triggered when a saved chat session is selected from history to be restored. */
   onRestoreSessionClicked: (ChatSessionProto) -> Unit = {},
   /** Callback triggered when the user requests to start a new chat session. */
   onNewChatClicked: () -> Unit = {},
-  onStreamImageMessage: (Model, ChatMessageImage) -> Unit = { _, _ -> },
   onStopButtonClicked: (Model) -> Unit = {},
-  onSkillClicked: () -> Unit = {},
-  onMcpClicked: () -> Unit = {},
   showStopButtonInInputWhenInProgress: Boolean = false,
   composableBelowMessageList: @Composable (Model) -> Unit = {},
-  showImagePicker: Boolean = false,
-  showAudioPicker: Boolean = false,
   emptyStateComposable: @Composable (Model) -> Unit = {},
   allowEditingSystemPrompt: Boolean = false,
   curSystemPrompt: String = "",
@@ -225,15 +213,6 @@ fun ChatView(
                     TAG,
                     "Analytics: chat_history, action=load_past_chat, capability_name=${task.id}, model_id=${selectedModel.name}, model_version=${selectedModel.downloadInfo.version}",
                   )
-                  firebaseAnalytics?.logEvent(
-                    GalleryEvent.CHAT_HISTORY.id,
-                    Bundle().apply {
-                      putString("action", "load_past_chat")
-                      putString("capability_name", task.id)
-                      putString("model_id", selectedModel.name)
-                      putString("model_version", selectedModel.downloadInfo.version)
-                    },
-                  )
 
                   onRestoreSessionClicked(session)
                 }
@@ -255,15 +234,6 @@ fun ChatView(
                 Log.d(
                   TAG,
                   "Analytics: chat_history, action=click_new_chat, capability_name=${task.id}, model_id=${selectedModel.name}, model_version=${selectedModel.downloadInfo.version}",
-                )
-                firebaseAnalytics?.logEvent(
-                  GalleryEvent.CHAT_HISTORY.id,
-                  Bundle().apply {
-                    putString("action", "click_new_chat")
-                    putString("capability_name", task.id)
-                    putString("model_id", selectedModel.name)
-                    putString("model_version", selectedModel.downloadInfo.version)
-                  },
                 )
 
                 onNewChatClicked()
@@ -295,18 +265,9 @@ fun ChatView(
                     viewModel.setAutoCompact(selectedModel, newAutoCompact)
                   }
                 }
-                // Filter out config values that are not relevant to the task.
-                //
-                // - The "reset conversation turn count" is only valid for tiny garden task.
-                val filteredOld = old.toMutableMap()
-                val filteredNew = new.toMutableMap()
-                if (task.id != BuiltInTaskId.LLM_TINY_GARDEN) {
-                  filteredOld.remove(ConfigKeys.RESET_CONVERSATION_TURN_COUNT.label)
-                  filteredNew.remove(ConfigKeys.RESET_CONVERSATION_TURN_COUNT.label)
-                }
                 viewModel.addConfigChangedMessage(
-                  oldConfigValues = filteredOld,
-                  newConfigValues = filteredNew,
+                  oldConfigValues = old,
+                  newConfigValues = new,
                   model = selectedModel,
                 )
               },
@@ -328,15 +289,6 @@ fun ChatView(
                 Log.d(
                   TAG,
                   "Analytics: chat_history, action=click_history_tab, capability_name=${task.id}, model_id=${selectedModel.name}, model_version=${selectedModel.downloadInfo.version}",
-                )
-                firebaseAnalytics?.logEvent(
-                  GalleryEvent.CHAT_HISTORY.id,
-                  Bundle().apply {
-                    putString("action", "click_history_tab")
-                    putString("capability_name", task.id)
-                    putString("model_id", selectedModel.name)
-                    putString("model_version", selectedModel.downloadInfo.version)
-                  },
                 )
                 scope.launch { drawerState.open() }
               },
@@ -363,34 +315,17 @@ fun ChatView(
                       selectedModel = selectedModel,
                       viewModel = viewModel,
                       innerPadding = innerPadding,
-                      skillCount = skillCount,
-                      mcpCount = mcpCount,
                       navigateUp = navigateUp,
                       onSendMessage = { model, messages -> onSendMessage(model, messages) },
                       onRunAgainClicked = onRunAgainClicked,
-                      onBenchmarkClicked = onBenchmarkClicked,
-                      onStreamImageMessage = onStreamImageMessage,
-                      onStreamEnd = { averageFps ->
-                        viewModel.addMessage(
-                          model = selectedModel,
-                          message =
-                            ChatMessageInfo(
-                              content = "Live camera session ended. Average FPS: $averageFps"
-                            ),
-                        )
-                      },
                       onStopButtonClicked = { onStopButtonClicked(selectedModel) },
                       onImageSelected = { bitmaps, selectedBitmapIndex ->
                         selectedImageIndex = selectedBitmapIndex
                         allImageViewerImages = bitmaps
                         showImageViewer = true
                       },
-                      onSkillClicked = onSkillClicked,
-                      onMcpClicked = onMcpClicked,
                       modifier = Modifier.weight(1f),
                       showStopButtonInInputWhenInProgress = showStopButtonInInputWhenInProgress,
-                      showImagePicker = showImagePicker,
-                      showAudioPicker = showAudioPicker,
                       emptyStateComposable = emptyStateComposable,
                       onNewChatClicked = onNewChatClicked,
                     )
@@ -593,7 +528,6 @@ private fun buildFirstMessageWithHistory(
     side = originalShortMessage.side,
     latencyMs = originalShortMessage.latencyMs,
     isMarkdown = originalShortMessage.isMarkdown,
-    llmBenchmarkResult = originalShortMessage.llmBenchmarkResult,
     accelerator = originalShortMessage.accelerator,
     hideSenderLabel = originalShortMessage.hideSenderLabel,
     data = originalShortMessage.data,

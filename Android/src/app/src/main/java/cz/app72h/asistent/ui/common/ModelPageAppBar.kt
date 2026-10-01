@@ -16,7 +16,6 @@
 
 package cz.app72h.asistent.ui.common
 
-import android.os.Bundle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,19 +46,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.BuildConfig
-import cz.app72h.asistent.GalleryEvent
 import cz.app72h.asistent.R
-import cz.app72h.asistent.customtasks.agentchat.agentSkillTopK
-import cz.app72h.asistent.customtasks.agentchat.agentSkillTopKAdjusted
-import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelCapability
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.data.convertValueToTargetType
-import cz.app72h.asistent.firebaseAnalytics
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 
 import com.google.ai.edge.litertlm.Capabilities
@@ -186,14 +179,7 @@ fun ModelPageAppBar(
 
   // Config dialog.
   if (showConfigDialog) {
-    // Remove the reset conversation turn count config for non-tiny-garden tasks.
-    //
-    // This may happen when user imports a model with "enable tiny garden" turned on and use the
-    // model in another non-tiny-garden task.
     val modelConfigs = model.configs.toMutableList()
-    if (task.id != BuiltInTaskId.LLM_TINY_GARDEN) {
-      modelConfigs.removeIf { it.key == ConfigKeys.RESET_CONVERSATION_TURN_COUNT }
-    }
     if (!task.allowCapability(ModelCapability.LLM_THINKING, model)) {
       modelConfigs.removeIf { it.key == ConfigKeys.ENABLE_THINKING }
     }
@@ -248,15 +234,6 @@ fun ModelPageAppBar(
         val systemPromptChanged = newSystemPrompt != oldSystemPrompt
 
         if (!same || systemPromptChanged) {
-          firebaseAnalytics?.logEvent(
-            GalleryEvent.MODEL_CONFIG_CHANGE.id,
-            Bundle().apply {
-              putString("model_id", model.name)
-              putString("capability_name", task.id)
-              putString("model_version", model.downloadInfo.version)
-              putString("app_version", BuildConfig.VERSION_NAME)
-            },
-          )
         }
 
         if (same) {
@@ -270,10 +247,6 @@ fun ModelPageAppBar(
         val oldConfigValues = model.configValues
         model.prevConfigValues = oldConfigValues
         model.configValues = curConfigValues
-        if (task.id == BuiltInTaskId.LLM_AGENT_CHAT) {
-          model.agentSkillTopKAdjusted = true
-          model.agentSkillTopK = curConfigValues[ConfigKeys.TOPK.label]
-        }
         modelManagerViewModel.updateConfigValuesUpdateTrigger()
 
         if (!task.handleModelConfigChangesInTask) {
@@ -296,8 +269,7 @@ fun ModelPageAppBar(
           onConfigChanged(oldConfigValues, model.configValues)
         }
       },
-      // AICore doesn't support system prompt yet.
-      showSystemPromptEditorTab = allowEditingSystemPrompt && !model.isAiCore,
+      showSystemPromptEditorTab = allowEditingSystemPrompt,
       defaultSystemPrompt = task.defaultSystemPrompt,
       curSystemPrompt = curSystemPrompt,
     )

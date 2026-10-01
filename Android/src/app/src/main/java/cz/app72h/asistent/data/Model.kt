@@ -28,7 +28,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
-const val IMPORTS_DIR = "__imports"
 private val NORMALIZE_NAME_REGEX = Regex("[^a-zA-Z0-9]")
 
 data class PromptTemplate(val title: String, val description: String, val prompt: String)
@@ -131,12 +130,6 @@ data class Model(
   /** Whether to show the "run again" button in the UI. */
   val showRunAgainButton: Boolean = true,
 
-  /** Whether the model supports image input. */
-  val supportImage: Boolean = false,
-
-  /** Whether the model supports audio input. */
-  val supportAudio: Boolean = false,
-
   /** The capabilities of the model. */
   val capabilities: List<ModelCapability> = listOf(),
 
@@ -164,10 +157,6 @@ data class Model(
   /** Indicates whether this model configuration represents a variant of a parent model. */
   val isVariant: Boolean
     get() = hierarchy.isVariant
-
-  /** Indicates whether the runtime type is AICore. */
-  val isAiCore: Boolean
-    get() = backendSpec.isAiCore
 
   /** Indicates whether the runtime type is LiteRT-LM. */
   val isLiteRtLm: Boolean
@@ -205,12 +194,6 @@ data class Model(
    * If the user has set the accelerator, the value is returned. Otherwise, the
    * [BackendSpec.visionAccelerator] is returned.
    */
-  val currentVisionAccelerator: Accelerator
-    get() {
-      val accelerator =
-        Accelerator.fromLabel(getStringConfigValue(ConfigKeys.VISION_ACCELERATOR, "").trim())
-      return accelerator ?: backendSpec.visionAccelerator
-    }
 
   sealed interface InitializationStatus {
     data object Idle : InitializationStatus
@@ -255,11 +238,6 @@ data class Model(
   }
 
   fun getPath(context: Context, fileName: String = downloadInfo.downloadFileName): String {
-    if (downloadInfo.imported) {
-      return listOf(getModelStorageDir(context).absolutePath, IMPORTS_DIR, fileName)
-        .joinToString(File.separator)
-    }
-
     if (downloadInfo.localModelFilePathOverride.isNotEmpty()) {
       return downloadInfo.localModelFilePathOverride
     }
@@ -354,11 +332,6 @@ val EMPTY_MODEL: Model =
     name = "empty",
     downloadInfo = ModelDownloadInfo(downloadFileName = "empty.tflite", url = "", sizeInBytes = 0L),
   )
-
-val Model.supportModelBenchmark: Boolean
-  get() =
-    isLiteRtLm ||
-      false
 
 /** Marks the model as initialization started. */
 fun Model.markInitializationStarted(timeSource: TimeSource = TimeSource.Monotonic) {

@@ -22,7 +22,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.Looper
@@ -30,9 +29,6 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.edit
-import androidx.core.net.toUri
-import androidx.core.os.bundleOf
 import androidx.lifecycle.Observer
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
@@ -41,9 +37,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import cz.app72h.asistent.AppLifecycleProvider
-import cz.app72h.asistent.GalleryEvent
 import cz.app72h.asistent.R
-import cz.app72h.asistent.firebaseAnalytics
 import cz.app72h.asistent.worker.DownloadWorker
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -84,8 +78,6 @@ interface DownloadRepository {
 
 private const val EXTRA_DATA_SUFFIX = "_extra_data"
 
-private const val DOWNLOAD_FROM_GLOBAL_MODEL_MANAGER_TASK_ID = "___"
-
 /**
  * Repository for managing model downloads using WorkManager.
  *
@@ -105,8 +97,6 @@ class DefaultDownloadRepository(
    * still available after the app restarts. The key is the model name and the value is the download
    * start time in milliseconds.
    */
-  private val downloadStartTimeSharedPreferences =
-    context.getSharedPreferences("download_start_time_ms", Context.MODE_PRIVATE)
 
   override fun downloadModel(
     task: Task?,
@@ -126,13 +116,12 @@ class DefaultDownloadRepository(
         .putString(KEY_MODEL_COMMIT_HASH, model.downloadInfo.version)
         .putString(
           KEY_MODEL_DOWNLOAD_MODEL_DIR,
-          if (model.downloadInfo.imported) IMPORTS_DIR else model.normalizedName,
+          model.normalizedName,
         )
         .putString(KEY_MODEL_DOWNLOAD_FILE_NAME, model.downloadInfo.downloadFileName)
         .putBoolean(KEY_MODEL_IS_ZIP, model.downloadInfo.isZip)
         .putString(KEY_MODEL_UNZIPPED_DIR, model.downloadInfo.unzipDir)
         .putLong(KEY_MODEL_TOTAL_BYTES, totalBytes)
-        .putBoolean(KEY_MODEL_IS_IMPORTED, model.downloadInfo.imported)
 
     if (extraFiles.isNotEmpty()) {
       inputDataBuilder
@@ -141,9 +130,6 @@ class DefaultDownloadRepository(
           KEY_MODEL_EXTRA_DATA_DOWNLOAD_FILE_NAMES,
           extraFiles.joinToString(",") { it.downloadFileName },
         )
-    }
-    if (model.downloadInfo.accessToken != null) {
-      inputDataBuilder.putString(KEY_MODEL_DOWNLOAD_ACCESS_TOKEN, model.downloadInfo.accessToken)
     }
     val inputData = inputDataBuilder.build()
 
@@ -187,21 +173,15 @@ class DefaultDownloadRepository(
         .putString(KEY_MODEL_COMMIT_HASH, model.downloadInfo.version)
         .putString(
           KEY_MODEL_DOWNLOAD_MODEL_DIR,
-          if (model.downloadInfo.imported) IMPORTS_DIR else model.normalizedName,
+          model.normalizedName,
         )
         .putLong(KEY_MODEL_TOTAL_BYTES, totalBytes)
-        .putBoolean(KEY_MODEL_IS_IMPORTED, model.downloadInfo.imported)
         .putBoolean(KEY_MODEL_EXTRA_DATA_ONLY, true)
         .putString(KEY_MODEL_EXTRA_DATA_URLS, extraFiles.joinToString(",") { it.url })
         .putString(
           KEY_MODEL_EXTRA_DATA_DOWNLOAD_FILE_NAMES,
           extraFiles.joinToString(",") { it.downloadFileName },
         )
-        .apply {
-          if (model.downloadInfo.accessToken != null) {
-            putString(KEY_MODEL_DOWNLOAD_ACCESS_TOKEN, model.downloadInfo.accessToken)
-          }
-        }
         .build()
 
     val downloadWorkRequest =
@@ -275,16 +255,6 @@ class DefaultDownloadRepository(
         override fun onChanged(workInfo: WorkInfo?) {
           if (workInfo != null) {
             when (workInfo.state) {
-              WorkInfo.State.ENQUEUED -> {
-                downloadStartTimeSharedPreferences.edit {
-                  putLong(model.name, System.currentTimeMillis())
-                }
-                firebaseAnalytics?.logEvent(
-                  GalleryEvent.MODEL_DOWNLOAD.id,
-                  bundleOf("event_type" to "start", "model_id" to model.name),
-                )
-              }
-
               WorkInfo.State.RUNNING -> {
                 val receivedBytes = workInfo.progress.getLong(KEY_MODEL_DOWNLOAD_RECEIVED_BYTES, 0L)
                 val downloadRate = workInfo.progress.getLong(KEY_MODEL_DOWNLOAD_RATE, 0L)
@@ -337,7 +307,6 @@ class DefaultDownloadRepository(
                             model.name
                           }
                         ),
-                    taskId = task?.id ?: DOWNLOAD_FROM_GLOBAL_MODEL_MANAGER_TASK_ID,
                     modelName = model.name,
                   )
                 } else {
@@ -345,22 +314,10 @@ class DefaultDownloadRepository(
                     title = context.getString(R.string.notification_title_success),
                     text =
                       context.getString(R.string.notification_content_success).format(model.name),
-                    taskId = task?.id ?: DOWNLOAD_FROM_GLOBAL_MODEL_MANAGER_TASK_ID,
                     modelName = model.name,
                   )
                 }
 
-                val startTime = downloadStartTimeSharedPreferences.getLong(model.name, 0L)
-                val duration = System.currentTimeMillis() - startTime
-                firebaseAnalytics?.logEvent(
-                  GalleryEvent.MODEL_DOWNLOAD.id,
-                  bundleOf(
-                    "event_type" to "success",
-                    "model_id" to model.name,
-                    "duration_ms" to duration,
-                  ),
-                )
-                downloadStartTimeSharedPreferences.edit { remove(model.name) }
               }
 
               WorkInfo.State.FAILED,
@@ -385,16 +342,14 @@ class DefaultDownloadRepository(
                               model.name
                             }
                           ),
-                      taskId = "",
-                      modelName = "",
+                      modelName = model.name,
                     )
                   } else {
                     sendNotification(
                       title = context.getString(R.string.notification_title_fail),
                       text =
                         context.getString(R.string.notification_content_fail).format(model.name),
-                      taskId = "",
-                      modelName = "",
+                      modelName = model.name,
                     )
                   }
                 }
@@ -403,17 +358,6 @@ class DefaultDownloadRepository(
                   ModelDownloadStatus(status = status, errorMessage = errorMessage),
                 )
 
-                val startTime = downloadStartTimeSharedPreferences.getLong(model.name, 0L)
-                val duration = System.currentTimeMillis() - startTime
-                firebaseAnalytics?.logEvent(
-                  GalleryEvent.MODEL_DOWNLOAD.id,
-                  bundleOf(
-                    "event_type" to "failure",
-                    "model_id" to model.name,
-                    "duration_ms" to duration,
-                  ),
-                )
-                downloadStartTimeSharedPreferences.edit { remove(model.name) }
               }
 
               else -> {}
@@ -430,14 +374,14 @@ class DefaultDownloadRepository(
   }
 
   @SuppressLint("PendingIntentMutability")
-  private fun sendNotification(title: String, text: String, taskId: String, modelName: String) {
+  private fun sendNotification(title: String, text: String, modelName: String) {
     // Don't send notification if app is in foreground.
     if (lifecycleProvider.isAppInForeground) {
       return
     }
 
     val channelId = "download_notification"
-    val channelName = "AI Edge Gallery download notification"
+    val channelName = "Model download"
 
     // Create the NotificationChannel, but only on API 26+ because
     // the NotificationChannel class is new and not in the support library
@@ -447,26 +391,8 @@ class DefaultDownloadRepository(
       context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     notificationManager.createNotificationChannel(channel)
 
-    val intent: Intent
-    if (taskId.isEmpty()) {
-      // If taskId is empty, it's a failed download. Just open the app's main screen.
-      intent = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
-    }
-    // Download from global model manager. Open the global model manager screen.
-    else if (taskId == DOWNLOAD_FROM_GLOBAL_MODEL_MANAGER_TASK_ID) {
-      intent =
-        Intent(Intent.ACTION_VIEW, "cz.app72h.asistent://global_model_manager".toUri())
-          .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-    } else {
-
-      // Otherwise, create the deep link as before.
-      intent =
-        Intent(
-            Intent.ACTION_VIEW,
-            "cz.app72h.asistent://model/$taskId/${modelName}".toUri(),
-          )
-          .apply { flags = Intent.FLAG_ACTIVITY_NEW_TASK }
-    }
+    // The app always opens straight into the chat, which shows the model's download state.
+    val intent = context.packageManager.getLaunchIntentForPackage(context.packageName)!!
 
     // Create a PendingIntent
     val pendingIntent: PendingIntent =
@@ -496,8 +422,8 @@ class DefaultDownloadRepository(
         // Permission not granted, return or handle accordingly. In real app, request permission.
         return
       }
-      val notificationId =
-        (modelName.hashCode() xor taskId.hashCode()).let { if (it == 0) 1 else it }
+      // One notification per model: a newer one replaces the previous.
+      val notificationId = modelName.hashCode().let { if (it == 0) 1 else it }
       notify(notificationId, builder.build())
     }
   }

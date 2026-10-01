@@ -17,8 +17,6 @@
 package cz.app72h.asistent.ui.llmchat
 
 import android.content.Context
-import android.graphics.Bitmap
-import android.os.Build
 import android.util.Log
 import androidx.lifecycle.viewModelScope
 import cz.app72h.asistent.agent.AgentEvent
@@ -27,7 +25,6 @@ import cz.app72h.asistent.agent.AgentRequest
 import cz.app72h.asistent.agent.AgentRuntimeConfig
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.agent.AiChatExecutor
-import cz.app72h.asistent.agent.Attachment
 import cz.app72h.asistent.agent.sessions.LlmSessionManager
 import cz.app72h.asistent.agent.sessions.generateSessionId
 import cz.app72h.asistent.common.SystemPromptHelper
@@ -38,7 +35,6 @@ import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.data.awaitInitialization
 import cz.app72h.asistent.proto.ChatSessionProto
 import cz.app72h.asistent.tools.ToolAction
-import cz.app72h.asistent.ui.common.chat.ChatMessageAudioClip
 import cz.app72h.asistent.ui.common.chat.ChatMessageError
 import cz.app72h.asistent.ui.common.chat.ChatMessageInfo
 import cz.app72h.asistent.ui.common.chat.ChatMessageLoading
@@ -56,7 +52,6 @@ import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.Message
 import dagger.hilt.android.lifecycle.HiltViewModel
-import java.util.UUID
 import javax.inject.Inject
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -136,8 +131,6 @@ open class LlmChatViewModelBase(
         task = task,
         model = model,
         systemInstruction = newPrompt,
-        supportImage = model.supportImage,
-        supportAudio = model.supportAudio,
         onDone = { addMessage(model, ChatMessageInfo(content = systemPromptUpdatedMessage)) },
       )
     }
@@ -146,8 +139,6 @@ open class LlmChatViewModelBase(
   open fun generateResponse(
     model: Model,
     input: String,
-    images: List<Bitmap> = listOf(),
-    audioMessages: List<ChatMessageAudioClip> = listOf(),
     onFirstToken: (Model) -> Unit = {},
     onDone: () -> Unit = {},
     onError: (String) -> Unit,
@@ -160,14 +151,6 @@ open class LlmChatViewModelBase(
 
       // Loading.
       addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
-
-      val attachments = mutableListOf<Attachment>()
-      for (image in images) {
-        attachments.add(Attachment.ImageBitmap(image))
-      }
-      for (audioMessage in audioMessages) {
-        attachments.add(Attachment.AudioBytes(audioMessage.genByteArrayForWav()))
-      }
 
       val enableThinking =
         allowThinking &&
@@ -191,7 +174,7 @@ open class LlmChatViewModelBase(
           }
         }
 
-      val request = AgentRequest(query = input, attachments = attachments, metadata = metadata)
+      val request = AgentRequest(query = input, metadata = metadata)
 
       val executionContext = AgentExecutionContext()
 
@@ -210,8 +193,6 @@ open class LlmChatViewModelBase(
           AgentRuntimeConfig(
             model = model,
             taskId = currentTaskId,
-            supportImage = model.supportImage,
-            supportAudio = model.supportAudio,
             systemInstruction = _uiSystemPrompt.value.ifEmpty { null },
             initialMessages = initialMessages,
           )
@@ -414,8 +395,6 @@ open class LlmChatViewModelBase(
     model: Model,
     systemInstruction: String? = null,
     actionChannel: SendChannel<ToolAction>? = null,
-    supportImage: Boolean = false,
-    supportAudio: Boolean = false,
     onDone: () -> Unit = {},
     enableConversationConstrainedDecoding: Boolean = false,
     initialMessages: List<Message> = listOf(),
@@ -430,8 +409,6 @@ open class LlmChatViewModelBase(
           model = model,
           systemInstruction = systemInstruction,
           actionChannel = actionChannel,
-          supportImage = supportImage,
-          supportAudio = supportAudio,
           onDone = onDone,
           enableConversationConstrainedDecoding = enableConversationConstrainedDecoding,
           initialMessages = initialMessages,
@@ -445,8 +422,6 @@ open class LlmChatViewModelBase(
     model: Model,
     systemInstruction: String? = null,
     actionChannel: SendChannel<ToolAction>? = null,
-    supportImage: Boolean = false,
-    supportAudio: Boolean = false,
     onDone: () -> Unit = {},
     enableConversationConstrainedDecoding: Boolean = false,
     initialMessages: List<Message> = listOf(),
@@ -467,8 +442,6 @@ open class LlmChatViewModelBase(
           model = model,
           taskId = task.id,
           actionChannel = actionChannel,
-          supportImage = supportImage,
-          supportAudio = supportAudio,
           enableConversationConstrainedDecoding = enableConversationConstrainedDecoding,
           systemInstruction = systemInstruction,
           initialMessages = initialMessages,
@@ -492,8 +465,6 @@ open class LlmChatViewModelBase(
    * @param task The task associated with this session.
    * @param model The active model to restore into.
    * @param systemInstruction Optional system instruction prompt to apply.
-   * @param supportImage Whether image input is supported.
-   * @param supportAudio Whether audio input is supported.
    * @param onDone Callback invoked when restoration is complete.
    */
   open fun restoreSession(
@@ -501,8 +472,6 @@ open class LlmChatViewModelBase(
     task: Task,
     model: Model,
     systemInstruction: String? = null,
-    supportImage: Boolean = false,
-    supportAudio: Boolean = false,
     onDone: () -> Unit = {},
   ) {
     currentTaskId = task.id
@@ -524,8 +493,6 @@ open class LlmChatViewModelBase(
             task = task,
             model = model,
             systemInstruction = systemInstruction ?: _uiSystemPrompt.value.ifEmpty { null },
-            supportImage = supportImage,
-            supportAudio = supportAudio,
             initialMessages = litertMessages,
             clearHistory = false,
             onDone = onDone,
@@ -545,16 +512,12 @@ open class LlmChatViewModelBase(
    * @param task The task associated with the new session.
    * @param model The active model for the new session.
    * @param systemInstruction Optional system instruction prompt to apply.
-   * @param supportImage Whether image input is supported.
-   * @param supportAudio Whether audio input is supported.
    * @param onDone Callback invoked when creation is complete.
    */
   open fun startNewSession(
     task: Task,
     model: Model,
     systemInstruction: String? = null,
-    supportImage: Boolean = false,
-    supportAudio: Boolean = false,
     onDone: () -> Unit = {},
   ) {
     currentTaskId = task.id
@@ -562,8 +525,6 @@ open class LlmChatViewModelBase(
       task = task,
       model = model,
       systemInstruction = systemInstruction ?: _uiSystemPrompt.value.ifEmpty { null },
-      supportImage = supportImage,
-      supportAudio = supportAudio,
       initialMessages = emptyList(),
       clearHistory = true,
       onDone = onDone,
@@ -655,28 +616,6 @@ open class LlmChatViewModelBase(
 
 @HiltViewModel
 open class LlmChatViewModel
-@Inject
-constructor(
-  systemPromptRepository: SystemPromptRepository,
-  @AiChatExecutor runtimeExecutor: AgentRuntimeExecutor,
-  llmSessionManager: LlmSessionManager,
-) :
-LlmChatViewModelBase(systemPromptRepository, null, runtimeExecutor,
-llmSessionManager)
-
-@HiltViewModel
-class LlmAskImageViewModel
-@Inject
-constructor(
-  systemPromptRepository: SystemPromptRepository,
-  @AiChatExecutor runtimeExecutor: AgentRuntimeExecutor,
-  llmSessionManager: LlmSessionManager,
-) :
-LlmChatViewModelBase(systemPromptRepository, null, runtimeExecutor,
-llmSessionManager)
-
-@HiltViewModel
-class LlmAskAudioViewModel
 @Inject
 constructor(
   systemPromptRepository: SystemPromptRepository,

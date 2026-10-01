@@ -18,12 +18,8 @@ package cz.app72h.asistent.ui.llmchat
 
 import com.google.ai.edge.litertlm.Capabilities
 import android.content.Context
-import android.graphics.Bitmap
 import android.util.Log
 import cz.app72h.asistent.common.cleanUpMediapipeTaskErrorMessage
-import cz.app72h.asistent.common.metrics.InferenceStatus
-import cz.app72h.asistent.common.metrics.MetricsTracker
-import cz.app72h.asistent.common.metrics.asSession
 import cz.app72h.asistent.data.Accelerator
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.DEFAULT_MAX_TOKEN
@@ -37,7 +33,6 @@ import cz.app72h.asistent.data.markInitializationFailed
 import cz.app72h.asistent.data.markInitializationStarted
 import cz.app72h.asistent.data.markInitialized
 import cz.app72h.asistent.data.resetInitialization
-import cz.app72h.asistent.data.supportModelBenchmark
 import cz.app72h.asistent.runtime.CleanUpListener
 import cz.app72h.asistent.runtime.LlmConversationInstance
 import cz.app72h.asistent.runtime.LlmModelHelper
@@ -55,7 +50,6 @@ import com.google.ai.edge.litertlm.Message
 import com.google.ai.edge.litertlm.MessageCallback
 import com.google.ai.edge.litertlm.SamplerConfig
 import com.google.ai.edge.litertlm.ToolProvider
-import java.io.ByteArrayOutputStream
 import java.util.concurrent.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -69,16 +63,10 @@ private const val TAG = "AGLlmChatModelHelper"
  * @param engine The underlying LiteRT-LM [Engine] managing model weights and hardware acceleration.
  * @param conversation The active [Conversation] session handling prompt history and token
  *   generation.
- * @param metricsTracker Optional [MetricsTracker] collecting per-turn latency, throughput, memory,
- *   and battery telemetry. Null when the instance is handed in from an external cache (e.g. a
- *   shared agent conversation manager), because the engine initialization for that path runs
- *   outside [LlmChatModelHelper.initialize] and so is not measured. Tracks nothing when the model
- *   does not support benchmark telemetry.
  */
 data class LlmModelInstance(
   val engine: Engine,
   var conversation: Conversation,
-  val metricsTracker: MetricsTracker? = null,
 ) : LlmConversationInstance {
   override fun getTokenCount(): Int =
   0
@@ -98,8 +86,6 @@ object LlmChatModelHelper : LlmModelHelper {
     context: Context,
     model: Model,
     taskId: String,
-    supportImage: Boolean,
-    supportAudio: Boolean,
     onDone: (String) -> Unit,
     systemInstruction: Contents?,
     tools: List<ToolProvider>,
@@ -120,18 +106,8 @@ object LlmChatModelHelper : LlmModelHelper {
     val topP = model.getFloatConfigValue(key = ConfigKeys.TOPP, defaultValue = DEFAULT_TOPP)
     val temperature =
       model.getFloatConfigValue(key = ConfigKeys.TEMPERATURE, defaultValue = DEFAULT_TEMPERATURE)
-    val visionBackend =
-      when (model.currentVisionAccelerator) {
-        Accelerator.CPU -> Backend.CPU()
-        Accelerator.GPU -> Backend.GPU()
-        Accelerator.NPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
-        Accelerator.TPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
-        else -> Backend.GPU()
-      }
-    val shouldEnableImage = supportImage
-    val shouldEnableAudio = supportAudio
     val preferredBackend =
-      when (model.currentAccelerator ?: Accelerator.GPU) {
+      when (model.currentAccelerator ?: Accelerator.CPU) {
         Accelerator.CPU -> Backend.CPU()
         Accelerator.GPU -> Backend.GPU()
         Accelerator.NPU -> Backend.NPU(nativeLibraryDir = context.applicationInfo.nativeLibraryDir)
@@ -144,8 +120,6 @@ object LlmChatModelHelper : LlmModelHelper {
       EngineConfig(
         modelPath = modelPath,
         backend = preferredBackend,
-        visionBackend = if (shouldEnableImage) visionBackend else null, // must be GPU for Gemma 3n
-        audioBackend = if (shouldEnableAudio) Backend.CPU() else null, // must be CPU for Gemma 3n
         maxNumTokens = maxTokens,
         cacheDir =
           if (modelPath.startsWith("/data/local/tmp"))
@@ -175,23 +149,13 @@ object LlmChatModelHelper : LlmModelHelper {
           defaultValue = false,
         )
     }
-    val metricsTracker =
-      MetricsTracker.create(
-        context = context,
-        model = model,
-        taskId = taskId,
-        ioDispatcher = ioDispatcher,
-      )
     // Create an instance of LiteRT LM engine and conversation.
     try {
-      val enableBenchmark = false
-      ExperimentalFlags.enableBenchmark = enableBenchmark
       ExperimentalFlags.enableSpeculativeDecoding = speculativeDecoding
       Log.d(TAG, "Speculative decoding enabled: $speculativeDecoding")
       val engine = Engine(engineConfig)
       engine.initialize()
       ExperimentalFlags.enableSpeculativeDecoding = false
-      ExperimentalFlags.enableBenchmark = false
 
       ExperimentalFlags.enableConversationConstrainedDecoding =
         enableConversationConstrainedDecoding
@@ -214,28 +178,20 @@ object LlmChatModelHelper : LlmModelHelper {
         )
       ExperimentalFlags.enableConversationConstrainedDecoding = false
       model.instance =
-        LlmModelInstance(
-          engine = engine,
-          conversation = conversation,
-          metricsTracker = metricsTracker,
-        )
+        LlmModelInstance(engine = engine, conversation = conversation)
     } catch (e: Exception) {
       val errorMsg = cleanUpMediapipeTaskErrorMessage(e.message ?: "Unknown error")
       model.markInitializationFailed(errorMsg)
-      metricsTracker.onModelInitialized()
       onDone(errorMsg)
       return
     }
     model.markInitialized()
-    metricsTracker.onModelInitialized()
     onDone("")
   }
 
   @OptIn(ExperimentalApi::class) // opt-in experimental flags
   override fun resetConversation(
     model: Model,
-    supportImage: Boolean,
-    supportAudio: Boolean,
     systemInstruction: Contents?,
     tools: List<ToolProvider>,
     enableConversationConstrainedDecoding: Boolean,
@@ -255,11 +211,7 @@ object LlmChatModelHelper : LlmModelHelper {
       val topP = model.getFloatConfigValue(key = ConfigKeys.TOPP, defaultValue = DEFAULT_TOPP)
       val temperature =
         model.getFloatConfigValue(key = ConfigKeys.TEMPERATURE, defaultValue = DEFAULT_TEMPERATURE)
-      val shouldEnableImage = supportImage
-      val shouldEnableAudio = supportAudio
-      Log.d(TAG, "Enable image: $shouldEnableImage, enable audio: $shouldEnableAudio")
-
-      val accelerator = model.currentAccelerator ?: Accelerator.GPU
+      val accelerator = model.currentAccelerator ?: Accelerator.CPU
       ExperimentalFlags.enableConversationConstrainedDecoding =
         enableConversationConstrainedDecoding
       val newConversation =
@@ -282,11 +234,6 @@ object LlmChatModelHelper : LlmModelHelper {
         )
       ExperimentalFlags.enableConversationConstrainedDecoding = false
       instance.conversation = newConversation
-      // The replacement conversation starts on an empty KV cache, so per-session token accounting
-      // and sensor histories are rewound to match. This also clears a turn left active by closing
-      // the old conversation mid-flight.
-      instance.metricsTracker?.resetSession()
-
       Log.d(TAG, "Resetting done")
     } catch (e: Exception) {
       Log.d(TAG, "Failed to reset conversation", e)
@@ -311,8 +258,6 @@ object LlmChatModelHelper : LlmModelHelper {
     } catch (e: Exception) {
       Log.e(TAG, "Failed to close the engine: ${e.message}")
     }
-
-    instance.metricsTracker?.resetSession()
 
     val onCleanUp = cleanUpListeners.remove(model.name)
     if (onCleanUp != null) {
@@ -339,8 +284,6 @@ object LlmChatModelHelper : LlmModelHelper {
     resultListener: ResultListener,
     cleanUpListener: CleanUpListener,
     onError: (message: String) -> Unit,
-    images: List<Bitmap>,
-    audioClips: List<ByteArray>,
     coroutineScope: CoroutineScope?,
     extraContext: Map<String, String>?,
     sessionId: String?,
@@ -357,82 +300,44 @@ object LlmChatModelHelper : LlmModelHelper {
       cleanUpListeners[model.name] = cleanUpListener
     }
 
-    // Step 1: Initialize turn telemetry with active Conversation and caller-provided correlation
-    // IDs.
     val conversation = instance.conversation
-    instance.metricsTracker?.startTurn(
-      session = conversation.asSession(),
-      sessionId = sessionId,
-      // Since each turn consists of two back-and-forth messages, we divide the message index by
-      // 2 to get the turn index.
-      turnIndex = if (messageIndex == null) null else messageIndex / 2,
-    )
 
-    // Step 2: Assemble multimodal prompt attachments (images, audio clips, and text).
+    // Step 1: Assemble the prompt.
     val contents = mutableListOf<Content>()
-    for (image in images) {
-      contents.add(Content.ImageBytes(image.toPngByteArray()))
-    }
-    for (audioClip in audioClips) {
-      contents.add(Content.AudioBytes(audioClip))
-    }
-    // Add text after images/audio to ensure proper autoregressive token sequencing.
     if (input.trim().isNotEmpty()) {
       contents.add(Content.Text(input))
     }
 
-    // Step 3: Configure extra runtime parameters (such as thinking reasoning mode).
+    // Step 2: Configure extra runtime parameters (such as thinking reasoning mode).
     val enableThinking = extraContext?.get("enable_thinking") == "true"
     val finalExtraContext: Map<String, Any> =
       (extraContext ?: emptyMap()) + ("enable_thinking" to enableThinking)
 
-    // Step 4: Dispatch asynchronous streaming inference to the native LiteRT-LM engine.
+    // Step 3: Dispatch asynchronous streaming inference to the native LiteRT-LM engine.
     conversation.sendMessageAsync(
       Contents.of(contents),
       object : MessageCallback {
         override fun onMessage(message: Message) {
           val text = message.toString()
           val thinking = message.channels[THOUGHT_CHANNEL]
-          // Record streaming token to lock TTFT on first token and update live metrics.
-          instance.metricsTracker?.onNewToken(tokenText = text, thinkingText = thinking)
           resultListener(text, false, thinking)
         }
 
         override fun onDone() {
-          // Finalize turn metrics with SUCCESS status.
-          val unused =
-            instance.metricsTracker?.endTurn(
-              statusCode = InferenceStatus.Code.SUCCESS,
-              errorMessage = null,
-            )
           resultListener("", true, null)
         }
 
         override fun onError(throwable: Throwable) {
           if (throwable is CancellationException) {
-            // User or system cancelled inference: reconcile context tokens and mark CANCELLED.
             Log.i(TAG, "The inference is cancelled.")
-            val unused = instance.metricsTracker?.cancelTurn()
             resultListener("", true, null)
           } else {
-            // Engine error or crash: record ERROR status with error message.
             Log.e(TAG, "onError", throwable)
-            val unused =
-              instance.metricsTracker?.endTurn(
-                statusCode = InferenceStatus.Code.ERROR,
-                errorMessage = throwable.message ?: "Unknown error",
-              )
             onError("Error: ${throwable.message}")
           }
         }
       },
       finalExtraContext,
     )
-  }
-
-  private fun Bitmap.toPngByteArray(): ByteArray {
-    val stream = ByteArrayOutputStream()
-    this.compress(Bitmap.CompressFormat.PNG, 100, stream)
-    return stream.toByteArray()
   }
 }

@@ -17,19 +17,16 @@
 package cz.app72h.asistent.ui.common.chat
 
 import android.content.Context
-import android.os.Bundle
 import android.util.Log
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import cz.app72h.asistent.GalleryEvent
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.agent.sessions.LlmSessionManager
 import cz.app72h.asistent.common.processLlmResponse
 import cz.app72h.asistent.data.Config
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.firebaseAnalytics
 import cz.app72h.asistent.proto.ChatSessionProto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -125,10 +122,6 @@ abstract class ChatViewModel(
       val newMessagesByModel = state.messagesByModel.toMutableMap()
       val newMessages = newMessagesByModel[model.name]?.toMutableList() ?: mutableListOf()
       newMessagesByModel[model.name] = newMessages
-      // Remove prompt template message if it is the current last message.
-      if (newMessages.isNotEmpty() && newMessages.last().type == ChatMessageType.PROMPT_TEMPLATES) {
-        newMessages.removeAt(newMessages.size - 1)
-      }
       newMessages.add(message)
       val status = state.contextCompactionStatusByModel[model.name]
       val newStatusMap =
@@ -349,35 +342,6 @@ abstract class ChatViewModel(
     onSuccess: () -> Unit,
     onError: () -> Unit,
   ) {
-    val defaultToBehavior = isAutoCompactEnabled(model)
-    Log.d(
-      TAG,
-      "Analytics: context_compression, capability_name=$taskId, model_id=${model.name}, model_version=${model.downloadInfo.version}, trigger_type=${triggerType.value}, default_to_behavior=$defaultToBehavior",
-    )
-    firebaseAnalytics?.logEvent(
-      GalleryEvent.CONTEXT_COMPRESSION.id,
-      Bundle().apply {
-        putString("capability_name", taskId)
-        putString("model_id", model.name)
-        putString("model_version", model.downloadInfo.version)
-        putString("trigger_type", triggerType.value)
-        putBoolean("default_to_behavior", defaultToBehavior)
-      },
-    )
-    if (triggerType == ContextCompactionTriggerType.MANUAL && defaultToBehavior) {
-      Log.d(
-        TAG,
-        "Analytics: auto_compaction_enable, capability_name=$taskId, model_id=${model.name}, model_version=${model.downloadInfo.version}",
-      )
-      firebaseAnalytics?.logEvent(
-        GalleryEvent.AUTO_COMPACTION_ENABLE.id,
-        Bundle().apply {
-          putString("capability_name", taskId)
-          putString("model_id", model.name)
-          putString("model_version", model.downloadInfo.version)
-        },
-      )
-    }
     val thisJob = compactionJob
     setContextCompactionStatus(model, ContextCompactionStatus.COMPACTING)
     try {
@@ -485,24 +449,6 @@ abstract class ChatViewModel(
           )
         newMessages.removeAt(newMessages.size - 1)
         newMessages.add(newLastMessage)
-      }
-    }
-    newMessagesByModel[model.name] = newMessages
-    _uiState.update { it.copy(messagesByModel = newMessagesByModel) }
-  }
-
-  fun updateLastTextMessageLlmBenchmarkResult(
-    model: Model,
-    llmBenchmarkResult: ChatMessageBenchmarkLlmResult,
-  ) {
-    val newMessagesByModel = _uiState.value.messagesByModel.toMutableMap()
-    val newMessages = newMessagesByModel[model.name]?.toMutableList() ?: mutableListOf()
-    if (newMessages.size > 0) {
-      val lastMessage = newMessages.last()
-      if (lastMessage is ChatMessageText) {
-        lastMessage.llmBenchmarkResult = llmBenchmarkResult
-        newMessages.removeAt(newMessages.size - 1)
-        newMessages.add(lastMessage)
       }
     }
     newMessagesByModel[model.name] = newMessages

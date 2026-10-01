@@ -17,7 +17,6 @@
 package cz.app72h.asistent.runtime
 
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.runtime.aicore.AICoreModelHelper
 import cz.app72h.asistent.ui.llmchat.LlmChatModelHelper
 
 var testingModelHelper: LlmModelHelper? = null
@@ -26,9 +25,6 @@ val Model.runtimeHelper: LlmModelHelper
   get() {
     testingModelHelper?.let {
       return it
-    }
-    if (this.isAiCore) {
-      return AICoreModelHelper
     }
     return LlmChatModelHelper
   }

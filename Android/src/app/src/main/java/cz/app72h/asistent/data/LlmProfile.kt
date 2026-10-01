@@ -24,14 +24,10 @@ package cz.app72h.asistent.data
  * @property promptTemplates Ready-made prompts offered to the user when a chat session is empty.
  * @property maxTokens The upper bound the user can configure for the model's context length. Always
  *   positive; a zero or negative context length is not a meaningful model configuration.
- * @property supportTinyGarden Whether the model supports Tiny Garden.
- * @property supportMobileActions Whether the model supports mobile actions.
  */
 data class LlmProfile(
   val promptTemplates: List<PromptTemplate> = emptyList(),
   val maxTokens: Int = DEFAULT_MAX_TOKEN,
-  val supportTinyGarden: Boolean = false,
-  val supportMobileActions: Boolean = false,
 ) {
   init {
     require(maxTokens > 0) { "maxTokens must be positive, but was $maxTokens." }
