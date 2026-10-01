@@ -1,0 +1,11 @@
+72h Asistent
+Copyright 2026 The 72hApp Authors
+
+This product includes software from Google AI Edge Gallery
+(https://github.com/google-ai-edge/gallery), Copyright 2025 Google LLC,
+licensed under the Apache License, Version 2.0 (see LICENSE).
+
+The Android app under Android/ is a modified version of that software:
+it has been renamed (application id, Kotlin package, app name) and is
+being adapted into an offline crisis assistant. Upstream history is kept
+and reachable through the `upstream` git remote.
