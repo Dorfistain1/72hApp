@@ -4,6 +4,8 @@ Fork of [Google AI Edge Gallery](https://github.com/google-ai-edge/gallery), ren
 
 ## Testing on a phone over Wi-Fi (wireless adb)
 
+For developers, during early development only. Later, Authors will not use adb: they download the `dev` app from a link in the Studio (Firebase App Distribution, issue #17).
+
 No USB cable needed. Works on Android 11+ (e.g. the Samsung A55). Phone and computer must be on the same Wi-Fi.
 `adb` lives in the Android SDK under `platform-tools/` (Windows: `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb.exe`).
 
