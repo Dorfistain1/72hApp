@@ -1,0 +1,73 @@
+# 72hApp
+
+An offline, on-device personal assistant that helps ordinary people get through a crisis when the state cannot help each of them individually. Built for the Czech government's "72 hodin" preparedness initiative.
+
+## Language
+
+**Citizen**:
+An ordinary member of the public who installs and uses the app; assumed to have no technical knowledge.
+_Avoid_: User (too generic), customer
+
+**Crisis**:
+An emergency situation in which the Citizen must cope alone for a time, possibly without electricity or internet (e.g. a blackout).
+_Avoid_: Disaster, incident
+
+**Assistant**:
+The on-device AI the Citizen converses with during a Crisis. Text only.
+_Avoid_: Bot, chatbot, AI
+
+**Knowledge Card**:
+A short piece of vetted crisis guidance on one topic, written in plain text by non-technical authors, optionally with images. The only source of truth the Assistant answers from.
+_Avoid_: Skill (that word belongs to the model runtime), article, document
+
+**Tip**:
+A Knowledge Card marked as suitable to show on its own, e.g. while the model loads or on phones too weak to run the Assistant.
+_Avoid_: Hint, FAQ
+
+**Guess**:
+An Assistant answer not backed by any Knowledge Card, shown with a clear warning. The Citizen can switch Guesses off, in which case the Assistant admits it does not know.
+_Avoid_: Hallucination, unsure answer
+
+**Knowledge Base**:
+Everything the app's content is made of and that is edited in the Studio: Knowledge Cards, their images, the Assistant's instructions, and App Texts.
+_Avoid_: Content pack, data, skills
+
+**App Texts**:
+All user-facing wording of the app itself (buttons, menus, messages), per language. Part of the Knowledge Base, so a new language can be added without a developer.
+_Avoid_: Strings, translations, localization
+
+**Fallback Language**:
+The language used when a Knowledge Card or App Text has no version in the Citizen's chosen language. Set in the Studio; English by default.
+_Avoid_: Default language, base language
+
+**Draft**:
+The current, in-progress state of the Knowledge Base in the Studio. Seen only by the team's development app.
+_Avoid_: Dev version, work in progress
+
+**Release**:
+A numbered, frozen snapshot of the Knowledge Base, approved by a Publisher. The only thing Citizens ever receive.
+_Avoid_: Publish, production version, build
+
+**Sync**:
+Bringing the Knowledge Base on a phone up to date: the latest Draft for the team, the latest Release for a Citizen (who is asked first). Afterwards the whole Knowledge Base, images included, lives on the phone; nothing is ever read from the cloud during use.
+_Avoid_: Reload, refresh, update
+
+### Team
+
+**Studio**:
+The web tool where the team writes and organises the Knowledge Base together, with history of every change. A workshop for producing Releases, never a runtime dependency of the app.
+_Avoid_: Editor, CMS, admin, dev web
+
+**Author**:
+A team member who edits the Draft in the Studio; typically a non-technical student.
+_Avoid_: Editor, writer, user
+
+**Publisher**:
+An Author who may also cut a Release.
+_Avoid_: Admin, maintainer
+
+### Citizen-facing
+
+**Preparation**:
+The one-time setup the Citizen does while still online and before any Crisis: installing the app and downloading the model to the phone.
+_Avoid_: Onboarding, setup, installation
