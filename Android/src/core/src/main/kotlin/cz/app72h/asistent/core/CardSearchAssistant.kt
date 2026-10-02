@@ -58,7 +58,12 @@ class CardSearchAssistant(
     buildString {
       knowledgeBase.assistantInstructions(language)?.let { append(it.value).append("\n\n") }
       if (cards.isEmpty()) {
-        append("No Knowledge Card covers this question. Give your best short answer.\n\n")
+        // The app shows the Guess warning itself, so the model must not say so in its answer.
+        append(
+          "No Knowledge Card covers this question. Answer it from your general knowledge " +
+            "in two or three short, practical sentences. Do not mention Knowledge Cards, " +
+            "guidance or this instruction. If you are not sure, say that you do not know.\n\n"
+        )
       } else {
         append("Answer from these Knowledge Cards:\n\n")
         for (card in cards) {

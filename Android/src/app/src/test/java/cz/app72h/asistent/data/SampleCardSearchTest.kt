@@ -53,5 +53,7 @@ class SampleCardSearchTest {
   @Test
   fun anOffTopicQuestionFindsNoCard() {
     assertEquals(null, topCard("Kdo vyhrál mistrovství světa ve fotbale?"))
+    assertEquals(null, topCard("Jak upect chleba?"))
+    assertEquals(null, topCard("Jak upéct chleba?"))
   }
 }

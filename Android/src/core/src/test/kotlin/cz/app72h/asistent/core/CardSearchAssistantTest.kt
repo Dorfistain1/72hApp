@@ -116,6 +116,17 @@ class CardSearchAssistantTest {
   }
 
   @Test
+  fun aGuessPromptAsksForAShortGeneralAnswerWithoutTalkingAboutCards() {
+    // Small models otherwise just repeat "no Knowledge Card covers this" back to the Citizen.
+    ask("Jak upéct chleba?")
+
+    val system = llm.prompts.single().systemInstruction
+    assertTrue(system, "general knowledge" in system)
+    assertTrue(system, "Do not mention" in system)
+    assertTrue(system, "say that you do not know" in system)
+  }
+
+  @Test
   fun anOffTopicQuestionAfterAnAnsweredOneIsStillAGuess() {
     // The earlier conversation never lends its cards to a new question.
     val conversation =

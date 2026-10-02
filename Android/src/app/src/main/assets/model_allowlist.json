@@ -10,9 +10,9 @@
       "commitHash": "6e5c4f1e395deb959c494953478fa5cec4b8008f",
       "capabilities": ["llm_thinking"],
       "defaultConfig": {
-        "topK": 64,
+        "topK": 20,
         "topP": 0.95,
-        "temperature": 1.0,
+        "temperature": 0.3,
         "maxContextLength": 32000,
         "maxTokens": 4000,
         "accelerators": "cpu,gpu"
