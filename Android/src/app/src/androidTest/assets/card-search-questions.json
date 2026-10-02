@@ -1,0 +1,52 @@
+{
+  "about": "Questions for measuring card search on the bundled sample cards (issue #20). expectedCard is the card that should come first, or null when no card should be found. Kinds: czech, english (the same questions in English), colloquial (shares no keyword with the card), no-diacritics, off-topic, follow-up (no topic of its own), misfired (went wrong on the phone with keyword search).",
+  "questions": [
+    { "question": "Co mám dělat při výpadku elektřiny?", "expectedCard": "sample-blackout", "kinds": ["czech"] },
+    { "question": "Jak ušetřit baterii v telefonu, když nejde proud?", "expectedCard": "sample-blackout", "kinds": ["czech"] },
+    { "question": "Jak poznám, jestli je voda pitná?", "expectedCard": "sample-drinking-water", "kinds": ["czech"] },
+    { "question": "Kolik vody potřebuje jeden člověk na den?", "expectedCard": "sample-drinking-water", "kinds": ["czech"] },
+    { "question": "Kamarád omdlel a nereaguje, co mám dělat?", "expectedCard": "sample-first-aid", "kinds": ["czech"] },
+    { "question": "Jak se dělá resuscitace?", "expectedCard": "sample-first-aid", "kinds": ["czech"] },
+    { "question": "Co si mám sbalit do evakuačního batohu?", "expectedCard": "sample-emergency-kit", "kinds": ["czech"] },
+    { "question": "Co patří do evakuačního zavazadla?", "expectedCard": "sample-emergency-kit", "kinds": ["czech"] },
+
+    { "question": "What should I do during a power outage?", "expectedCard": "sample-blackout", "kinds": ["english"] },
+    { "question": "How do I save my phone battery when the power is out?", "expectedCard": "sample-blackout", "kinds": ["english"] },
+    { "question": "How can I tell if water is safe to drink?", "expectedCard": "sample-drinking-water", "kinds": ["english"] },
+    { "question": "How much water does one person need per day?", "expectedCard": "sample-drinking-water", "kinds": ["english"] },
+    { "question": "My friend fainted and is not responding, what should I do?", "expectedCard": "sample-first-aid", "kinds": ["english"] },
+    { "question": "How do I do CPR?", "expectedCard": "sample-first-aid", "kinds": ["english"] },
+    { "question": "What should I pack in an evacuation backpack?", "expectedCard": "sample-emergency-kit", "kinds": ["english"] },
+    { "question": "What belongs in an emergency kit?", "expectedCard": "sample-emergency-kit", "kinds": ["english"] },
+
+    { "question": "Nemáme co pít", "expectedCard": "sample-drinking-water", "kinds": ["czech", "colloquial"] },
+    { "question": "Celý dům je potmě a nic nefunguje", "expectedCard": "sample-blackout", "kinds": ["czech", "colloquial"] },
+    { "question": "Děda spadl na zem a nehýbe se", "expectedCard": "sample-first-aid", "kinds": ["czech", "colloquial"] },
+    { "question": "Musíme hned pryč z bytu, co vzít s sebou?", "expectedCard": "sample-emergency-kit", "kinds": ["czech", "colloquial"] },
+    { "question": "We ran out of anything to sip", "expectedCard": "sample-drinking-water", "kinds": ["english", "colloquial"] },
+    { "question": "The whole flat went pitch black", "expectedCard": "sample-blackout", "kinds": ["english", "colloquial"] },
+    { "question": "Grandpa collapsed and is lying still", "expectedCard": "sample-first-aid", "kinds": ["english", "colloquial"] },
+    { "question": "We must get out of the house in ten minutes, what do we grab?", "expectedCard": "sample-emergency-kit", "kinds": ["english", "colloquial"] },
+
+    { "question": "Co delat kdyz nejde elektrina?", "expectedCard": "sample-blackout", "kinds": ["czech", "no-diacritics"] },
+    { "question": "Jak dlouho prevarit vodu?", "expectedCard": "sample-drinking-water", "kinds": ["czech", "no-diacritics"] },
+    { "question": "Clovek je v bezvedomi a nedycha", "expectedCard": "sample-first-aid", "kinds": ["czech", "no-diacritics"] },
+    { "question": "Co dat do evakuacniho batohu", "expectedCard": "sample-emergency-kit", "kinds": ["czech", "no-diacritics"] },
+
+    { "question": "how do i make a bread", "expectedCard": null, "kinds": ["english", "off-topic", "misfired"] },
+    { "question": "I want to know how to make a cake", "expectedCard": null, "kinds": ["english", "off-topic"] },
+    { "question": "Jak upéct chleba?", "expectedCard": null, "kinds": ["czech", "off-topic"] },
+    { "question": "Jak upect chleba?", "expectedCard": null, "kinds": ["czech", "off-topic", "no-diacritics"] },
+    { "question": "Kdo vyhrál mistrovství světa ve fotbale?", "expectedCard": null, "kinds": ["czech", "off-topic"] },
+    { "question": "What is the capital of France?", "expectedCard": null, "kinds": ["english", "off-topic"] },
+    { "question": "Napiš mi básničku o kočce", "expectedCard": null, "kinds": ["czech", "off-topic"] },
+    { "question": "Jak rozdělat oheň bez zapalovače?", "expectedCard": null, "kinds": ["czech", "off-topic", "misfired"] },
+
+    { "question": "a co dál", "expectedCard": null, "kinds": ["czech", "follow-up", "misfired"] },
+    { "question": "A co dál?", "expectedCard": null, "kinds": ["czech", "follow-up"] },
+    { "question": "Proč?", "expectedCard": null, "kinds": ["czech", "follow-up"] },
+    { "question": "A pak?", "expectedCard": null, "kinds": ["czech", "follow-up"] },
+    { "question": "What next?", "expectedCard": null, "kinds": ["english", "follow-up"] },
+    { "question": "Why?", "expectedCard": null, "kinds": ["english", "follow-up"] }
+  ]
+}
