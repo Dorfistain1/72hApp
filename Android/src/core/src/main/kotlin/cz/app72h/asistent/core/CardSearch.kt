@@ -124,7 +124,8 @@ private fun stem(word: String): String {
 private val STOP_WORDS =
   setOf(
     // Czech.
-    "a", "aby", "ale", "ani", "by", "byl", "co", "do", "i", "jak", "je", "jeho", "jen", "jsem",
+    "a", "aby", "ale", "ani", "bez", "by", "byl", "co", "do", "i", "jak", "je", "jeho", "jen",
+    "jsem",
     "jsi", "jsme", "jsou", "k", "kde", "kdy", "kdyz", "ktera", "ktere", "ktery", "mam", "me",
     "mi", "mne", "mu", "muj", "na", "nebo", "o", "od", "po", "pro", "pri", "s", "se", "si", "ta",
     "tak", "tam", "to", "ten", "u", "uz", "v", "ve", "z", "za", "ze", "delat", "udelat", "mohu",
@@ -132,5 +133,5 @@ private val STOP_WORDS =
     // English.
     "an", "the", "is", "are", "am", "my", "to", "of", "in", "on", "at", "and", "or", "what",
     "how", "do", "does", "should", "can", "it", "if", "when", "where", "there", "this", "that",
-    "for", "with", "be", "have", "has", "you", "your", "we", "our", "us", "get", "i",
+    "for", "with", "without", "be", "have", "has", "you", "your", "we", "our", "us", "get", "i",
   )
