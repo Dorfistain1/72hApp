@@ -57,6 +57,9 @@ class SampleCardSearchTest {
     assertEquals(null, topCard("Jak upéct chleba?"))
     // "bez" (without) alone must not find the blackout card's "bez elektřiny".
     assertEquals(null, topCard("Jak rozdělat oheň bez zapalovače?"))
+    // "make" alone must not find the blackout card's "make calls only when necessary".
+    assertEquals(null, topCard("how do i make a bread"))
+    assertEquals(null, topCard("I want to know how to make a cake"))
   }
 
   @Test

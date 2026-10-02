@@ -133,10 +133,15 @@ private val STOP_WORDS =
     // Czech follow-up words: "A co dál?" continues the last answer's topic, see
     // CardSearchAssistant. The first-aid sample card says "a dál hlídej dýchání".
     "dal", "dale", "dalsi", "pak", "potom", "proc", "jeste",
+    // Generic Czech verbs.
+    "chci", "chtel", "chtela", "vedet", "zkusit", "potrebuju", "potrebuji",
     // English.
     "an", "the", "is", "are", "am", "my", "to", "of", "in", "on", "at", "and", "or", "what",
     "how", "do", "does", "should", "can", "it", "if", "when", "where", "there", "this", "that",
     "for", "with", "without", "be", "have", "has", "you", "your", "we", "our", "us", "get", "i",
     // English follow-up words.
     "next", "then", "why", "else", "more",
+    // Generic English verbs: "make" alone found the blackout card's "make calls only when
+    // necessary".
+    "make", "made", "want", "know", "try", "go", "let", "like", "need", "would", "could",
   )
