@@ -163,13 +163,23 @@ class EmbeddingSearchTrial {
             }
           },
         )
-      for ((name, texts) in variants) {
-        val vectors =
+      val variantVectors =
+        variants.mapValues { (_, texts) ->
           knowledgeBase.cards.associateWith { card ->
             card.versions.values.flatMap(texts).map { engine.embed(it) }
           }
-        reportAccuracy(name, score(vectors), details = false)
-      }
+        }
+      for ((name, vectors) in variantVectors) reportAccuracy(name, score(vectors), details = false)
+
+      val anchorVectors = OFF_TOPIC_ANCHORS.map { engine.embed(it) }
+      reportRelevance("full text", questions, questionVectors, fullTextVectors, anchorVectors)
+      reportRelevance(
+        "one text per body section",
+        questions,
+        questionVectors,
+        variantVectors.getValue("one text per body section, with title and keywords"),
+        anchorVectors,
+      )
 
       reportWithChatModel(engine)
     } finally {
@@ -179,6 +189,86 @@ class EmbeddingSearchTrial {
     val out = File(appContext.getExternalFilesDir(null), REPORT_FILE)
     out.writeText(report.toString())
     Log.i(TAG, "Report written to $out")
+  }
+
+  /**
+   * Ways to decide that no card fits a question, beyond one absolute threshold. Each method gives
+   * a question its closest card and a relevance value; the card counts when the value reaches a
+   * cut-off, fit on these same questions. "Separation" is the lowest value of a right card minus
+   * the highest value of a no-card question, divided by the distance between their medians:
+   * above 0 the two groups do not overlap.
+   */
+  private fun reportRelevance(
+    name: String,
+    questions: List<Question>,
+    questionVectors: List<FloatArray>,
+    cardVectors: Map<KnowledgeCard, List<FloatArray>>,
+    anchorVectors: List<FloatArray>,
+  ) {
+    class Pick(val card: String, val value: Float)
+
+    fun closest(question: FloatArray, cards: Map<KnowledgeCard, List<FloatArray>>): Pair<String, Float> =
+      cards.entries
+        .map { (card, vectors) -> card.id to vectors.maxOf { dot(it, question) } }
+        .maxBy { it.second }
+
+    fun centered(center: FloatArray): (FloatArray) -> FloatArray = { v ->
+      normalized(FloatArray(v.size) { v[it] - center[it] })
+    }
+
+    fun centeredMethod(center: FloatArray): (Int) -> Pick {
+      val shift = centered(center)
+      val cards = cardVectors.mapValues { (_, vectors) -> vectors.map(shift) }
+      return { i -> closest(shift(questionVectors[i]), cards).let { Pick(it.first, it.second) } }
+    }
+
+    val methods: Map<String, (Int) -> Pick> =
+      mapOf(
+        "absolute score" to { i ->
+          closest(questionVectors[i], cardVectors).let { Pick(it.first, it.second) }
+        },
+        "centered on the mean card" to centeredMethod(mean(cardVectors.values.flatten())),
+        "centered on the mean off-topic anchor" to centeredMethod(mean(anchorVectors)),
+        "best card minus closest off-topic anchor" to { i ->
+          val (card, score) = closest(questionVectors[i], cardVectors)
+          Pick(card, score - anchorVectors.maxOf { dot(it, questionVectors[i]) })
+        },
+      )
+
+    line()
+    line("## Relevance methods, card text: $name (${anchorVectors.size} off-topic anchors)")
+    line("| method | right card picked | best cut-off: accuracy | separation | without follow-ups |")
+    line("|---|---|---|---|---|")
+    val misses = mutableListOf<String>()
+    for ((method, pick) in methods) {
+      val picks = questions.indices.map(pick)
+      val onTopic = questions.indices.filter { questions[it].expectedCard != null }
+      val noCard = questions.indices.filter { questions[it].expectedCard == null }
+      val cutOffs = picks.map { it.value }.sorted().zipWithNext { a, b -> (a + b) / 2 }
+      fun accuracy(cutOff: Float) =
+        questions.indices.count { i ->
+          picks[i].card.takeIf { picks[i].value >= cutOff } == questions[i].expectedCard
+        }
+      val best = cutOffs.maxBy(::accuracy)
+      fun separation(noCardIndices: List<Int>): String {
+        val right = onTopic.filter { picks[it].card == questions[it].expectedCard }.map { picks[it].value }
+        val none = noCardIndices.map { picks[it].value }
+        return ((right.min() - none.max()) / (right.median() - none.median())).f()
+      }
+      line(
+        "| $method | ${onTopic.count { picks[it].card == questions[it].expectedCard }}/${onTopic.size} " +
+          "| ${accuracy(best)}/${questions.size} at ${best.f()} | ${separation(noCard)} " +
+          "| ${separation(noCard.filter { "follow-up" !in questions[it].kinds })} |"
+      )
+      misses += questions.indices
+        .filter { i -> picks[i].card.takeIf { picks[i].value >= best } != questions[i].expectedCard }
+        .joinToString("; ", prefix = "$method: ") { i ->
+          "${questions[i].question} -> ${picks[i].card.short()} (${picks[i].value.f()})"
+        }
+    }
+    line()
+    line("Wrong at the best cut-off:")
+    misses.forEach { line("- $it") }
   }
 
   private fun reportAccuracy(name: String, scored: List<Scored>, details: Boolean) {
@@ -319,6 +409,24 @@ class EmbeddingSearchTrial {
     const val PROJECTED_CARDS = 300
     /** As the app runs Gemma-4-E2B (model_allowlist.json), so the KV cache is the same size. */
     const val GEMMA_MAX_TOKENS = 4000
+
+    /**
+     * Questions no crisis card answers, as a reference for "off-topic". None repeats a topic of the
+     * question set's off-topic questions (bread, cake, football, France, poem, fire).
+     */
+    val OFF_TOPIC_ANCHORS =
+      listOf(
+        "Jaké bude zítra počasí?", "What's the weather like tomorrow?",
+        "Doporuč mi nějaký dobrý film", "Recommend me a good movie",
+        "Kolik je hodin?", "What time is it?",
+        "Jak se máš?", "How are you?",
+        "Přelož mi tuhle větu do angličtiny", "Translate this sentence into Czech",
+        "Jak funguje fotosyntéza?", "How does photosynthesis work?",
+        "Kdo je nejlepší hokejista?", "Who is the best tennis player?",
+        "Řekni mi vtip", "Tell me a joke",
+        "Jak se naučit programovat?", "How do I learn to code?",
+        "Kde koupím levné boty?", "Where can I buy cheap shoes?",
+      )
   }
 }
 
@@ -332,6 +440,11 @@ private inline fun <T> timed(block: () -> T): Pair<T, Long> {
 private fun dot(a: FloatArray, b: FloatArray): Float = a.indices.sumOf { (a[it] * b[it]).toDouble() }.toFloat()
 
 private fun norm(v: FloatArray): Float = kotlin.math.sqrt(dot(v, v))
+
+private fun normalized(v: FloatArray): FloatArray = norm(v).let { n -> FloatArray(v.size) { v[it] / n } }
+
+private fun mean(vectors: List<FloatArray>): FloatArray =
+  FloatArray(vectors.first().size) { i -> vectors.sumOf { it[i].toDouble() }.toFloat() / vectors.size }
 
 private fun <T : Comparable<T>> List<T>.median(): T = sorted()[size / 2]
 
