@@ -31,6 +31,13 @@ class CardSearchAssistantTest {
   private val czech = AnswerSettings(citizenLanguage = "cs")
   private val czechWithGuesses = AnswerSettings(citizenLanguage = "cs", allowGuesses = true)
 
+  /** A conversation whose last answer came from the blackout card. */
+  private val afterBlackoutAnswer =
+    listOf(
+      Turn(Speaker.CITIZEN, "Nejde elektřina"),
+      Turn(Speaker.ASSISTANT, "Vypni spotřebiče.", sourceCardIds = listOf("blackout")),
+    )
+
   private fun ask(
     question: String,
     conversation: List<Turn> = emptyList(),
@@ -130,13 +137,7 @@ class CardSearchAssistantTest {
   @Test
   fun anOffTopicQuestionAfterAnAnsweredOneIsStillAGuess() {
     // The earlier conversation never lends its cards to a new question.
-    val conversation =
-      listOf(
-        Turn(Speaker.CITIZEN, "Nejde elektřina"),
-        Turn(Speaker.ASSISTANT, "Vypni spotřebiče."),
-      )
-
-    val answer = ask("Jak upéct chleba?", conversation, czechWithGuesses)
+    val answer = ask("Jak upéct chleba?", afterBlackoutAnswer, czechWithGuesses)
 
     assertTrue(answer.isGuess)
     assertEquals(emptyList<KnowledgeCard>(), answer.sourceCards)
@@ -252,6 +253,77 @@ class CardSearchAssistantTest {
     ask("Nejde elektřina")
 
     assertTrue(llm.prompts.single().systemInstruction.endsWith("Answer in Czech."))
+  }
+
+  @Test
+  fun aShortFollowUpIsAnsweredFromThePreviousAnswersCards() {
+    val answer = ask("A co dál?", afterBlackoutAnswer)
+
+    assertEquals(listOf("blackout"), answer.sourceCards.map { it.id })
+    assertFalse(answer.isGuess)
+    val system = llm.prompts.single().systemInstruction
+    assertTrue(system, "Vypni spotřebiče. Nech zapnuté jedno světlo." in system)
+    assertFalse(system, "reply only with" in system)
+  }
+
+  @Test
+  fun aShortFollowUpReusesTheCardsWithGuessesOnToo() {
+    val answer = ask("A proč?", afterBlackoutAnswer, czechWithGuesses)
+
+    assertEquals(listOf("blackout"), answer.sourceCards.map { it.id })
+    assertFalse(answer.isGuess)
+  }
+
+  @Test
+  fun aLongerQuestionNoCardCoversFallsBackToThePreviousCardsWithAGuard() {
+    val answer = ask("Jak dlouho vydrží mražák?", afterBlackoutAnswer)
+
+    assertEquals(listOf("blackout"), answer.sourceCards.map { it.id })
+    val system = llm.prompts.single().systemInstruction
+    assertTrue(system, "Výpadek proudu" in system)
+    assertTrue(system, "reply only with: K tomu nemám informace." in system)
+  }
+
+  @Test
+  fun aGuardedAnswerThatAdmitsNoInformationHasNoSource() {
+    val llm = FakeLlm(reply = listOf("K tomu nemám ", "informace"))
+    val assistant = CardSearchAssistant(testKnowledgeBase(), llm)
+
+    val answer =
+      runSuspend { assistant.answer("Jak dlouho vydrží mražák?", afterBlackoutAnswer, czech) }
+
+    assertEquals("K tomu nemám informace", answer.text)
+    assertEquals(emptyList<KnowledgeCard>(), answer.sourceCards)
+    assertEquals(emptyList<CardImage>(), answer.images)
+    assertFalse(answer.isGuess)
+  }
+
+  @Test
+  fun onlyTheLastAnswersCardsCarryOver() {
+    val conversation =
+      afterBlackoutAnswer +
+        listOf(
+          Turn(Speaker.CITIZEN, "Jak upéct chleba?"),
+          Turn(Speaker.ASSISTANT, "K tomu nemám informace."),
+        )
+
+    val answer = ask("A co dál?", conversation)
+
+    assertEquals("K tomu nemám informace.", answer.text)
+    assertEquals(emptyList<LlmPrompt>(), llm.prompts)
+  }
+
+  @Test
+  fun aPreviousCardNoLongerInTheKnowledgeBaseIsIgnored() {
+    val conversation =
+      listOf(
+        Turn(Speaker.CITIZEN, "Nejde elektřina"),
+        Turn(Speaker.ASSISTANT, "Vypni spotřebiče.", sourceCardIds = listOf("deleted-card")),
+      )
+
+    val answer = ask("A co dál?", conversation)
+
+    assertEquals("K tomu nemám informace.", answer.text)
   }
 }
 

@@ -55,7 +55,12 @@ data class Answer(
   val isGuess: Boolean,
 )
 
-data class Turn(val speaker: Speaker, val text: String)
+data class Turn(
+  val speaker: Speaker,
+  val text: String,
+  /** For an Assistant turn, the ids of the Knowledge Cards it was answered from. */
+  val sourceCardIds: List<String> = emptyList(),
+)
 
 enum class Speaker {
   CITIZEN,

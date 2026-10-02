@@ -23,6 +23,11 @@ import java.util.Locale
  * relevant Knowledge Cards and the top [maxCards] go into the prompt with the Assistant
  * Instructions. With no relevant card the answer is a Guess, or, with Guesses off, the
  * [NO_INFORMATION_TEXT_KEY] App Text without asking the model.
+ *
+ * A question no card covers may continue the previous answer ("A co dál?"), so the cards that
+ * answer came from carry over: a short follow-up is answered from them as usual. Any longer
+ * question, with Guesses off, gets them too, but the model is told to reply with the
+ * no-information text when they do not answer it.
  */
 class CardSearchAssistant(
   private val knowledgeBase: KnowledgeBase,
@@ -39,22 +44,42 @@ class CardSearchAssistant(
     settings: AnswerSettings,
     onText: (String) -> Unit,
   ): Answer {
-    val cards = search.search(question).take(maxCards).map { it.card }
+    val found = search.search(question).take(maxCards).map { it.card }
+    val previous = previousAnswerCards(conversation)
+    val noInformation =
+      knowledgeBase.appText(NO_INFORMATION_TEXT_KEY, settings.citizenLanguage)?.value
+        ?: DEFAULT_NO_INFORMATION_TEXT
+    // Set when the cards are only the previous answer's and may not cover the question.
+    var guard: String? = null
+    val cards =
+      when {
+        found.isNotEmpty() -> found
+        previous.isEmpty() -> emptyList()
+        terms(question).size <= FOLLOW_UP_MAX_TERMS -> previous
+        !settings.allowGuesses -> previous.also { guard = noInformation }
+        else -> emptyList()
+      }
     if (cards.isEmpty() && !settings.allowGuesses) {
-      val text =
-        knowledgeBase.appText(NO_INFORMATION_TEXT_KEY, settings.citizenLanguage)?.value
-          ?: DEFAULT_NO_INFORMATION_TEXT
-      onText(text)
-      return Answer(text = text, sourceCards = emptyList(), images = emptyList(), isGuess = false)
+      onText(noInformation)
+      return Answer(
+        text = noInformation,
+        sourceCards = emptyList(),
+        images = emptyList(),
+        isGuess = false,
+      )
     }
     val prompt =
       LlmPrompt(
-        systemInstruction = systemInstruction(cards, settings),
+        systemInstruction = systemInstruction(cards, guard, settings),
         history = conversation.takeLast(maxHistoryTurns),
         message = question,
         maxOutputTokens = if (settings.shortenAnswers) SHORT_ANSWER_MAX_TOKENS else null,
       )
     val text = llm.generate(prompt, onText)
+    if (guard != null && sameSentence(text, noInformation)) {
+      // The model admitted the carried-over cards do not cover the question.
+      return Answer(text = text, sourceCards = emptyList(), images = emptyList(), isGuess = false)
+    }
     return Answer(
       text = text,
       sourceCards = cards,
@@ -63,7 +88,18 @@ class CardSearchAssistant(
     )
   }
 
-  private fun systemInstruction(cards: List<KnowledgeCard>, settings: AnswerSettings): String =
+  /** The cards the Assistant's last answer in [conversation] came from, if still in the base. */
+  private fun previousAnswerCards(conversation: List<Turn>): List<KnowledgeCard> {
+    val ids = conversation.lastOrNull { it.speaker == Speaker.ASSISTANT }?.sourceCardIds.orEmpty()
+    return ids.mapNotNull { id -> knowledgeBase.cards.firstOrNull { it.id == id } }
+  }
+
+  /** [guard], when set, is the reply the model must give if [cards] do not answer the question. */
+  private fun systemInstruction(
+    cards: List<KnowledgeCard>,
+    guard: String?,
+    settings: AnswerSettings,
+  ): String =
     buildString {
       val language = settings.citizenLanguage
       knowledgeBase.assistantInstructions(language)?.let { append(it.value).append("\n\n") }
@@ -80,6 +116,11 @@ class CardSearchAssistant(
           val version = knowledgeBase.cardVersion(card, language).value
           append("# ").append(version.title).append("\n\n").append(version.body).append("\n\n")
         }
+        if (guard != null) {
+          append("If these Knowledge Cards do not answer the question, reply only with: ")
+            .append(guard)
+            .append("\n\n")
+        }
       }
       if (settings.shortenAnswers) {
         append(
@@ -94,6 +135,15 @@ class CardSearchAssistant(
 
 /** App Text key of the answer to a question no Knowledge Card covers, while Guesses are off. */
 const val NO_INFORMATION_TEXT_KEY = "assistant.noInformation"
+
+/** A question with at most this many search terms, like "A co dál?", continues the last answer. */
+private const val FOLLOW_UP_MAX_TERMS = 1
+
+/** Whether [a] and [b] are the same sentence, give or take case and closing punctuation. */
+private fun sameSentence(a: String, b: String): Boolean {
+  fun normalize(s: String) = s.trim().trimEnd('.', '!', ' ').lowercase()
+  return normalize(a) == normalize(b)
+}
 
 /** Used when the Knowledge Base has no [NO_INFORMATION_TEXT_KEY] App Text in any language. */
 internal const val DEFAULT_NO_INFORMATION_TEXT = "I don't have information about this."

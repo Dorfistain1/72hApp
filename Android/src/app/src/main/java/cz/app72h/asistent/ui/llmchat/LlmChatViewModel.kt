@@ -493,6 +493,8 @@ constructor(
 private fun ChatMessageText.toTurn(): Turn? =
   when (side) {
     ChatSide.USER -> Turn(Speaker.CITIZEN, content)
-    ChatSide.AGENT -> Turn(Speaker.ASSISTANT, content)
+    // An answer keeps its cards, so a follow-up question can continue from them.
+    ChatSide.AGENT ->
+      Turn(Speaker.ASSISTANT, content, (this as? ChatMessageAnswer)?.sourceCardIds.orEmpty())
     ChatSide.SYSTEM -> null
   }
