@@ -58,4 +58,13 @@ class SampleCardSearchTest {
     // "bez" (without) alone must not find the blackout card's "bez elektřiny".
     assertEquals(null, topCard("Jak rozdělat oheň bez zapalovače?"))
   }
+
+  @Test
+  fun aFollowUpFindsNoCardOfItsOwn() {
+    // The first-aid card says "a dál hlídej dýchání"; a follow-up must still continue the topic
+    // of the last answer instead of jumping to it.
+    for (question in listOf("a co dál", "A co dále?", "A pak?", "Proč?", "Co ještě?", "And then?", "What next?", "Why?")) {
+      assertEquals(question, null, topCard(question))
+    }
+  }
 }

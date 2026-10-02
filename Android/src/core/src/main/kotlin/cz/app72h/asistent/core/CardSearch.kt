@@ -130,8 +130,13 @@ private val STOP_WORDS =
     "mi", "mne", "mu", "muj", "na", "nebo", "o", "od", "po", "pro", "pri", "s", "se", "si", "ta",
     "tak", "tam", "to", "ten", "u", "uz", "v", "ve", "z", "za", "ze", "delat", "udelat", "mohu",
     "muzu", "musim", "mel", "mela", "bych",
+    // Czech follow-up words: "A co dál?" continues the last answer's topic, see
+    // CardSearchAssistant. The first-aid sample card says "a dál hlídej dýchání".
+    "dal", "dale", "dalsi", "pak", "potom", "proc", "jeste",
     // English.
     "an", "the", "is", "are", "am", "my", "to", "of", "in", "on", "at", "and", "or", "what",
     "how", "do", "does", "should", "can", "it", "if", "when", "where", "there", "this", "that",
     "for", "with", "without", "be", "have", "has", "you", "your", "we", "our", "us", "get", "i",
+    // English follow-up words.
+    "next", "then", "why", "else", "more",
   )
