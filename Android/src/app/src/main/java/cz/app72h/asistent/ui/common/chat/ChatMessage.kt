@@ -132,6 +132,33 @@ open class ChatMessageText(
   }
 }
 
+/**
+ * A finished Assistant answer: its text plus the Knowledge Cards it is based on. The cards'
+ * images are shown with it; a Guess (no source card) is shown with a warning.
+ */
+class ChatMessageAnswer(
+  content: String,
+  val sourceCardIds: List<String>,
+  val isGuess: Boolean,
+  latencyMs: Float = -1f,
+  accelerator: String = "",
+) :
+  ChatMessageText(
+    content = content,
+    side = ChatSide.AGENT,
+    latencyMs = latencyMs,
+    accelerator = accelerator,
+  ) {
+  override fun clone(): ChatMessageAnswer =
+    ChatMessageAnswer(
+      content = content,
+      sourceCardIds = sourceCardIds,
+      isGuess = isGuess,
+      latencyMs = latencyMs,
+      accelerator = accelerator,
+    )
+}
+
 /** Chat message for images. */
 class ChatMessageImage(
   val bitmaps: List<Bitmap>,

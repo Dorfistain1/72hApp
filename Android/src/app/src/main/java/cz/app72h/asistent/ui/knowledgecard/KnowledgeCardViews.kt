@@ -1,0 +1,103 @@
+/*
+ * Copyright 2026 The 72hApp Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package cz.app72h.asistent.ui.knowledgecard
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import cz.app72h.asistent.R
+import cz.app72h.asistent.core.CardImage
+import cz.app72h.asistent.core.KnowledgeCard
+import cz.app72h.asistent.data.KnowledgeBaseRepository
+import cz.app72h.asistent.ui.common.MarkdownText
+
+/** The Knowledge Base for views that show Knowledge Cards; null where none is provided. */
+val LocalKnowledgeBaseRepository = staticCompositionLocalOf<KnowledgeBaseRepository?> { null }
+
+/** A Knowledge Card image with its description, in the Citizen's language. */
+@Composable
+fun KnowledgeCardImage(image: CardImage, repository: KnowledgeBaseRepository) {
+  val bitmap = remember(image.id) { repository.loadImage(image.id) } ?: return
+  val description =
+    repository.knowledgeBase.resolve(image.descriptions, repository.citizenLanguage())?.value
+  Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Image(
+      bitmap = bitmap,
+      contentDescription = description,
+      contentScale = ContentScale.Fit,
+      modifier = Modifier.fillMaxWidth().heightIn(max = 280.dp).clip(RoundedCornerShape(8.dp)),
+    )
+    if (description != null) {
+      Text(
+        description,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
+    }
+  }
+}
+
+/** The whole Knowledge Card, opened from an answer's source link. */
+@Composable
+fun KnowledgeCardDialog(
+  card: KnowledgeCard,
+  repository: KnowledgeBaseRepository,
+  onDismiss: () -> Unit,
+) {
+  val kb = repository.knowledgeBase
+  val version = kb.cardVersion(card, repository.citizenLanguage()).value
+  Dialog(
+    onDismissRequest = onDismiss,
+    properties = DialogProperties(usePlatformDefaultWidth = false),
+  ) {
+    Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
+        Text(version.title, style = MaterialTheme.typography.headlineSmall)
+        MarkdownText(text = version.body)
+        for (image in kb.imagesOf(card)) KnowledgeCardImage(image, repository)
+        TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+          Text(stringResource(R.string.knowledge_card_close))
+        }
+      }
+    }
+  }
+}

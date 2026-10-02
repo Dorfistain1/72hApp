@@ -29,6 +29,9 @@
   <string name="show_thinking" translatable="true" description="Label for a button to show the model's reasoning/thinking steps. [CHAR_LIMIT=24]">Show thinking</string>
   <string name="close" translatable="true" description="Common button label to close a screen or dialog. [CHAR_LIMIT=9]">Close</string>
   <string name="error" translatable="true" description="Title for dialogs showing error messages. [CHAR_LIMIT=18]">Error</string>
+  <string name="answer_guess_warning" translatable="true" description="Heading of the warning box around an Assistant answer that no Knowledge Card backs.">Guess: no official guidance covers this, so it may be wrong</string>
+  <string name="answer_source" translatable="true" description="Link under an Assistant answer that opens the Knowledge Card it is based on. %1$s is the card title.">Source: %1$s</string>
+  <string name="knowledge_card_close" translatable="true" description="Button that closes an opened Knowledge Card.">Close</string>
   <string name="chat_generic_agent_name" translatable="true" description="Display name for the model in chat. [CHAR_LIMIT=18]">Model</string>
   <string name="config_dialog_tab_model_configs" translatable="false" description="Tab label for model-specific configurations. [CHAR_LIMIT=22]">Model configs</string>
   <string name="config_dialog_tab_system_prompt" translatable="true" description="Tab label for system prompt configuration. [CHAR_LIMIT=22]">System prompt</string>

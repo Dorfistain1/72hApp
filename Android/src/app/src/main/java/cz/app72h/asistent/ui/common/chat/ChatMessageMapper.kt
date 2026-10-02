@@ -74,14 +74,25 @@ object ChatMessageMapper {
 
       when (protoMsg.messageType) {
         "TEXT" ->
-          ChatMessageText(
-            content = protoMsg.content,
-            side = side,
-            latencyMs = protoMsg.latencyMs,
-            isMarkdown = protoMsg.isMarkdown,
-            accelerator = protoMsg.accelerator,
-            hideSenderLabel = protoMsg.hideSenderLabel,
-          )
+          // An Assistant answer always has source cards or is a Guess.
+          if (protoMsg.sourceCardIdsCount > 0 || protoMsg.isGuess) {
+            ChatMessageAnswer(
+              content = protoMsg.content,
+              sourceCardIds = protoMsg.sourceCardIdsList,
+              isGuess = protoMsg.isGuess,
+              latencyMs = protoMsg.latencyMs,
+              accelerator = protoMsg.accelerator,
+            )
+          } else {
+            ChatMessageText(
+              content = protoMsg.content,
+              side = side,
+              latencyMs = protoMsg.latencyMs,
+              isMarkdown = protoMsg.isMarkdown,
+              accelerator = protoMsg.accelerator,
+              hideSenderLabel = protoMsg.hideSenderLabel,
+            )
+          }
         "THINKING" ->
           ChatMessageThinking(
             content = protoMsg.content,
@@ -176,6 +187,9 @@ object ChatMessageMapper {
             .setAccelerator(msg.accelerator)
             .setHideSenderLabel(msg.hideSenderLabel)
             .setIsMarkdown(msg.isMarkdown)
+          if (msg is ChatMessageAnswer) {
+            builder.addAllSourceCardIds(msg.sourceCardIds).setIsGuess(msg.isGuess)
+          }
         }
         is ChatMessageThinking -> {
           builder

@@ -376,6 +376,14 @@ fun ChatPanel(
                   }
                   Box(modifier = messageBubbleModifier) {
                     when (message) {
+                      // Assistant answer, with its source cards.
+                      is ChatMessageAnswer ->
+                        MessageBodyAnswer(
+                          message = message,
+                          inProgress = uiState.inProgress,
+                          onCopyClicked = copyToClipboard,
+                        )
+
                       // Text
                       is ChatMessageText ->
                         MessageBodyText(

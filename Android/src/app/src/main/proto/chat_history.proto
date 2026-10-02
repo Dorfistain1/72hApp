@@ -52,6 +52,10 @@ message ChatMessageProto {
   repeated string image_file_paths = 9;
   // A list of audio recordings associated with this message.
   repeated AudioMessageProto audio_clips = 10;
+  // For an Assistant answer: ids of the Knowledge Cards it is based on.
+  repeated string source_card_ids = 11;
+  // For an Assistant answer: whether it is a Guess (no Knowledge Card backs it).
+  bool is_guess = 12;
 }
 
 // Represents an audio recording associated with a chat session message.

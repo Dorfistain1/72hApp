@@ -19,34 +19,37 @@ package cz.app72h.asistent.ui.llmchat
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.viewModelScope
-import cz.app72h.asistent.agent.AgentEvent
-import cz.app72h.asistent.agent.AgentExecutionContext
-import cz.app72h.asistent.agent.AgentRequest
 import cz.app72h.asistent.agent.AgentRuntimeConfig
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.agent.AiChatExecutor
 import cz.app72h.asistent.agent.sessions.LlmSessionManager
 import cz.app72h.asistent.agent.sessions.generateSessionId
 import cz.app72h.asistent.common.SystemPromptHelper
-import cz.app72h.asistent.data.ConfigKeys
+import cz.app72h.asistent.common.processLlmResponse
+import cz.app72h.asistent.core.AnswerSettings
+import cz.app72h.asistent.core.Assistant
+import cz.app72h.asistent.core.CardSearchAssistant
+import cz.app72h.asistent.core.Speaker
+import cz.app72h.asistent.core.Turn
+import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.SystemPromptRepository
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.data.awaitInitialization
 import cz.app72h.asistent.proto.ChatSessionProto
+import cz.app72h.asistent.runtime.AgentExecutorLlmRuntime
 import cz.app72h.asistent.tools.ToolAction
+import cz.app72h.asistent.ui.common.chat.ChatMessageAnswer
 import cz.app72h.asistent.ui.common.chat.ChatMessageError
 import cz.app72h.asistent.ui.common.chat.ChatMessageInfo
 import cz.app72h.asistent.ui.common.chat.ChatMessageLoading
 import cz.app72h.asistent.ui.common.chat.ChatMessageMapper
 import cz.app72h.asistent.ui.common.chat.ChatMessageText
-import cz.app72h.asistent.ui.common.chat.ChatMessageThinking
 import cz.app72h.asistent.ui.common.chat.ChatMessageType
 import cz.app72h.asistent.ui.common.chat.ChatMessageWarning
 import cz.app72h.asistent.ui.common.chat.ChatSide
 import cz.app72h.asistent.ui.common.chat.ChatViewModel
 import cz.app72h.asistent.ui.common.chat.ContextCompactionStatus
-import cz.app72h.asistent.ui.common.chat.ContextCompactionTriggerType
 import cz.app72h.asistent.ui.common.chat.convertToLitertMessage
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.litertlm.ExperimentalApi
@@ -70,11 +73,10 @@ open class LlmChatViewModelBase(
   private val modelFeedbackRepository: Any? = null,
   override val runtimeExecutor: AgentRuntimeExecutor,
   llmSessionManager: LlmSessionManager,
+  val knowledgeBaseRepository: KnowledgeBaseRepository,
 ) : ChatViewModel(runtimeExecutor, llmSessionManager) {
   private val _uiSystemPrompt = MutableStateFlow("")
   val uiSystemPrompt = _uiSystemPrompt.asStateFlow()
-  // Map to track if the session was stopped by the model for a given model name.
-  private val sessionStoppedByModel = mutableMapOf<String, Boolean>()
   // The current task ID for the session.
   private var currentTaskId: String = ""
   // Active session transition job to ensure transitions (restore, new session, reset) do not race.
@@ -136,240 +138,95 @@ open class LlmChatViewModelBase(
     }
   }
 
+  /**
+   * Answers the Citizen's question [input] through the card-search [Assistant], streaming the text
+   * into the chat and finishing with a [ChatMessageAnswer] that carries the source cards.
+   */
   open fun generateResponse(
     model: Model,
     input: String,
     onFirstToken: (Model) -> Unit = {},
     onDone: () -> Unit = {},
     onError: (String) -> Unit,
-    allowThinking: Boolean = false,
   ) {
     val accelerator = model.currentAccelerator?.name ?: ""
     viewModelScope.launch(Dispatchers.Default) {
       setInProgress(true)
       setPreparing(true)
 
-      // Loading.
+      // The question itself was already added to the chat; it is not part of the history.
+      val conversation =
+        (uiState.value.messagesByModel[model.name] ?: emptyList())
+          .filterIsInstance<ChatMessageText>()
+          .mapNotNull { it.toTurn() }
+          .dropLast(1)
       addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
 
-      val enableThinking =
-        allowThinking &&
-          model.getBooleanConfigValue(key = ConfigKeys.ENABLE_THINKING, defaultValue = false)
-      val extraContext = if (enableThinking) mapOf("enable_thinking" to "true") else emptyMap()
-      // ChatMessageLoading was already appended above as the placeholder for the upcoming agent
-      // response (and is replaced in-place when streaming starts), so `currentMessages.size - 1`
-      // is the 0-based message list index of this turn's inference output (matching
-      // `agentMessageIndex` in `submitFeedback` / `linkFeedbackToSession`).
-      val currentMessages = uiState.value.messagesByModel[model.name] ?: emptyList()
-      val messageIndex = currentMessages.size - 1
-
-      val metadata =
-        buildMap<String, Any> {
-          put(AgentRequest.SESSION_ID, currentSessionId)
-          if (messageIndex >= 0) {
-            put(AgentRequest.MESSAGE_INDEX, messageIndex)
-          }
-          if (extraContext.isNotEmpty()) {
-            put(AgentRequest.LITERTLM_EXTRA_CONTEXT, extraContext)
-          }
-        }
-
-      val request = AgentRequest(query = input, metadata = metadata)
-
-      val executionContext = AgentExecutionContext()
-
-      var firstRun = true
-      var compactionSucceeded = false
+      val assistant: Assistant =
+        CardSearchAssistant(
+          knowledgeBase = knowledgeBaseRepository.knowledgeBase,
+          llm =
+            AgentExecutorLlmRuntime(
+              executor = runtimeExecutor,
+              model = model,
+              taskId = currentTaskId,
+              sessionId = currentSessionId,
+            ),
+        )
+      val settings = AnswerSettings(citizenLanguage = knowledgeBaseRepository.citizenLanguage())
       val start = System.currentTimeMillis()
+      var streaming = false
 
-      if (sessionStoppedByModel[model.name] == true) {
-        sessionStoppedByModel[model.name] = false
-        val initialMessages =
-          (uiState.value.messagesByModel[model.name] ?: emptyList())
-            .filterIsInstance<ChatMessageText>()
-            .dropLast(1)
-            .mapNotNull { convertToLitertMessage(it) }
-        val config =
-          AgentRuntimeConfig(
-            model = model,
-            taskId = currentTaskId,
-            systemInstruction = _uiSystemPrompt.value.ifEmpty { null },
-            initialMessages = initialMessages,
-          )
-        runtimeExecutor.resetSession(config = config)
-      }
-
-      // Run inference.
-      runtimeExecutor.executeStream(context = executionContext, request = request).collect { event
-        ->
-        when (event) {
-          is AgentEvent.LoopInitiated -> {}
-          is AgentEvent.ContextCompactionStarted -> {
-            compactionSucceeded = false
-            setContextCompactionStatus(model, ContextCompactionStatus.COMPACTING)
-          }
-          is AgentEvent.ContextCompactionFinished -> {
-            compactionSucceeded = event.success
-            if (
-              !event.success &&
-                getContextCompactionStatus(model) == ContextCompactionStatus.COMPACTING
-            ) {
-              setContextCompactionStatus(model, ContextCompactionStatus.IDLE)
-            }
-          }
-          is AgentEvent.StreamToken -> {
-            val lastMessage = getLastMessage(model = model)
-            val wasLoading = lastMessage?.type == ChatMessageType.LOADING
-            // Remove the last message if it is a "loading" message.
-            // This will only be done once.
-            if (wasLoading) {
-              removeLastMessage(model = model)
-            }
-
-            val thinkingText = event.thinking
-            val isThinking = !thinkingText.isNullOrEmpty()
-            var currentLastMessage = getLastMessage(model = model)
-
-            // If thinking is enabled, add a thinking message.
-            if (isThinking) {
-              if (currentLastMessage?.type != ChatMessageType.THINKING) {
-                addMessage(
-                  model = model,
-                  message =
-                    ChatMessageThinking(
-                      content = "",
-                      inProgress = true,
-                      side = ChatSide.AGENT,
-                      accelerator = accelerator,
-                      hideSenderLabel =
-                        currentLastMessage?.type == ChatMessageType.COLLAPSABLE_PROGRESS_PANEL,
-                    ),
-                )
+      try {
+        val answer =
+          assistant.answer(question = input, conversation = conversation, settings = settings) {
+            piece ->
+            if (!streaming) {
+              streaming = true
+              if (getLastMessage(model = model) is ChatMessageLoading) {
+                removeLastMessage(model = model)
               }
-              updateLastThinkingMessageContentIncrementally(
+              addMessage(
                 model = model,
-                partialContent = thinkingText!!,
+                message =
+                  ChatMessageText(content = "", side = ChatSide.AGENT, accelerator = accelerator),
               )
-            } else {
-              if (currentLastMessage?.type == ChatMessageType.THINKING) {
-                val thinkingMsg = currentLastMessage as ChatMessageThinking
-                if (thinkingMsg.inProgress) {
-                  replaceLastMessage(
-                    model = model,
-                    message =
-                      ChatMessageThinking(
-                        content = thinkingMsg.content,
-                        inProgress = false,
-                        side = thinkingMsg.side,
-                        accelerator = thinkingMsg.accelerator,
-                        hideSenderLabel = thinkingMsg.hideSenderLabel,
-                      ),
-                    type = ChatMessageType.THINKING,
-                  )
-                }
-              }
-              currentLastMessage = getLastMessage(model = model)
-              if (
-                currentLastMessage?.type != ChatMessageType.TEXT ||
-                  currentLastMessage.side != ChatSide.AGENT
-              ) {
-                // Add an empty message that will receive streaming results.
-                addMessage(
-                  model = model,
-                  message =
-                    ChatMessageText(
-                      content = "",
-                      side = ChatSide.AGENT,
-                      accelerator = accelerator,
-                      hideSenderLabel =
-                        currentLastMessage?.type == ChatMessageType.COLLAPSABLE_PROGRESS_PANEL ||
-                          currentLastMessage?.type == ChatMessageType.THINKING,
-                    ),
-                )
-              }
-
-              // Incrementally update the streamed partial results.
-              val latencyMs: Long = if (event.done) System.currentTimeMillis() - start else -1
-              if (event.token.isNotEmpty() || wasLoading || event.done) {
-                updateLastTextMessageContentIncrementally(
-                  model = model,
-                  partialContent = event.token,
-                  latencyMs = latencyMs.toFloat(),
-                )
-              }
-            }
-
-            if (firstRun) {
-              firstRun = false
               setPreparing(false)
               onFirstToken(model)
             }
+            updateLastTextMessageContentIncrementally(
+              model = model,
+              partialContent = piece,
+              latencyMs = -1f,
+            )
           }
-          is AgentEvent.LoopTerminated -> {
-            val finalLastMessage = getLastMessage(model = model)
-            if (finalLastMessage?.type == ChatMessageType.THINKING) {
-              val thinkingMsg = finalLastMessage as ChatMessageThinking
-              if (thinkingMsg.inProgress) {
-                replaceLastMessage(
-                  model = model,
-                  message =
-                    ChatMessageThinking(
-                      content = thinkingMsg.content,
-                      inProgress = false,
-                      side = thinkingMsg.side,
-                      accelerator = thinkingMsg.accelerator,
-                      hideSenderLabel = thinkingMsg.hideSenderLabel,
-                    ),
-                  type = ChatMessageType.THINKING,
-                )
-              }
-            }
-            if (getContextCompactionStatus(model) == ContextCompactionStatus.COMPACTING) {
-              setContextCompactionStatus(
-                model,
-                if (compactionSucceeded) {
-                  ContextCompactionStatus.COMPACTED
-                } else {
-                  ContextCompactionStatus.IDLE
-                },
-              )
-            }
-            setPreparing(false)
-            val isLimitReached = llmSessionManager.isTokenLimitReached(currentSessionId, model)
-            try {
-              if (isLimitReached) {
-                if (isAutoCompactEnabled(model)) {
-                  executeCompactContext(
-                    model = model,
-                    taskId = currentTaskId,
-                    triggerType = ContextCompactionTriggerType.AUTO,
-                  )
-                } else {
-                  setContextCompactionStatus(model, ContextCompactionStatus.TOKEN_LIMIT_REACHED)
-                }
-              }
-            } finally {
-              setInProgress(false)
-            }
-            onDone()
-          }
-          is AgentEvent.Error -> {
-            Log.e(TAG, "Error occurred while running inference: ${event.errorMessage}")
-            if (getContextCompactionStatus(model) == ContextCompactionStatus.COMPACTING) {
-              setContextCompactionStatus(model, ContextCompactionStatus.IDLE)
-            }
-            setInProgress(false)
-            setPreparing(false)
-            onError(event.errorMessage)
-          }
-          is AgentEvent.LoopCancelled -> {
-            if (getContextCompactionStatus(model) == ContextCompactionStatus.COMPACTING) {
-              setContextCompactionStatus(model, ContextCompactionStatus.IDLE)
-            }
-            setInProgress(false)
-            setPreparing(false)
-          }
+        if (streaming) {
+          replaceLastMessage(
+            model = model,
+            message =
+              ChatMessageAnswer(
+                content = processLlmResponse(answer.text),
+                sourceCardIds = answer.sourceCards.map { it.id },
+                isGuess = answer.isGuess,
+                latencyMs = (System.currentTimeMillis() - start).toFloat(),
+                accelerator = accelerator,
+              ),
+            type = ChatMessageType.TEXT,
+          )
+        } else if (getLastMessage(model = model) is ChatMessageLoading) {
+          // Stopped, or the model said nothing.
+          removeLastMessage(model = model)
         }
+        setInProgress(false)
+        setPreparing(false)
+        onDone()
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Error occurred while answering: ${e.message}", e)
+        setInProgress(false)
+        setPreparing(false)
+        onError(e.message ?: e.toString())
       }
     }
   }
@@ -382,8 +239,6 @@ open class LlmChatViewModelBase(
     }
     if (getLastMessage(model = model) is ChatMessageLoading) {
       removeLastMessage(model = model)
-    } else {
-      sessionStoppedByModel[model.name] = true
     }
     setInProgress(false)
     runtimeExecutor.interrupt()
@@ -434,7 +289,6 @@ open class LlmChatViewModelBase(
         clearAllMessages(model = model)
       }
       stopResponse(model = model)
-      sessionStoppedByModel[model.name] = false
 
       val config =
         AgentRuntimeConfig(
@@ -535,7 +389,6 @@ open class LlmChatViewModelBase(
     model: Model,
     message: ChatMessageText,
     onError: (String) -> Unit,
-    allowThinking: Boolean = false,
   ) {
     viewModelScope.launch(Dispatchers.Default) {
       // Wait for model to be initialized.
@@ -556,12 +409,7 @@ open class LlmChatViewModelBase(
       addMessage(model = model, message = message.clone())
 
       // Run inference.
-      generateResponse(
-        model = model,
-        input = message.content,
-        onError = onError,
-        allowThinking = allowThinking,
-      )
+      generateResponse(model = model, input = message.content, onError = onError)
     }
   }
 
@@ -621,6 +469,20 @@ constructor(
   systemPromptRepository: SystemPromptRepository,
   @AiChatExecutor runtimeExecutor: AgentRuntimeExecutor,
   llmSessionManager: LlmSessionManager,
+  knowledgeBaseRepository: KnowledgeBaseRepository,
 ) :
-LlmChatViewModelBase(systemPromptRepository, null, runtimeExecutor,
-llmSessionManager)
+  LlmChatViewModelBase(
+    systemPromptRepository,
+    null,
+    runtimeExecutor,
+    llmSessionManager,
+    knowledgeBaseRepository,
+  )
+
+/** The message as a conversation turn for the Assistant; null for system messages. */
+private fun ChatMessageText.toTurn(): Turn? =
+  when (side) {
+    ChatSide.USER -> Turn(Speaker.CITIZEN, content)
+    ChatSide.AGENT -> Turn(Speaker.ASSISTANT, content)
+    ChatSide.SYSTEM -> null
+  }

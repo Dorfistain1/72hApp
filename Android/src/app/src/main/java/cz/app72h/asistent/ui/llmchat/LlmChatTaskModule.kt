@@ -136,7 +136,8 @@ abstract class BaseLlmChatTask(
       navigateUp = myData.onNavUp,
       viewModel = viewModel,
       taskId = task.id,
-      allowEditingSystemPrompt = true,
+      // The Assistant Instructions come from the Knowledge Base; each answer overrides this prompt.
+      allowEditingSystemPrompt = false,
       curSystemPrompt = uiSystemPrompt,
       onSystemPromptChanged = { newPrompt ->
         val selectedModel = myData.modelManagerViewModel.uiState.value.selectedModel
