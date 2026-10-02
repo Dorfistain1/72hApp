@@ -33,8 +33,11 @@ data class ModelDataFile(
   val downloadFileName: String,
   /** The size of the data file in bytes. */
   val sizeInBytes: Long,
-  /** The task types this data file is targeted for. */
-  val targetTaskTypes: List<String> = emptyList(),
+  /**
+   * The task types this data file is targeted for. Null when the model list leaves it out: Gson
+   * skips Kotlin defaults.
+   */
+  val targetTaskTypes: List<String>? = null,
 ) {
   /**
    * The user-facing label for this optional component with capitalized first letter (e.g. "Sample
@@ -60,11 +63,11 @@ data class ModelDataFile(
   }
 
   /**
-   * Returns whether this data file targets the given task id. If [targetTaskTypes] is empty, it
-   * targets all tasks.
+   * Returns whether this data file targets the given task id. If [targetTaskTypes] is null or
+   * empty, it targets all tasks.
    */
   fun isTargeted(taskId: String? = null): Boolean {
-    if (targetTaskTypes.isEmpty()) {
+    if (targetTaskTypes.isNullOrEmpty()) {
       return true
     }
     if (taskId == null) {

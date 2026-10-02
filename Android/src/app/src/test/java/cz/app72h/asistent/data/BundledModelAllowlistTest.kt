@@ -64,6 +64,8 @@ class BundledModelAllowlistTest {
       )
       assertTrue(file.url, Regex("/resolve/[0-9a-f]{40}/").containsMatchIn(file.url))
       assertTrue(file.url, file.sizeInBytes > 0)
+      // The chat downloads it, and fetches it for a chat model downloaded without it.
+      assertTrue(model.name, model.downloadInfo.hasOptionalComponents(BuiltInTaskId.LLM_CHAT))
     }
   }
 

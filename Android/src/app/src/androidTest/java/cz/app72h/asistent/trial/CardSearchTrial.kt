@@ -110,6 +110,7 @@ class CardSearchTrial {
       storeFile.delete()
 
       reportAccuracy(search, questions)
+      reportExtraQuestions(knowledgeBase, embedder)
       reportAnswers(knowledgeBase, search)
     }
 
@@ -145,6 +146,24 @@ class CardSearchTrial {
         "| ${question.question} | ${question.expectedCard.short()} | " +
           "${top?.card?.id.short()}${top?.let { " (${"%.3f".format(Locale.ROOT, it.score)})" } ?: ""} | " +
           "${if (question to found in right) "yes" else "**no**"} |"
+      )
+    }
+  }
+
+  /**
+   * Every card's score and relevance for the questions passed as `-e questions "a|b"`, to see why
+   * a question asked in the app found what it found.
+   */
+  private suspend fun reportExtraQuestions(knowledgeBase: KnowledgeBase, embedder: LiteRtTextEmbedder) {
+    val extra = InstrumentationRegistry.getArguments().getString("questions") ?: return
+    val all = CardSearch.prepare(knowledgeBase, embedder, InMemoryEmbeddingStore(), minRelevance = -1.0)
+    line()
+    line("## Extra questions: score / relevance per card")
+    for (question in extra.split('|')) {
+      val scored = all.search(question)
+      line(
+        "- $question: " +
+          scored.joinToString { "${it.card.id.short()} ${it.score.f()} / ${it.relevance.f()}" }
       )
     }
   }
@@ -226,5 +245,7 @@ private inline fun <T> timed(block: () -> T): Pair<T, Long> {
 }
 
 private fun <T : Comparable<T>> List<T>.median(): T = sorted()[size / 2]
+
+private fun Double.f() = "%.3f".format(Locale.ROOT, this)
 
 private fun String?.short() = this?.removePrefix("sample-") ?: "none"

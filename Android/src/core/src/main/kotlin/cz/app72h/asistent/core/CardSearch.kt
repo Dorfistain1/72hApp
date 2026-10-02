@@ -18,7 +18,13 @@ package cz.app72h.asistent.core
 
 import java.security.MessageDigest
 
-data class ScoredCard(val card: KnowledgeCard, val score: Double)
+data class ScoredCard(
+  val card: KnowledgeCard,
+  /** Cosine similarity of the card's closest text to the question. */
+  val score: Double,
+  /** [score] minus the similarity of the closest off-topic anchor; relevant from minRelevance. */
+  val relevance: Double,
+)
 
 /**
  * On-device search of Knowledge Cards by meaning (ADR-0004): every card and every question is
@@ -46,8 +52,11 @@ private constructor(
     val vector = embedder.embed(question)
     val offTopic = anchors.maxOfOrNull { dot(it, vector) } ?: Double.NEGATIVE_INFINITY
     return cards
-      .map { (card, vectors) -> ScoredCard(card, vectors.maxOf { dot(it, vector) }) }
-      .filter { it.score - offTopic >= minRelevance }
+      .map { (card, vectors) ->
+        val score = vectors.maxOf { dot(it, vector) }
+        ScoredCard(card, score, score - offTopic)
+      }
+      .filter { it.relevance >= minRelevance }
       .sortedByDescending { it.score }
   }
 
