@@ -32,7 +32,12 @@ fun testKnowledgeBase(cards: List<KnowledgeCard> = TEST_CARDS) =
           mapOf(
             "cs" to "K tomu nemám informace.",
             "en" to "I don't have information about this.",
-          )
+          ),
+        PREPARING_GUIDES_TEXT_KEY to
+          mapOf(
+            "cs" to "Připravuji návody, zeptej se prosím za chvíli.",
+            "en" to "I am preparing the guides, please ask again in a minute.",
+          ),
       ),
     cards = cards,
     images =

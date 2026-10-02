@@ -16,132 +16,172 @@
 
 package cz.app72h.asistent.core
 
-import java.text.Normalizer
-import kotlin.math.ln
+import java.security.MessageDigest
 
 data class ScoredCard(val card: KnowledgeCard, val score: Double)
 
 /**
- * On-device keyword search over Knowledge Cards, BM25-style.
+ * On-device search of Knowledge Cards by meaning (ADR-0004): every card and every question is
+ * embedded, and a card scores the cosine similarity of its closest embedded text to the question.
  *
- * Every language version of a card is indexed (title, keywords and body), so a question finds a
- * card even when the card is not translated into the Citizen's language. Keywords count three
- * times and titles twice, because Authors put the colloquial synonyms Citizens type into keywords.
+ * Every language version of a card is embedded, split into one text per `##` section of its body,
+ * and further when a section is too long for the model; each text carries the version's title and
+ * keywords. So a question finds a card in any language, by the section that answers it.
  *
- * A card is relevant when it scores at least [minScore] and at least [relativeCutoff] of the best
- * card's score, so a card matching only a minor word of the question is left out.
+ * A card is relevant when it is closer to the question than any off-topic anchor is, by at least
+ * [minRelevance]: a fixed set of questions no card answers, so "is this question about a card at
+ * all" does not hang on one absolute similarity (#20).
+ *
+ * Built by [prepare], which reuses the embeddings in an [EmbeddingStore].
  */
-class CardSearch(
-  knowledgeBase: KnowledgeBase,
-  private val minScore: Double = 1.0,
-  private val relativeCutoff: Double = 0.5,
+class CardSearch
+private constructor(
+  private val embedder: TextEmbedder,
+  private val cards: List<Pair<KnowledgeCard, List<FloatArray>>>,
+  private val anchors: List<FloatArray>,
+  private val minRelevance: Double,
 ) {
-  private class IndexedCard(val card: KnowledgeCard, val termFrequencies: Map<String, Int>) {
-    val length = termFrequencies.values.sum()
-  }
-
-  private val index =
-    knowledgeBase.cards.map { card ->
-      val terms = buildList {
-        for (version in card.versions.values) {
-          repeat(KEYWORD_WEIGHT) { version.keywords.forEach { addAll(terms(it)) } }
-          repeat(TITLE_WEIGHT) { addAll(terms(version.title)) }
-          addAll(terms(version.body))
-        }
-      }
-      IndexedCard(card, terms.groupingBy { it }.eachCount())
-    }
-
-  private val averageLength = index.map { it.length }.average().takeIf { it > 0 } ?: 1.0
-
-  private val documentFrequencies: Map<String, Int> =
-    index.flatMap { it.termFrequencies.keys }.groupingBy { it }.eachCount()
-
   /** The relevant cards for [question], best first; empty when no card is relevant. */
-  fun search(question: String): List<ScoredCard> {
-    val queryTerms = terms(question).distinct()
-    val scored =
-      index
-        .map { ScoredCard(it.card, score(it, queryTerms)) }
-        .filter { it.score >= minScore }
-        .sortedByDescending { it.score }
-    val best = scored.firstOrNull()?.score ?: return emptyList()
-    return scored.filter { it.score >= best * relativeCutoff }
+  suspend fun search(question: String): List<ScoredCard> {
+    val vector = embedder.embed(question)
+    val offTopic = anchors.maxOfOrNull { dot(it, vector) } ?: Double.NEGATIVE_INFINITY
+    return cards
+      .map { (card, vectors) -> ScoredCard(card, vectors.maxOf { dot(it, vector) }) }
+      .filter { it.score - offTopic >= minRelevance }
+      .sortedByDescending { it.score }
   }
 
-  private fun score(doc: IndexedCard, queryTerms: List<String>): Double =
-    queryTerms.sumOf { term ->
-      val tf = doc.termFrequencies[term] ?: return@sumOf 0.0
-      val df = documentFrequencies.getValue(term)
-      val idf = ln(1 + (index.size - df + 0.5) / (df + 0.5))
-      val lengthNorm = 1 - B + B * doc.length / averageLength
-      idf * tf * (K1 + 1) / (tf + K1 * lengthNorm)
-    }
+  companion object {
+    /**
+     * Embeds the cards of [knowledgeBase] and the [OFF_TOPIC_ANCHORS] with [embedder]. A text already in
+     * [store] for the same card, model and text is not embedded again; the store is left holding
+     * exactly the embeddings of this Knowledge Base, so those of deleted or changed cards go.
+     *
+     * [onProgress] gets the number of texts done and the number of texts to embed.
+     */
+    suspend fun prepare(
+      knowledgeBase: KnowledgeBase,
+      embedder: TextEmbedder,
+      store: EmbeddingStore,
+      /** How much closer than any off-topic anchor a card must be; 0 per #20, to re-measure. */
+      minRelevance: Double = 0.0,
+      onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
+    ): CardSearch {
+      val stored = store.load()
+      val texts =
+        knowledgeBase.cards.map { card -> card to card.versions.values.flatMap(::embeddedTexts) }
+      val keyed =
+        texts.map { (card, cardTexts) ->
+          card to cardTexts.map { key("card:${card.id}", embedder.modelId, it) to it }
+        }
+      val anchorKeyed = OFF_TOPIC_ANCHORS.map { key("anchor", embedder.modelId, it) to it }
+      val all = (keyed.flatMap { it.second } + anchorKeyed).toMap()
+      val missing = all.filterKeys { it !in stored }
 
-  private companion object {
-    const val K1 = 1.2
-    const val B = 0.75
-    const val KEYWORD_WEIGHT = 3
-    const val TITLE_WEIGHT = 2
+      val vectors = HashMap<String, FloatArray>()
+      var done = 0
+      for ((key, text) in missing) {
+        onProgress(done, missing.size)
+        vectors[key] = embedder.embed(text)
+        done++
+      }
+      onProgress(done, missing.size)
+
+      fun vector(key: String) = vectors[key] ?: stored.getValue(key)
+      val cards = keyed.map { (card, cardTexts) -> card to cardTexts.map { vector(it.first) } }
+      val anchorVectors = anchorKeyed.map { vector(it.first) }
+
+      if (missing.isNotEmpty() || stored.keys != all.keys) {
+        store.save(all.keys.associateWith(::vector))
+      }
+      return CardSearch(embedder, cards, anchorVectors, minRelevance)
+    }
   }
 }
 
 /**
- * Splits [text] into search terms: lowercase, without diacritics, without stop words, and with
- * common Czech and English endings removed, so "elektřiny" and "elektřina" are the same term.
+ * The texts embedded for one card version: its body split into sections, each with the title and
+ * keywords, which tell the model what the section is about.
  */
-internal fun terms(text: String): List<String> =
-  Normalizer.normalize(text.lowercase(), Normalizer.Form.NFD)
-    .replace(DIACRITICS, "")
-    .split(NON_WORD)
-    .filter { it.isNotEmpty() && it !in STOP_WORDS }
-    .map(::stem)
-
-private val DIACRITICS = Regex("\\p{Mn}+")
-private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
-
-/** Tried longest first, so the longest matching ending is removed. */
-private val ENDINGS =
-  listOf(
-      // Czech, without diacritics.
-      "atech", "etem", "ovi", "ech", "ich", "ych", "ami", "emi", "imi", "ymi", "ove", "ova",
-      "ovy", "um", "em", "om", "ou", "ho", "mu", "a", "e", "i", "o", "u", "y",
-      // English.
-      "ing", "ed", "es", "s",
-    )
-    .sortedByDescending { it.length }
-
-private const val MIN_STEM_LENGTH = 3
-
-private fun stem(word: String): String {
-  val ending =
-    ENDINGS.firstOrNull { word.endsWith(it) && word.length - it.length >= MIN_STEM_LENGTH }
-      ?: return word
-  return word.dropLast(ending.length)
+internal fun embeddedTexts(version: CardVersion): List<String> {
+  val header = buildString {
+    append(version.title)
+    if (version.keywords.isNotEmpty()) append('\n').append(version.keywords.joinToString(", "))
+  }
+  val sections =
+    version.body
+      .split(SECTION_START)
+      .map { it.trim() }
+      .filter { it.isNotEmpty() }
+      // The title and keywords take part of the model's input too.
+      .flatMap { chunks(it, (MAX_TEXT_CHARS - header.length).coerceAtLeast(MIN_SECTION_CHARS)) }
+  return if (sections.isEmpty()) listOf(header) else sections.map { "$header\n\n$it" }
 }
 
-/** Words that say nothing about the topic of a question, without diacritics. */
-private val STOP_WORDS =
-  setOf(
-    // Czech.
-    "a", "aby", "ale", "ani", "bez", "by", "byl", "co", "do", "i", "jak", "je", "jeho", "jen",
-    "jsem",
-    "jsi", "jsme", "jsou", "k", "kde", "kdy", "kdyz", "ktera", "ktere", "ktery", "mam", "me",
-    "mi", "mne", "mu", "muj", "na", "nebo", "o", "od", "po", "pro", "pri", "s", "se", "si", "ta",
-    "tak", "tam", "to", "ten", "u", "uz", "v", "ve", "z", "za", "ze", "delat", "udelat", "mohu",
-    "muzu", "musim", "mel", "mela", "bych",
-    // Czech follow-up words: "A co dál?" continues the last answer's topic, see
-    // CardSearchAssistant. The first-aid sample card says "a dál hlídej dýchání".
-    "dal", "dale", "dalsi", "pak", "potom", "proc", "jeste",
-    // Generic Czech verbs.
-    "chci", "chtel", "chtela", "vedet", "zkusit", "potrebuju", "potrebuji",
-    // English.
-    "an", "the", "is", "are", "am", "my", "to", "of", "in", "on", "at", "and", "or", "what",
-    "how", "do", "does", "should", "can", "it", "if", "when", "where", "there", "this", "that",
-    "for", "with", "without", "be", "have", "has", "you", "your", "we", "our", "us", "get", "i",
-    // English follow-up words.
-    "next", "then", "why", "else", "more",
-    // Generic English verbs: "make" alone found the blackout card's "make calls only when
-    // necessary".
-    "make", "made", "want", "know", "try", "go", "let", "like", "need", "would", "could",
+/**
+ * Splits [text] into pieces of at most [max] characters: at paragraphs, then lines, then
+ * sentences, then words, and only as a last resort inside a word.
+ */
+internal fun chunks(text: String, max: Int, separators: List<String> = SEPARATORS): List<String> {
+  if (text.length <= max) return listOf(text)
+  val separator = separators.firstOrNull { it in text }
+    ?: return text.chunked(max)
+  val pieces = text.split(separator).filter { it.isNotBlank() }
+  val result = mutableListOf<String>()
+  var current = ""
+  for (piece in pieces.flatMap { chunks(it.trim(), max, separators.drop(1)) }) {
+    val joined = if (current.isEmpty()) piece else current + separator + piece
+    if (joined.length <= max) {
+      current = joined
+    } else {
+      if (current.isNotEmpty()) result += current
+      current = piece
+    }
+  }
+  if (current.isNotEmpty()) result += current
+  return result
+}
+
+private val SECTION_START = Regex("(?m)^(?=## )")
+
+private val SEPARATORS = listOf("\n\n", "\n", ". ", " ")
+
+/**
+ * The longest text embedded as one, title and keywords included. The model reads at most 512
+ * tokens; Czech takes about one token per three characters, which leaves a margin.
+ */
+internal const val MAX_TEXT_CHARS = 1200
+
+/** Body pieces stay at least this long even under a very long title and keyword list. */
+private const val MIN_SECTION_CHARS = 300
+
+/** The store key of the embedding of [text] made by [modelId], for [owner] (a card or anchor). */
+private fun key(owner: String, modelId: String, text: String): String {
+  val digest = MessageDigest.getInstance("SHA-256").digest("$modelId\n$text".toByteArray())
+  return "$owner:" + digest.joinToString("") { "%02x".format(it) }
+}
+
+private fun dot(a: FloatArray, b: FloatArray): Double {
+  var sum = 0.0
+  for (i in a.indices) sum += a[i] * b[i]
+  return sum
+}
+
+/**
+ * Questions no Knowledge Card answers, in Czech and English, as the reference for "off-topic"
+ * (#20). They are about everyday topics far from any crisis, so a crisis question is closer to
+ * its card than to any of them.
+ */
+internal val OFF_TOPIC_ANCHORS =
+  listOf(
+    "Jaké bude zítra počasí?", "What's the weather like tomorrow?",
+    "Doporuč mi nějaký dobrý film", "Recommend me a good movie",
+    "Kolik je hodin?", "What time is it?",
+    "Jak se máš?", "How are you?",
+    "Přelož mi tuhle větu do angličtiny", "Translate this sentence into Czech",
+    "Jak funguje fotosyntéza?", "How does photosynthesis work?",
+    "Kdo je nejlepší hokejista?", "Who is the best tennis player?",
+    "Řekni mi vtip", "Tell me a joke",
+    "Jak se naučit programovat?", "How do I learn to code?",
+    "Kde koupím levné boty?", "Where can I buy cheap shoes?",
   )

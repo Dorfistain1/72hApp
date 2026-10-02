@@ -19,10 +19,13 @@ package cz.app72h.asistent.core
 import java.util.Locale
 
 /**
- * The card-search answer engine, for small models without function calling: [CardSearch] finds the
+ * The card-search answer engine, for small models without function calling: [search] finds the
  * relevant Knowledge Cards and the top [maxCards] go into the prompt with the Assistant
  * Instructions. With no relevant card the answer is a Guess, or, with Guesses off, the
  * [NO_INFORMATION_TEXT_KEY] App Text without asking the model.
+ *
+ * [search] is null while the card embeddings are still being computed; every answer is then the
+ * [PREPARING_GUIDES_TEXT_KEY] App Text, never an answer without the cards.
  *
  * A question no card covers may continue the previous answer ("A co dál?"), so the cards that
  * answer came from carry over: a short follow-up is answered from them as usual. Any longer
@@ -32,30 +35,33 @@ import java.util.Locale
 class CardSearchAssistant(
   private val knowledgeBase: KnowledgeBase,
   private val llm: LlmRuntime,
+  private val search: CardSearch?,
   private val maxCards: Int = 2,
   /** Small models have a small context; older turns are dropped. */
   private val maxHistoryTurns: Int = 6,
 ) : Assistant {
-  private val search = CardSearch(knowledgeBase)
-
   override suspend fun answer(
     question: String,
     conversation: List<Turn>,
     settings: AnswerSettings,
     onText: (String) -> Unit,
   ): Answer {
+    if (search == null) {
+      val preparing =
+        appText(PREPARING_GUIDES_TEXT_KEY, settings, DEFAULT_PREPARING_GUIDES_TEXT)
+      onText(preparing)
+      return Answer(text = preparing, sourceCards = emptyList(), images = emptyList(), isGuess = false)
+    }
     val found = search.search(question).take(maxCards).map { it.card }
     val previous = previousAnswerCards(conversation)
-    val noInformation =
-      knowledgeBase.appText(NO_INFORMATION_TEXT_KEY, settings.citizenLanguage)?.value
-        ?: DEFAULT_NO_INFORMATION_TEXT
+    val noInformation = appText(NO_INFORMATION_TEXT_KEY, settings, DEFAULT_NO_INFORMATION_TEXT)
     // Set when the cards are only the previous answer's and may not cover the question.
     var guard: String? = null
     val cards =
       when {
         found.isNotEmpty() -> found
         previous.isEmpty() -> emptyList()
-        terms(question).size <= FOLLOW_UP_MAX_TERMS -> previous
+        words(question) <= FOLLOW_UP_MAX_WORDS -> previous
         !settings.allowGuesses -> previous.also { guard = noInformation }
         else -> emptyList()
       }
@@ -87,6 +93,10 @@ class CardSearchAssistant(
       isGuess = cards.isEmpty(),
     )
   }
+
+  /** The App Text [key] in the Citizen's language, or [default] when the base has none. */
+  private fun appText(key: String, settings: AnswerSettings, default: String): String =
+    knowledgeBase.appText(key, settings.citizenLanguage)?.value ?: default
 
   /** The cards the Assistant's last answer in [conversation] came from, if still in the base. */
   private fun previousAnswerCards(conversation: List<Turn>): List<KnowledgeCard> {
@@ -136,8 +146,22 @@ class CardSearchAssistant(
 /** App Text key of the answer to a question no Knowledge Card covers, while Guesses are off. */
 const val NO_INFORMATION_TEXT_KEY = "assistant.noInformation"
 
-/** A question with at most this many search terms, like "A co dál?", continues the last answer. */
-private const val FOLLOW_UP_MAX_TERMS = 1
+/**
+ * App Text key of the answer given while the card embeddings are still being computed, on first
+ * launch or after a Sync.
+ */
+const val PREPARING_GUIDES_TEXT_KEY = "assistant.preparingGuides"
+
+/**
+ * A question no card covers with at most this many [words], like "A co dál?" or "What next?",
+ * continues the last answer; "Jak upéct chleba?" has three.
+ */
+private const val FOLLOW_UP_MAX_WORDS = 2
+
+/** The number of words in [text], not counting one- and two-letter ones like "a", "co" or "is". */
+private fun words(text: String): Int = text.split(NON_WORD).count { it.length > 2 }
+
+private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
 /** Whether [a] and [b] are the same sentence, give or take case and closing punctuation. */
 private fun sameSentence(a: String, b: String): Boolean {
@@ -147,6 +171,10 @@ private fun sameSentence(a: String, b: String): Boolean {
 
 /** Used when the Knowledge Base has no [NO_INFORMATION_TEXT_KEY] App Text in any language. */
 internal const val DEFAULT_NO_INFORMATION_TEXT = "I don't have information about this."
+
+/** Used when the Knowledge Base has no [PREPARING_GUIDES_TEXT_KEY] App Text in any language. */
+internal const val DEFAULT_PREPARING_GUIDES_TEXT =
+  "I am still preparing the guides. Please ask again in a minute."
 
 /**
  * Token limit of a shortened answer: room for about five sentences, since Czech takes two or

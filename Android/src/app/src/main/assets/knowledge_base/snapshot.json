@@ -16,6 +16,10 @@
     "assistant.noInformation": {
       "cs": "K tomuto tématu nemám žádné informace.",
       "en": "I don't have information about this."
+    },
+    "assistant.preparingGuides": {
+      "cs": "Ještě připravuji návody. Zeptej se prosím za chvíli znovu.",
+      "en": "I am still preparing the guides. Please ask again in a minute."
     }
   },
   "images": [

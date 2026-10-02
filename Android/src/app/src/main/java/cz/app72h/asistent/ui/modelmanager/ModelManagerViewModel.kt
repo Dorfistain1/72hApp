@@ -542,6 +542,17 @@ constructor(
     onError: (String) -> Unit = {},
   ) {
     viewModelScope.launch {
+      // A chat model downloaded before it came with the embedding model gets it now; card search
+      // is prepared once it is there.
+      if (
+        model.downloadInfo.hasOptionalComponents(task.id) &&
+          !isExtraDataPresentOnDisk(model, task.id) &&
+          uiState.value.extraDataDownloadStatus[model.name]?.status !=
+            ModelDownloadStatusType.IN_PROGRESS
+      ) {
+        downloadExtraDataFiles(task = task, model = model)
+      }
+
       // Skip if initialized already.
       if (!force && model.initStatusFlow.value is Model.InitializationStatus.Initialized) {
         Log.d(TAG, "Model '${model.name}' has been initialized. Skipping.")

@@ -24,10 +24,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The card-search answer engine, with a fake LLM in place of the on-device model. */
+/**
+ * The card-search answer engine, with a fake LLM and a fake embedding model in place of the
+ * on-device models.
+ */
 class CardSearchAssistantTest {
   private val llm = FakeLlm(reply = listOf("Vypni ", "spotřebiče."))
-  private val assistant = CardSearchAssistant(testKnowledgeBase(), llm)
+  private val assistant = cardSearchAssistant(testKnowledgeBase(), llm)
   private val czech = AnswerSettings(citizenLanguage = "cs")
   private val czechWithGuesses = AnswerSettings(citizenLanguage = "cs", allowGuesses = true)
 
@@ -93,8 +96,8 @@ class CardSearchAssistantTest {
 
   @Test
   fun aCardMissingInTheCitizensLanguageIsStillUsedButTheAnswerIsInTheirLanguage() {
-    // The emergency kit exists in Czech only; "powerbank" is in its body.
-    val answer = ask("Do I need a powerbank?", settings = AnswerSettings("en"))
+    // The emergency kit exists in Czech only.
+    val answer = ask("What goes into a backpack?", settings = AnswerSettings("en"))
 
     assertEquals(listOf("emergency-kit"), answer.sourceCards.map { it.id })
     val system = llm.prompts.single().systemInstruction
@@ -206,7 +209,7 @@ class CardSearchAssistantTest {
   @Test
   fun theNoInformationTextHasABuiltInFallbackWhenTheKnowledgeBaseLacksIt() {
     val assistant =
-      CardSearchAssistant(testKnowledgeBase().copy(appTexts = emptyMap()), llm)
+      cardSearchAssistant(testKnowledgeBase().copy(appTexts = emptyMap()), llm)
 
     val answer = runSuspend { assistant.answer("Jak upéct chleba?", emptyList(), czech) }
 
@@ -287,7 +290,7 @@ class CardSearchAssistantTest {
   @Test
   fun aGuardedAnswerThatAdmitsNoInformationHasNoSource() {
     val llm = FakeLlm(reply = listOf("K tomu nemám ", "informace"))
-    val assistant = CardSearchAssistant(testKnowledgeBase(), llm)
+    val assistant = cardSearchAssistant(testKnowledgeBase(), llm)
 
     val answer =
       runSuspend { assistant.answer("Jak dlouho vydrží mražák?", afterBlackoutAnswer, czech) }
@@ -325,7 +328,69 @@ class CardSearchAssistantTest {
 
     assertEquals("K tomu nemám informace.", answer.text)
   }
+
+  @Test
+  fun aFollowUpInEnglishContinuesTheLastAnswerToo() {
+    val answer = ask("What next?", afterBlackoutAnswer)
+
+    assertEquals(listOf("blackout"), answer.sourceCards.map { it.id })
+    val system = llm.prompts.single().systemInstruction
+    assertFalse(system, "reply only with" in system)
+  }
+
+  @Test
+  fun aQuestionOfThreeWordsIsNoLongerAShortFollowUp() {
+    ask("Vydrží mražák dlouho?", afterBlackoutAnswer)
+
+    val system = llm.prompts.single().systemInstruction
+    assertTrue(system, "reply only with: K tomu nemám informace." in system)
+  }
+
+  @Test
+  fun whileTheGuidesArePreparedTheChatSaysSoInsteadOfAnswering() {
+    val assistant = CardSearchAssistant(testKnowledgeBase(), llm, search = null)
+    val streamed = mutableListOf<String>()
+
+    val answer =
+      runSuspend {
+        assistant.answer("Nejde elektřina", emptyList(), czech, onText = { streamed += it })
+      }
+
+    assertEquals("Připravuji návody, zeptej se prosím za chvíli.", answer.text)
+    assertEquals(listOf(answer.text), streamed)
+    assertFalse(answer.isGuess)
+    assertEquals(emptyList<KnowledgeCard>(), answer.sourceCards)
+    assertEquals(emptyList<LlmPrompt>(), llm.prompts)
+  }
+
+  @Test
+  fun whileTheGuidesArePreparedWithGuessesOnTheChatStillDoesNotAnswer() {
+    val assistant = CardSearchAssistant(testKnowledgeBase(), llm, search = null)
+
+    val answer = runSuspend { assistant.answer("Jak upéct chleba?", emptyList(), czechWithGuesses) }
+
+    assertFalse(answer.isGuess)
+    assertEquals(emptyList<LlmPrompt>(), llm.prompts)
+  }
+
+  @Test
+  fun thePreparingTextHasABuiltInFallbackWhenTheKnowledgeBaseLacksIt() {
+    val assistant =
+      CardSearchAssistant(testKnowledgeBase().copy(appTexts = emptyMap()), llm, search = null)
+
+    val answer = runSuspend { assistant.answer("Nejde elektřina", emptyList(), czech) }
+
+    assertEquals(DEFAULT_PREPARING_GUIDES_TEXT, answer.text)
+  }
 }
+
+/** A card-search Assistant over [knowledgeBase], with its cards embedded by a [FakeEmbedder]. */
+fun cardSearchAssistant(knowledgeBase: KnowledgeBase, llm: LlmRuntime) =
+  CardSearchAssistant(
+    knowledgeBase,
+    llm,
+    runSuspend { CardSearch.prepare(knowledgeBase, FakeEmbedder(), InMemoryEmbeddingStore()) },
+  )
 
 /** Replies with [reply], piece by piece, and records every prompt it gets. */
 class FakeLlm(private val reply: List<String>) : LlmRuntime {

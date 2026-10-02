@@ -17,6 +17,14 @@
         "maxTokens": 4000,
         "accelerators": "cpu,gpu"
       },
+      "extraDataFiles": [
+        {
+          "name": "embedding model",
+          "url": "https://huggingface.co/litert-community/granite-embedding-311m-multilingual-r2/resolve/1b10683d630c0d2877bf0430af89668cda7f26c4/granite-embedding-311m-r2_wi8fc.litertlm?download=true",
+          "downloadFileName": "granite-embedding-311m-r2_wi8fc.litertlm",
+          "sizeInBytes": 332365313
+        }
+      ],
       "taskTypes": ["llm_chat"],
       "bestForTaskTypes": ["llm_chat"]
     },
@@ -35,6 +43,14 @@
         "maxTokens": 4096,
         "accelerators": "cpu,gpu"
       },
+      "extraDataFiles": [
+        {
+          "name": "embedding model",
+          "url": "https://huggingface.co/litert-community/granite-embedding-311m-multilingual-r2/resolve/1b10683d630c0d2877bf0430af89668cda7f26c4/granite-embedding-311m-r2_wi8fc.litertlm?download=true",
+          "downloadFileName": "granite-embedding-311m-r2_wi8fc.litertlm",
+          "sizeInBytes": 332365313
+        }
+      ],
       "taskTypes": ["llm_chat"]
     }
   ]

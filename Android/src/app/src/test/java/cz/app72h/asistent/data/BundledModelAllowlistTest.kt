@@ -51,6 +51,23 @@ class BundledModelAllowlistTest {
   }
 
   @Test
+  fun everyModelComesWithTheEmbeddingModelPinnedToACommit() {
+    // Card search needs it (ADR-0004); it is downloaded together with the chat model.
+    for (model in models) {
+      val file = model.downloadInfo.extraDataFiles.single()
+      assertEquals(model.name, EMBEDDING_MODEL_FILE, file.downloadFileName)
+      assertTrue(
+        file.url,
+        file.url.startsWith(
+          "https://huggingface.co/litert-community/granite-embedding-311m-multilingual-r2/resolve/"
+        ),
+      )
+      assertTrue(file.url, Regex("/resolve/[0-9a-f]{40}/").containsMatchIn(file.url))
+      assertTrue(file.url, file.sizeInBytes > 0)
+    }
+  }
+
+  @Test
   fun everyModelIsOfferedForChat() {
     for (model in models) {
       assertTrue(model.name, model.llmProfile != null)

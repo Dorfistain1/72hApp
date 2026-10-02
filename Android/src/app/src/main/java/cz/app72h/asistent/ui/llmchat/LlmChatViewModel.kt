@@ -31,6 +31,7 @@ import cz.app72h.asistent.core.Assistant
 import cz.app72h.asistent.core.CardSearchAssistant
 import cz.app72h.asistent.core.Speaker
 import cz.app72h.asistent.core.Turn
+import cz.app72h.asistent.data.CardSearchRepository
 import cz.app72h.asistent.data.DataStoreRepository
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.data.Model
@@ -77,6 +78,7 @@ open class LlmChatViewModelBase(
   val knowledgeBaseRepository: KnowledgeBaseRepository,
   /** Holds the Citizen's answer settings. */
   private val dataStoreRepository: DataStoreRepository,
+  private val cardSearchRepository: CardSearchRepository,
 ) : ChatViewModel(runtimeExecutor, llmSessionManager) {
   private val _uiSystemPrompt = MutableStateFlow("")
   val uiSystemPrompt = _uiSystemPrompt.asStateFlow()
@@ -165,9 +167,14 @@ open class LlmChatViewModelBase(
           .dropLast(1)
       addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
 
+      // Starts preparing the card search if it is not ready, e.g. after the embedding model
+      // finished downloading.
+      cardSearchRepository.prepare(model)
+      val knowledgeBase = knowledgeBaseRepository.knowledgeBase
       val assistant: Assistant =
         CardSearchAssistant(
-          knowledgeBase = knowledgeBaseRepository.knowledgeBase,
+          knowledgeBase = knowledgeBase,
+          search = cardSearchRepository.cardSearch(knowledgeBase),
           llm =
             AgentExecutorLlmRuntime(
               executor = runtimeExecutor,
@@ -479,6 +486,7 @@ constructor(
   llmSessionManager: LlmSessionManager,
   knowledgeBaseRepository: KnowledgeBaseRepository,
   dataStoreRepository: DataStoreRepository,
+  cardSearchRepository: CardSearchRepository,
 ) :
   LlmChatViewModelBase(
     systemPromptRepository,
@@ -487,6 +495,7 @@ constructor(
     llmSessionManager,
     knowledgeBaseRepository,
     dataStoreRepository,
+    cardSearchRepository,
   )
 
 /** The message as a conversation turn for the Assistant; null for system messages. */

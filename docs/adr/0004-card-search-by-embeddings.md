@@ -1,6 +1,6 @@
 # Knowledge Cards are found by meaning, with an on-device embedding model
 
-The card-search engine first found Knowledge Cards by keyword search (BM25 over titles, keywords and bodies). On the A55 it kept picking cards because of one common word that happened to be in their text: "bez" found the blackout card, "dál" found first aid, "make" found the blackout card again. Each fix was another stop word, and keyword search still could not tell that "nemáme co pít" is about drinking water when no Author had listed that phrase as a keyword. So cards are now found by meaning: an on-device embedding model turns each card and each question into a vector, and the closest cards above a similarity threshold are the relevant ones. Keyword search is removed, not kept as a fallback.
+The card-search engine first found Knowledge Cards by keyword search (BM25 over titles, keywords and bodies). On the A55 it kept picking cards because of one common word that happened to be in their text: "bez" found the blackout card, "dál" found first aid, "make" found the blackout card again. Each fix was another stop word, and keyword search still could not tell that "nemáme co pít" is about drinking water when no Author had listed that phrase as a keyword. So cards are now found by meaning: an on-device embedding model turns each card and each question into a vector, and the closest cards are the relevant ones, as long as the question is closer to them than to any of a set of off-topic questions. Keyword search is removed, not kept as a fallback.
 
 The model is **Granite Embedding 311M multilingual R2** (IBM, Apache-2.0), the int8 LiteRT-LM bundle from `litert-community`, about 330 MB. Czech is one of its 52 languages with extra training, it matches questions and cards across languages, and it downloads without a login, like the chat models. It runs on LiteRT-LM's `EmbeddingEngine`, which needs LiteRT-LM 0.17 and Kotlin 2.4.
 
@@ -18,5 +18,6 @@ Each phone computes the embeddings itself. Card embeddings are computed after Sy
 
 - Preparation downloads the embedding model together with the chat model, and the download size shown to the Citizen includes both.
 - Card keywords stay in the snapshot contract, but now only add words to the text that is embedded. Authors no longer need to list every synonym; one topic per card matters more.
-- Card bodies longer than the model's 512-token input are split into sections for search.
+- Card bodies are split into one text per `##` section for search, and further where a section is longer than the model's 512-token input; a card scores as its best text.
+- A card is relevant when the question is closer to it than to any of a fixed set of off-topic anchor questions (weather, films, small talk…), not when it passes one absolute similarity: in #20 correct cards and off-topic questions overlapped on absolute similarity, while the anchors separated them (41 of 42 questions right).
 - The Skill engine (#7) and the Tips-only reader (#11) could use the same embeddings; that is decided in those tickets, not here.

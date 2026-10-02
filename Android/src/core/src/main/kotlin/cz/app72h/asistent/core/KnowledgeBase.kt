@@ -80,7 +80,7 @@ data class CardVersion(
   val title: String,
   /** Markdown. */
   val body: String,
-  /** Search terms, including colloquial synonyms. */
+  /** Extra words embedded with the card to find it by meaning, e.g. a colloquial topic name. */
   val keywords: List<String>,
 )
 

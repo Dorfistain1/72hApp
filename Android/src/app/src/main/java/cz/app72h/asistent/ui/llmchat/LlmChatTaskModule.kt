@@ -45,6 +45,7 @@ import cz.app72h.asistent.agent.AiChatExecutor
 import cz.app72h.asistent.customtasks.common.CustomTask
 import cz.app72h.asistent.customtasks.common.CustomTaskDataForBuiltinTask
 import cz.app72h.asistent.data.BuiltInTaskId
+import cz.app72h.asistent.data.CardSearchRepository
 import cz.app72h.asistent.data.Category
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
@@ -74,6 +75,8 @@ import kotlinx.coroutines.launch
 abstract class BaseLlmChatTask(
   context: Context,
   private val executor: AgentRuntimeExecutor,
+  /** The embedding model is loaded with the chat model, so card search is ready to answer. */
+  private val cardSearchRepository: CardSearchRepository,
   taskId: String,
   labelRes: Int,
   descriptionRes: Int,
@@ -111,7 +114,14 @@ abstract class BaseLlmChatTask(
           taskId = task.id,
           systemInstruction = systemInstruction?.toString(),
         )
-      executor.initialize(context = context, config = config, onDone = onDone)
+      executor.initialize(
+        context = context,
+        config = config,
+        onDone = { error ->
+          if (error.isEmpty()) cardSearchRepository.prepare(model)
+          onDone(error)
+        },
+      )
     }
   }
 
@@ -179,10 +189,15 @@ abstract class BaseLlmChatTask(
 
 class LlmChatTask
 @Inject
-constructor(@ApplicationContext context: Context, @AiChatExecutor executor: AgentRuntimeExecutor) :
+constructor(
+  @ApplicationContext context: Context,
+  @AiChatExecutor executor: AgentRuntimeExecutor,
+  cardSearchRepository: CardSearchRepository,
+) :
   BaseLlmChatTask(
     context = context,
     executor = executor,
+    cardSearchRepository = cardSearchRepository,
     taskId = BuiltInTaskId.LLM_CHAT,
     labelRes = R.string.task_label_ai_chat,
     descriptionRes = R.string.task_desc_ai_chat,
@@ -199,7 +214,8 @@ internal object LlmChatTaskModule {
   fun provideTask(
     @ApplicationContext context: Context,
     @AiChatExecutor executor: AgentRuntimeExecutor,
+    cardSearchRepository: CardSearchRepository,
   ): CustomTask {
-    return LlmChatTask(context, executor)
+    return LlmChatTask(context, executor, cardSearchRepository)
   }
 }
