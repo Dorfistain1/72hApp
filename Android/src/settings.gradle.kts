@@ -47,3 +47,4 @@ dependencyResolutionManagement {
 rootProject.name = "72h Asistent"
 
 include(":app")
+include(":core")

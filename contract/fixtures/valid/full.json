@@ -1,0 +1,46 @@
+{
+  "formatVersion": 1,
+  "kind": "release",
+  "releaseNumber": 3,
+  "hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "languages": ["cs", "en", "uk"],
+  "fallbackLanguage": "en",
+  "assistantInstructions": {
+    "cs": "Odpovídej jen podle karet.",
+    "en": "Answer only from the Knowledge Cards."
+  },
+  "appTexts": {
+    "chat.send": { "cs": "Odeslat", "en": "Send", "uk": "Надіслати" },
+    "chat.newConversation": { "cs": "Nová konverzace", "en": "New conversation" },
+    "emergency.title": { "cs": "Tísňová čísla" }
+  },
+  "images": [
+    {
+      "id": "recovery-position",
+      "url": "https://images.example.org/recovery-position.png",
+      "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+      "description": { "cs": "Stabilizovaná poloha", "en": "Recovery position" }
+    }
+  ],
+  "cards": [
+    {
+      "id": "first-aid",
+      "folder": ["Health", "First aid"],
+      "isTip": false,
+      "images": ["recovery-position"],
+      "versions": {
+        "cs": { "title": "První pomoc", "body": "## Kroky\n\n1. Zavolej **155**.", "keywords": ["první pomoc", "zranění"] },
+        "en": { "title": "First aid", "body": "## Steps\n\n1. Call **155**.", "keywords": ["first aid", "injury"] }
+      }
+    },
+    {
+      "id": "emergency-kit",
+      "folder": [],
+      "isTip": true,
+      "images": [],
+      "versions": {
+        "cs": { "title": "Evakuační zavazadlo", "body": "Připrav si batoh.", "keywords": [] }
+      }
+    }
+  ]
+}

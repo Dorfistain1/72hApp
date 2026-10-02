@@ -1,0 +1,107 @@
+# Knowledge Base snapshot, format 1
+
+A snapshot is one JSON file holding the whole Knowledge Base: a Draft or a Release. The Studio exports it, the app loads it. This file and the fixtures next to it are the contract between the two (test seam A in the spec, issue #1).
+
+- `fixtures/valid/`: snapshots every validator must accept. The Studio's export must produce snapshots like these.
+- `fixtures/invalid/`: snapshots every validator must reject. Each one breaks one rule, except `no-languages.json`, whose one change breaks several rules at once.
+
+Validation runs in two passes. First the shape: valid JSON, a supported `formatVersion`, no unknown fields, every value of the right type. If the shape is wrong, only shape errors are reported. Otherwise every rule below is checked and every broken rule is reported, not just the first. Each error starts with the path to the problem, e.g. `cards[0].images[0]: no image with id "cpr" in images`.
+
+The app's validator is `loadSnapshot` in `Android/src/core` (`cz.app72h.asistent.core`). Its tests run every fixture here: `./gradlew :core:test` from `Android/src`. A new invalid fixture needs an expected error in `SnapshotLoadingTest`, or that test fails.
+
+## Example
+
+```json
+{
+  "formatVersion": 1,
+  "kind": "release",
+  "releaseNumber": 3,
+  "hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+  "languages": ["cs", "en"],
+  "fallbackLanguage": "en",
+  "assistantInstructions": { "cs": "…", "en": "…" },
+  "appTexts": {
+    "chat.send": { "cs": "Odeslat", "en": "Send" }
+  },
+  "images": [
+    {
+      "id": "recovery-position",
+      "url": "https://images.example.org/recovery-position.png",
+      "sha256": "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
+      "description": { "cs": "Stabilizovaná poloha", "en": "Recovery position" }
+    }
+  ],
+  "cards": [
+    {
+      "id": "first-aid",
+      "folder": ["Health", "First aid"],
+      "isTip": false,
+      "images": ["recovery-position"],
+      "versions": {
+        "cs": { "title": "První pomoc", "body": "## Kroky\n\n1. Zavolej **155**.", "keywords": ["první pomoc", "zranění"] },
+        "en": { "title": "First aid", "body": "## Steps\n\n1. Call **155**.", "keywords": ["first aid", "injury"] }
+      }
+    }
+  ]
+}
+```
+
+## Fields
+
+Every field is required unless marked optional. Unknown fields are errors, so a misspelt field never disappears silently; adding a field means a new format version.
+
+| Field | Type | Rules |
+|---|---|---|
+| `formatVersion` | integer | `1`. The app rejects any other version, checked before anything else. |
+| `kind` | string | `"draft"` or `"release"`. |
+| `releaseNumber` | integer | Release only, `≥ 0`; must be absent or `null` for a Draft. `0` is reserved for the sample Knowledge Base built into the APK before any real Release exists. |
+| `hash` | string | `"sha256:"` + 64 lowercase hex digits. Identifies the content: equal hashes mean equal content, which is how Sync tells whether anything changed. The Studio's export computes it; the app only compares it, never recomputes it. |
+| `languages` | list of strings | At least one, no duplicates. Codes like `cs`, `en`, `uk` (2–3 lowercase letters, optionally `-` and a 2-letter region, e.g. `pt-BR`). The order is the order of the language picker. |
+| `fallbackLanguage` | string | One of `languages`. |
+| `assistantInstructions` | language → string | At least one language. Text must not be empty. |
+| `appTexts` | key → (language → string) | May be empty. Each key exists in at least one language; texts must not be empty. |
+| `images` | list of Image | May be empty. |
+| `cards` | list of Knowledge Card | May be empty. |
+
+Wherever a map is keyed by language, every key must be in `languages`. Missing languages are fine: that is what language resolution is for.
+
+### Image
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | string | Unique among images. Lowercase letters, digits and single hyphens (`recovery-position`), because the phone stores the image under this name. |
+| `url` | string | `http://` or `https://`. Where Sync downloads the image from. |
+| `sha256` | string | 64 lowercase hex digits: the SHA-256 of the image file. |
+| `description` | language → string | May be empty. Texts must not be empty. |
+
+### Knowledge Card
+
+| Field | Type | Rules |
+|---|---|---|
+| `id` | string | Unique among cards. Same character rules as image ids. |
+| `folder` | list of strings | Topic folder path in the Studio tree, outermost first. `[]` means directly under Knowledge Cards. Names must not be empty. |
+| `isTip` | boolean | Whether the card is a Tip. |
+| `images` | list of strings | Image ids, in display order. Each must exist in `images`, none twice. |
+| `versions` | language → Card Version | At least one language. |
+
+### Card Version
+
+| Field | Type | Rules |
+|---|---|---|
+| `title` | string | Not empty. |
+| `body` | string | Markdown. Not empty. |
+| `keywords` | list of strings | Search terms including colloquial synonyms. May be empty; entries must not be empty. |
+
+## Language resolution
+
+Every per-language value (card version, App Text, Assistant Instructions, image description) is chosen the same way:
+
+1. the Citizen's language, if that version exists;
+2. else the Fallback Language;
+3. else any existing version: the first one in `languages` order.
+
+In the app this is `resolveLanguage` / `KnowledgeBase.resolve`, which also returns the language actually used.
+
+## On the phone
+
+The APK bundles a snapshot at `app/src/main/assets/knowledge_base/snapshot.json` and its images at `knowledge_base/images/<image id>` (no file extension). Until the first real Release, that snapshot holds sample Knowledge Cards, marked `[UKÁZKA]` / `[SAMPLE]` with ids starting `sample-`.

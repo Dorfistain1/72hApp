@@ -13,6 +13,8 @@ All paths are relative to `Android/src/`.
 | `app/src/main/java/cz/app72h/asistent/worker/AndroidManifest.xml` | `package` (`cz.app72h.asistent.worker`) |
 | `app/src/main/java/cz/app72h/asistent/` | Source directory; `package` and `import` lines of every Kotlin file, plus fully qualified references, KDoc links and commented-out imports |
 | `app/src/test/java/cz/app72h/asistent/` | Test directory; `AppIdentityTest` asserts the application id |
+| `core/src/main/kotlin/cz/app72h/asistent/core/`, `core/src/test/kotlin/cz/app72h/asistent/core/` | App core module (`cz.app72h.asistent.core`): source and test directories, `package` and `import` lines |
+| `/contract/snapshot.md` (repo root) | Names the app core package |
 | `app/src/main/proto/*.proto` | `package` and `option java_package` lines |
 | `app/src/main/java/cz/app72h/asistent/ui/common/Utils.kt` | FileProvider authority `cz.app72h.asistent.provider` (must equal `${applicationId}.provider`) |
 | `app/src/main/java/cz/app72h/asistent/data/ModelDownloadInfo.kt` | Doc comment with the external files path |
@@ -31,7 +33,7 @@ Per ADR-0003, App Texts will move into the Knowledge Base. When that happens, `a
 ## Renaming checklist
 
 1. Change `applicationId` and `namespace` in `app/build.gradle.kts`.
-2. Move `app/src/main/java/cz/app72h/asistent/` and `app/src/test/java/cz/app72h/asistent/` to the new package path.
-3. Replace `cz.app72h.asistent` everywhere under `Android/src` except `build/` (Kotlin, manifests, proto, Gradle).
+2. Move `app/src/main/java/cz/app72h/asistent/`, `app/src/test/java/cz/app72h/asistent/` and the two `core/src/*/kotlin/cz/app72h/asistent/` directories to the new package path.
+3. Replace `cz.app72h.asistent` everywhere under `Android/src` except `build/` (Kotlin, manifests, proto, Gradle), and in `/contract/snapshot.md`.
 4. Change the strings listed under "Display name".
-5. Update this file, then run `./gradlew clean :app:testDebugUnitTest :app:assembleDebug`. `clean` is needed because stale Hilt output keeps the old package.
+5. Update this file, then run `./gradlew clean :core:test :app:testDebugUnitTest :app:assembleDebug`. `clean` is needed because stale Hilt output keeps the old package.

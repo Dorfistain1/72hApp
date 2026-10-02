@@ -1,0 +1,167 @@
+{
+  "formatVersion": 1,
+  "kind": "release",
+  "releaseNumber": 0,
+  "hash": "sha256:5322f937ffc52d6f0ba06af7345ef419f47cb3bb68d11969ace4638d9487b977",
+  "languages": [
+    "cs",
+    "en"
+  ],
+  "fallbackLanguage": "en",
+  "assistantInstructions": {
+    "cs": "Jsi asistent pro krizové situace. Odpovídej krátce, česky a jen podle Knowledge Cards. (Ukázkové instrukce.)",
+    "en": "You are a crisis assistant. Answer briefly, in the Citizen's language, and only from the Knowledge Cards. (Sample instructions.)"
+  },
+  "appTexts": {},
+  "images": [
+    {
+      "id": "sample-recovery-position",
+      "url": "https://example.invalid/sample/recovery-position.png",
+      "sha256": "9db3fd0267fc29b6dc8c704b41cbe520c17c119362ffa10c2bb7d97c0b8e5bfc",
+      "description": {
+        "cs": "Ukázkový obrázek: stabilizovaná poloha",
+        "en": "Sample image: recovery position"
+      }
+    }
+  ],
+  "cards": [
+    {
+      "id": "sample-blackout",
+      "folder": [
+        "Blackout"
+      ],
+      "isTip": false,
+      "images": [],
+      "versions": {
+        "cs": {
+          "title": "[UKÁZKA] Výpadek proudu",
+          "body": "> Ukázková karta pro testování aplikace. Není to oficiální rada.\n\n## Co udělat hned\n\n- Zachovej klid a zjisti, jestli je bez proudu i okolí.\n- Vypni spotřebiče, které by se po obnovení dodávky samy zapnuly (sporák, žehlička).\n- Nech zapnuté jedno světlo, abys poznal, kdy proud naskočí.\n- Ledničku a mrazák zbytečně neotvírej.\n\n## Šetři telefon\n\n- Ztlum jas displeje a zapni úsporný režim.\n- Volej jen v nutných případech.\n\n## Informace\n\nZprávy poslouchej na rádiu na baterie nebo v autě.",
+          "keywords": [
+            "výpadek proudu",
+            "blackout",
+            "nejde proud",
+            "nejde elektřina",
+            "tma",
+            "bez elektřiny"
+          ]
+        },
+        "en": {
+          "title": "[SAMPLE] Power outage",
+          "body": "> Sample card for testing the app. Not official guidance.\n\n## What to do now\n\n- Stay calm and check whether your neighbours are without power too.\n- Switch off appliances that would turn on by themselves when power returns (stove, iron).\n- Leave one light switched on so you notice when power is back.\n- Keep the fridge and freezer closed.\n\n## Save your phone\n\n- Dim the screen and turn on power saving.\n- Make calls only when necessary.\n\n## News\n\nListen to a battery radio or the car radio.",
+          "keywords": [
+            "power outage",
+            "blackout",
+            "no power",
+            "no electricity",
+            "power cut",
+            "dark"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-drinking-water",
+      "folder": [
+        "Water"
+      ],
+      "isTip": false,
+      "images": [],
+      "versions": {
+        "cs": {
+          "title": "[UKÁZKA] Pitná voda",
+          "body": "> Ukázková karta pro testování aplikace. Není to oficiální rada.\n\n## Kolik vody\n\nPočítej alespoň **2 litry pitné vody na osobu a den**, k tomu vodu na vaření a hygienu.\n\n## Když nevíš, jestli je voda pitná\n\n1. Vodu přeceď přes čistou látku.\n2. Převař ji a nech **alespoň 1 minutu** prudce vřít.\n3. Uchovávej ji v čisté zavřené nádobě.\n\nVodu z vodovodu po obnovení dodávky nejdřív nech chvíli odtéct.",
+          "keywords": [
+            "pitná voda",
+            "voda",
+            "žízeň",
+            "převařit vodu",
+            "nejde voda",
+            "zásoba vody"
+          ]
+        },
+        "en": {
+          "title": "[SAMPLE] Drinking water",
+          "body": "> Sample card for testing the app. Not official guidance.\n\n## How much water\n\nPlan for at least **2 litres of drinking water per person per day**, plus water for cooking and hygiene.\n\n## When you are not sure the water is safe\n\n1. Strain it through a clean cloth.\n2. Boil it and keep it at a rolling boil for **at least 1 minute**.\n3. Store it in a clean closed container.\n\nWhen tap water comes back, let it run for a while first.",
+          "keywords": [
+            "drinking water",
+            "water",
+            "thirst",
+            "boil water",
+            "no water",
+            "water supply"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-first-aid",
+      "folder": [
+        "Health"
+      ],
+      "isTip": false,
+      "images": [
+        "sample-recovery-position"
+      ],
+      "versions": {
+        "cs": {
+          "title": "[UKÁZKA] První pomoc: bezvědomí",
+          "body": "> Ukázková karta pro testování aplikace. Není to oficiální rada.\n\n## Člověk nereaguje\n\n1. Zkus ho oslovit a zatřes mu ramenem.\n2. Zavolej **155** (nebo **112**) a zapni hlasitý odposlech.\n3. Zkontroluj dýchání: zakloň mu hlavu a až 10 sekund se dívej, poslouchej a cíť dech.\n\n## Dýchá normálně\n\nOtoč ho do **stabilizované polohy** (viz obrázek) a dál hlídej dýchání.\n\n## Nedýchá\n\nZačni **resuscitaci**: stlačuj hrudník uprostřed do hloubky 5–6 cm, 100–120krát za minutu, dokud nepřijede pomoc.",
+          "keywords": [
+            "první pomoc",
+            "bezvědomí",
+            "nereaguje",
+            "nedýchá",
+            "omdlel",
+            "stabilizovaná poloha",
+            "resuscitace"
+          ]
+        },
+        "en": {
+          "title": "[SAMPLE] First aid: unconscious person",
+          "body": "> Sample card for testing the app. Not official guidance.\n\n## The person does not respond\n\n1. Speak to them and shake their shoulder.\n2. Call **155** (or **112**) and switch on the speaker.\n3. Check breathing: tilt the head back and look, listen and feel for up to 10 seconds.\n\n## Breathing normally\n\nTurn them into the **recovery position** (see picture) and keep checking their breathing.\n\n## Not breathing\n\nStart **CPR**: press on the middle of the chest 5–6 cm deep, 100–120 times a minute, until help arrives.",
+          "keywords": [
+            "first aid",
+            "unconscious",
+            "not responding",
+            "not breathing",
+            "fainted",
+            "recovery position",
+            "CPR"
+          ]
+        }
+      }
+    },
+    {
+      "id": "sample-emergency-kit",
+      "folder": [
+        "Preparation"
+      ],
+      "isTip": true,
+      "images": [],
+      "versions": {
+        "cs": {
+          "title": "[UKÁZKA] Evakuační zavazadlo",
+          "body": "> Ukázková karta pro testování aplikace. Není to oficiální rada.\n\nMěj připravený batoh, se kterým můžeš rychle odejít z domova:\n\n- doklady a peníze v hotovosti\n- léky, které pravidelně užíváš\n- pitnou vodu a trvanlivé jídlo na 3 dny\n- svítilnu, rádio na baterie a náhradní baterie\n- nabitou powerbanku a nabíječku\n- teplé oblečení a pláštěnku\n- hygienické potřeby a lékárničku",
+          "keywords": [
+            "evakuační zavazadlo",
+            "batoh",
+            "co si sbalit",
+            "evakuace",
+            "nouzová taška"
+          ]
+        },
+        "en": {
+          "title": "[SAMPLE] Emergency kit",
+          "body": "> Sample card for testing the app. Not official guidance.\n\nKeep a backpack ready so you can leave home quickly:\n\n- documents and cash\n- medicines you take regularly\n- drinking water and long-life food for 3 days\n- a torch, a battery radio and spare batteries\n- a charged power bank and a charger\n- warm clothes and a raincoat\n- toiletries and a first-aid kit",
+          "keywords": [
+            "emergency kit",
+            "go bag",
+            "backpack",
+            "what to pack",
+            "evacuation"
+          ]
+        }
+      }
+    }
+  ]
+}

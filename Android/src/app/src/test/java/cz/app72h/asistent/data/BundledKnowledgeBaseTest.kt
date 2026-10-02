@@ -1,0 +1,79 @@
+/*
+ * Copyright 2026 The 72hApp Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+package cz.app72h.asistent.data
+
+import cz.app72h.asistent.core.KnowledgeBase
+import cz.app72h.asistent.core.SnapshotResult
+import cz.app72h.asistent.core.loadSnapshot
+import java.io.File
+import java.security.MessageDigest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+/** The APK must always contain a valid Knowledge Base with its images. */
+class BundledKnowledgeBaseTest {
+  private val kb: KnowledgeBase =
+    when (val result = loadSnapshot(asset(BUNDLED_SNAPSHOT_ASSET).readText())) {
+      is SnapshotResult.Loaded -> result.knowledgeBase
+      is SnapshotResult.Rejected -> fail("bundled snapshot rejected: ${result.errors}") as Nothing
+    }
+
+  @Test
+  fun holdsTheSampleCardsInCzechAndEnglish() {
+    assertEquals(
+      listOf("sample-blackout", "sample-drinking-water", "sample-first-aid", "sample-emergency-kit"),
+      kb.cards.map { it.id },
+    )
+    assertEquals(listOf("cs", "en"), kb.languages)
+    for (card in kb.cards) assertEquals(card.id, setOf("cs", "en"), card.versions.keys)
+  }
+
+  @Test
+  fun everySampleCardIsClearlyMarkedAsASample() {
+    for (card in kb.cards) {
+      assertTrue(card.id, card.versions.getValue("cs").title.startsWith("[UKÁZKA] "))
+      assertTrue(card.id, card.versions.getValue("en").title.startsWith("[SAMPLE] "))
+    }
+  }
+
+  @Test
+  fun theEmergencyKitIsTheOnlyTip() {
+    assertEquals(listOf("sample-emergency-kit"), kb.tips.map { it.id })
+  }
+
+  @Test
+  fun firstAidHasAnImage() {
+    val firstAid = kb.cards.single { it.id == "sample-first-aid" }
+    assertEquals(listOf("sample-recovery-position"), firstAid.imageIds)
+  }
+
+  @Test
+  fun everyImageIsBundledWithTheRightContent() {
+    for (image in kb.images) {
+      val file = asset(bundledImageAsset(image.id))
+      assertTrue("missing $file", file.isFile)
+      assertEquals(image.id, image.sha256, sha256(file.readBytes()))
+    }
+  }
+
+  private fun asset(path: String) = File("src/main/assets/$path")
+
+  private fun sha256(bytes: ByteArray) =
+    MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+}
