@@ -25,7 +25,7 @@ A Knowledge Card marked as suitable to show on its own, e.g. while the model loa
 _Avoid_: Hint, FAQ
 
 **Guess**:
-An Assistant answer not backed by any Knowledge Card, shown with a clear warning. The Citizen can switch Guesses off, in which case the Assistant admits it does not know.
+An Assistant answer not backed by any Knowledge Card, shown with a clear warning. Guesses are off unless the Citizen switches them on; while off, the Assistant admits it does not know.
 _Avoid_: Hallucination, unsure answer
 
 **Knowledge Base**:
