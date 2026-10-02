@@ -33,7 +33,17 @@ interface Assistant {
   ): Answer
 }
 
-data class AnswerSettings(val citizenLanguage: Language)
+data class AnswerSettings(
+  val citizenLanguage: Language,
+  /**
+   * Whether a question no Knowledge Card covers gets a Guess. When false, the Assistant answers
+   * with the [NO_INFORMATION_TEXT_KEY] App Text instead. Off by default: the small on-device models
+   * give poor answers outside the Knowledge Cards.
+   */
+  val allowGuesses: Boolean = false,
+  /** Whether answers are kept short, by instruction and by a token limit. */
+  val shortenAnswers: Boolean = true,
+)
 
 data class Answer(
   val text: String,

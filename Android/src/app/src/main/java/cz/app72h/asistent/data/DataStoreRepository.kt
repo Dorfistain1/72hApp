@@ -31,6 +31,16 @@ interface DataStoreRepository {
 
   fun readTheme(): Theme
 
+  /** Whether the Citizen switched Guesses on; off by default. */
+  fun readAllowGuesses(): Boolean
+
+  fun saveAllowGuesses(allow: Boolean)
+
+  /** Whether answers are shortened; on unless the Citizen switched it off. */
+  fun readShortenAnswers(): Boolean
+
+  fun saveShortenAnswers(shorten: Boolean)
+
   fun addSkill(skill: Skill)
 
   fun setSkills(skills: List<Skill>)
@@ -66,6 +76,25 @@ class DefaultDataStoreRepository(
       val curTheme = settings.theme
       // Use "auto" as the default theme.
       if (curTheme == Theme.THEME_UNSPECIFIED) Theme.THEME_AUTO else curTheme
+    }
+  }
+
+  override fun readAllowGuesses(): Boolean = runBlocking { dataStore.data.first().allowGuesses }
+
+  override fun saveAllowGuesses(allow: Boolean) {
+    runBlocking {
+      dataStore.updateData { settings -> settings.toBuilder().setAllowGuesses(allow).build() }
+    }
+  }
+
+  override fun readShortenAnswers(): Boolean =
+    runBlocking { !dataStore.data.first().fullLengthAnswers }
+
+  override fun saveShortenAnswers(shorten: Boolean) {
+    runBlocking {
+      dataStore.updateData { settings ->
+        settings.toBuilder().setFullLengthAnswers(!shorten).build()
+      }
     }
   }
 

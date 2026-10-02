@@ -34,4 +34,6 @@ data class LlmPrompt(
   val history: List<Turn>,
   /** The Citizen's message to reply to. */
   val message: String,
+  /** The runtime stops the reply after this many tokens; null for no limit. */
+  val maxOutputTokens: Int? = null,
 )

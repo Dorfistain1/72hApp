@@ -40,6 +40,9 @@ message Settings {
   // Fields of removed Edge Gallery features (HF login, model import, tos dialogs, Tiny Garden,
   // benchmark, promos, Firebase analytics, input history). Reserved so old data is never misread.
   reserved 2, 3, 4, 5, 6, 7, 8, 10, 11;
+  // Answer settings. Both default to false, so Guesses start off and shortening starts on.
+  bool allow_guesses = 12;
+  bool full_length_answers = 13;
 }
 
 message UserData {

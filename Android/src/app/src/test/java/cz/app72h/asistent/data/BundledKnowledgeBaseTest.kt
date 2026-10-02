@@ -17,6 +17,7 @@
 package cz.app72h.asistent.data
 
 import cz.app72h.asistent.core.KnowledgeBase
+import cz.app72h.asistent.core.NO_INFORMATION_TEXT_KEY
 import cz.app72h.asistent.core.SnapshotResult
 import cz.app72h.asistent.core.loadSnapshot
 import java.io.File
@@ -70,6 +71,12 @@ class BundledKnowledgeBaseTest {
       assertTrue("missing $file", file.isFile)
       assertEquals(image.id, image.sha256, sha256(file.readBytes()))
     }
+  }
+
+  @Test
+  fun theNoInformationAnswerIsInCzechAndEnglish() {
+    // The Assistant's answer while Guesses are off and no card covers the question.
+    assertEquals(setOf("cs", "en"), kb.appTexts.getValue(NO_INFORMATION_TEXT_KEY).keys)
   }
 
   private fun asset(path: String) = File("src/main/assets/$path")

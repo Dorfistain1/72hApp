@@ -258,6 +258,7 @@ fun ChatView(
               inProgress = uiState.inProgress,
               modelPreparing = uiState.preparing,
               shouldShowHistoryButton = true,
+              shouldShowAnswerSettingsButton = true,
               onConfigChanged = { old, new ->
                 if (Config.isContextCompactEnabled()) {
                   val newAutoCompact = new[ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT.label] as? Boolean

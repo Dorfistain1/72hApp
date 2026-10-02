@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -78,8 +79,10 @@ fun ModelPageAppBar(
   onSystemPromptChanged: (String) -> Unit = {},
   shouldShowHistoryButton: Boolean = false,
   onHistoryClicked: (Model) -> Unit = {},
+  shouldShowAnswerSettingsButton: Boolean = false,
 ) {
   var showConfigDialog by remember { mutableStateOf(false) }
+  var showAnswerSettingsDialog by remember { mutableStateOf(false) }
   val modelManagerUiState by modelManagerViewModel.uiState.collectAsState()
   val context = LocalContext.current
   val curDownloadStatus = modelManagerUiState.modelDownloadStatus[model.name]
@@ -174,8 +177,26 @@ fun ModelPageAppBar(
           }
         }
       }
+      // Rightmost, since the config button is offset into the space left of the box above.
+      if (shouldShowAnswerSettingsButton) {
+        IconButton(onClick = { showAnswerSettingsDialog = true }) {
+          Icon(
+            imageVector = Icons.Rounded.Settings,
+            contentDescription = stringResource(R.string.cd_answer_settings_icon),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+          )
+        }
+      }
     },
   )
+
+  if (showAnswerSettingsDialog) {
+    AnswerSettingsDialog(
+      dataStoreRepository = modelManagerViewModel.dataStoreRepository,
+      onDismissed = { showAnswerSettingsDialog = false },
+    )
+  }
 
   // Config dialog.
   if (showConfigDialog) {

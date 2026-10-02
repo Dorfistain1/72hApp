@@ -31,6 +31,7 @@ import cz.app72h.asistent.core.Assistant
 import cz.app72h.asistent.core.CardSearchAssistant
 import cz.app72h.asistent.core.Speaker
 import cz.app72h.asistent.core.Turn
+import cz.app72h.asistent.data.DataStoreRepository
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.SystemPromptRepository
@@ -74,6 +75,8 @@ open class LlmChatViewModelBase(
   override val runtimeExecutor: AgentRuntimeExecutor,
   llmSessionManager: LlmSessionManager,
   val knowledgeBaseRepository: KnowledgeBaseRepository,
+  /** Holds the Citizen's answer settings. */
+  private val dataStoreRepository: DataStoreRepository,
 ) : ChatViewModel(runtimeExecutor, llmSessionManager) {
   private val _uiSystemPrompt = MutableStateFlow("")
   val uiSystemPrompt = _uiSystemPrompt.asStateFlow()
@@ -173,7 +176,12 @@ open class LlmChatViewModelBase(
               sessionId = currentSessionId,
             ),
         )
-      val settings = AnswerSettings(citizenLanguage = knowledgeBaseRepository.citizenLanguage())
+      val settings =
+        AnswerSettings(
+          citizenLanguage = knowledgeBaseRepository.citizenLanguage(),
+          allowGuesses = dataStoreRepository.readAllowGuesses(),
+          shortenAnswers = dataStoreRepository.readShortenAnswers(),
+        )
       val start = System.currentTimeMillis()
       var streaming = false
 
@@ -470,6 +478,7 @@ constructor(
   @AiChatExecutor runtimeExecutor: AgentRuntimeExecutor,
   llmSessionManager: LlmSessionManager,
   knowledgeBaseRepository: KnowledgeBaseRepository,
+  dataStoreRepository: DataStoreRepository,
 ) :
   LlmChatViewModelBase(
     systemPromptRepository,
@@ -477,6 +486,7 @@ constructor(
     runtimeExecutor,
     llmSessionManager,
     knowledgeBaseRepository,
+    dataStoreRepository,
   )
 
 /** The message as a conversation turn for the Assistant; null for system messages. */

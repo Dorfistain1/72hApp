@@ -29,6 +29,7 @@ class CardSearchAssistantTest {
   private val llm = FakeLlm(reply = listOf("Vypni ", "spotřebiče."))
   private val assistant = CardSearchAssistant(testKnowledgeBase(), llm)
   private val czech = AnswerSettings(citizenLanguage = "cs")
+  private val czechWithGuesses = AnswerSettings(citizenLanguage = "cs", allowGuesses = true)
 
   private fun ask(
     question: String,
@@ -96,7 +97,7 @@ class CardSearchAssistantTest {
 
   @Test
   fun anAnswerWithNoRelevantCardIsAGuess() {
-    val answer = ask("Jak upéct chleba?")
+    val answer = ask("Jak upéct chleba?", settings = czechWithGuesses)
 
     assertTrue(answer.isGuess)
     assertEquals("Vypni spotřebiče.", answer.text)
@@ -106,7 +107,7 @@ class CardSearchAssistantTest {
 
   @Test
   fun aGuessPromptHoldsNoCards() {
-    ask("Jak upéct chleba?")
+    ask("Jak upéct chleba?", settings = czechWithGuesses)
 
     val system = llm.prompts.single().systemInstruction
     assertTrue(system, "Jsi krizový asistent." in system)
@@ -118,7 +119,7 @@ class CardSearchAssistantTest {
   @Test
   fun aGuessPromptAsksForAShortGeneralAnswerWithoutTalkingAboutCards() {
     // Small models otherwise just repeat "no Knowledge Card covers this" back to the Citizen.
-    ask("Jak upéct chleba?")
+    ask("Jak upéct chleba?", settings = czechWithGuesses)
 
     val system = llm.prompts.single().systemInstruction
     assertTrue(system, "general knowledge" in system)
@@ -135,7 +136,7 @@ class CardSearchAssistantTest {
         Turn(Speaker.ASSISTANT, "Vypni spotřebiče."),
       )
 
-    val answer = ask("Jak upéct chleba?", conversation)
+    val answer = ask("Jak upéct chleba?", conversation, czechWithGuesses)
 
     assertTrue(answer.isGuess)
     assertEquals(emptyList<KnowledgeCard>(), answer.sourceCards)
@@ -170,6 +171,87 @@ class CardSearchAssistantTest {
     }
 
     assertEquals(listOf("Vypni ", "spotřebiče."), streamed)
+  }
+
+  @Test
+  fun guessesAreOffByDefault() {
+    assertFalse(AnswerSettings(citizenLanguage = "cs").allowGuesses)
+  }
+
+  @Test
+  fun withGuessesOffAQuestionNoCardCoversGetsTheNoInformationText() {
+    val streamed = mutableListOf<String>()
+
+    val answer =
+      runSuspend {
+        assistant.answer("Jak upéct chleba?", emptyList(), czech, onText = { streamed += it })
+      }
+
+    assertEquals("K tomu nemám informace.", answer.text)
+    assertEquals(listOf("K tomu nemám informace."), streamed)
+    assertFalse(answer.isGuess)
+    assertEquals(emptyList<KnowledgeCard>(), answer.sourceCards)
+    assertEquals(emptyList<CardImage>(), answer.images)
+    assertEquals(emptyList<LlmPrompt>(), llm.prompts)
+  }
+
+  @Test
+  fun theNoInformationTextIsInTheCitizensLanguage() {
+    val answer = ask("How to bake bread?", settings = AnswerSettings(citizenLanguage = "en"))
+
+    assertEquals("I don't have information about this.", answer.text)
+  }
+
+  @Test
+  fun theNoInformationTextHasABuiltInFallbackWhenTheKnowledgeBaseLacksIt() {
+    val assistant =
+      CardSearchAssistant(testKnowledgeBase().copy(appTexts = emptyMap()), llm)
+
+    val answer = runSuspend { assistant.answer("Jak upéct chleba?", emptyList(), czech) }
+
+    assertEquals("I don't have information about this.", answer.text)
+    assertFalse(answer.isGuess)
+  }
+
+  @Test
+  fun withGuessesOffACardAnswerIsUnchanged() {
+    val answer = ask("Nejde elektřina")
+
+    assertEquals("Vypni spotřebiče.", answer.text)
+    assertEquals(listOf("blackout"), answer.sourceCards.map { it.id })
+  }
+
+  @Test
+  fun answersAreShortenedByDefault() {
+    assertTrue(AnswerSettings(citizenLanguage = "cs").shortenAnswers)
+  }
+
+  @Test
+  fun aShortenedAnswerHasATokenLimitAndAsksForBrevity() {
+    ask("Nejde elektřina")
+    ask("Jak upéct chleba?", settings = czechWithGuesses)
+
+    for (prompt in llm.prompts) {
+      assertEquals(SHORT_ANSWER_MAX_TOKENS, prompt.maxOutputTokens)
+      assertTrue(prompt.systemInstruction, "Keep the answer short" in prompt.systemInstruction)
+    }
+  }
+
+  @Test
+  fun anUnshortenedAnswerHasNoTokenLimitAndNoBrevityInstruction() {
+    ask("Nejde elektřina", settings = czech.copy(shortenAnswers = false))
+
+    val prompt = llm.prompts.single()
+    assertEquals(null, prompt.maxOutputTokens)
+    assertFalse(prompt.systemInstruction, "Keep the answer short" in prompt.systemInstruction)
+  }
+
+  @Test
+  fun theLanguageInstructionStaysLastWhenShortening() {
+    // Small models follow the last instruction best; the answer language matters most.
+    ask("Nejde elektřina")
+
+    assertTrue(llm.prompts.single().systemInstruction.endsWith("Answer in Czech."))
   }
 }
 

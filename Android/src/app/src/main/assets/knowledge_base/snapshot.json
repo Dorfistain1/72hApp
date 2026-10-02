@@ -2,17 +2,22 @@
   "formatVersion": 1,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:5322f937ffc52d6f0ba06af7345ef419f47cb3bb68d11969ace4638d9487b977",
+  "hash": "sha256:8df265c08f76a0b59a77651613f5d6685f779fade77a946d75006a3636d388e8",
   "languages": [
     "cs",
     "en"
   ],
   "fallbackLanguage": "en",
   "assistantInstructions": {
-    "cs": "Jsi asistent pro krizové situace. Odpovídej krátce, česky a jen podle Knowledge Cards. (Ukázkové instrukce.)",
-    "en": "You are a crisis assistant. Answer briefly, in the Citizen's language, and only from the Knowledge Cards. (Sample instructions.)"
+    "cs": "Jsi asistent pro krizové situace. Odpovídej česky a jen podle Knowledge Cards. (Ukázkové instrukce.)",
+    "en": "You are a crisis assistant. Answer in the Citizen's language, and only from the Knowledge Cards. (Sample instructions.)"
   },
-  "appTexts": {},
+  "appTexts": {
+    "assistant.noInformation": {
+      "cs": "K tomuto tématu nemám žádné informace.",
+      "en": "I don't have information about this."
+    }
+  },
   "images": [
     {
       "id": "sample-recovery-position",

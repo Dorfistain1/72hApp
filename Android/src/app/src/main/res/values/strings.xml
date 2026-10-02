@@ -31,6 +31,12 @@
   <string name="error" translatable="true" description="Title for dialogs showing error messages. [CHAR_LIMIT=18]">Error</string>
   <string name="answer_guess_warning" translatable="true" description="Heading of the warning box around an Assistant answer that no Knowledge Card backs.">Guess: no official guidance covers this, so it may be wrong</string>
   <string name="answer_source" translatable="true" description="Link under an Assistant answer that opens the Knowledge Card it is based on. %1$s is the card title.">Source: %1$s</string>
+  <string name="answer_settings_title" translatable="true" description="Title of the dialog with the Assistant's answer settings.">Answer settings</string>
+  <string name="answer_settings_allow_guesses" translatable="true" description="Switch: let the Assistant answer questions no Knowledge Card covers.">Allow guesses</string>
+  <string name="answer_settings_allow_guesses_description" translatable="true" description="Explains the Allow guesses switch.">Answer questions the official guidance does not cover. Such answers are often wrong.</string>
+  <string name="answer_settings_shorten_answers" translatable="true" description="Switch: keep the Assistant's answers short.">Shorten answers</string>
+  <string name="answer_settings_shorten_answers_description" translatable="true" description="Explains the Shorten answers switch.">Keep answers to a few sentences or a short list of steps.</string>
+  <string name="cd_answer_settings_icon" translatable="true" description="Accessibility description for the button that opens the answer settings.">Answer settings</string>
   <string name="knowledge_card_close" translatable="true" description="Button that closes an opened Knowledge Card.">Close</string>
   <string name="chat_generic_agent_name" translatable="true" description="Display name for the model in chat. [CHAR_LIMIT=18]">Model</string>
   <string name="config_dialog_tab_model_configs" translatable="false" description="Tab label for model-specific configurations. [CHAR_LIMIT=22]">Model configs</string>

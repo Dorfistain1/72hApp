@@ -26,7 +26,14 @@ fun testKnowledgeBase(cards: List<KnowledgeCard> = TEST_CARDS) =
     fallbackLanguage = "en",
     assistantInstructions =
       mapOf("cs" to "Jsi krizový asistent.", "en" to "You are a crisis assistant."),
-    appTexts = emptyMap(),
+    appTexts =
+      mapOf(
+        NO_INFORMATION_TEXT_KEY to
+          mapOf(
+            "cs" to "K tomu nemám informace.",
+            "en" to "I don't have information about this.",
+          )
+      ),
     cards = cards,
     images =
       listOf(

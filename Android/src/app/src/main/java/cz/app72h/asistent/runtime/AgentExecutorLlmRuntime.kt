@@ -35,7 +35,8 @@ class LlmGenerationException(message: String) : Exception(message)
  * different Knowledge Cards into the system instruction for each question.
  *
  * If generation is interrupted ([AgentRuntimeExecutor.interrupt]), the text generated so far is
- * returned.
+ * returned. That is also how [LlmPrompt.maxOutputTokens] is enforced: LiteRT-LM streams about one
+ * token per piece, so generation is interrupted after that many pieces.
  */
 class AgentExecutorLlmRuntime(
   private val executor: AgentRuntimeExecutor,
@@ -60,14 +61,18 @@ class AgentExecutorLlmRuntime(
       )
     )
     val reply = StringBuilder()
+    var pieces = 0
+    val maxPieces = prompt.maxOutputTokens ?: Int.MAX_VALUE
     val request =
       AgentRequest(query = prompt.message, metadata = mapOf(AgentRequest.SESSION_ID to sessionId))
     executor.executeStream(AgentExecutionContext(), request).collect { event ->
       when (event) {
         is AgentEvent.StreamToken ->
-          if (event.token.isNotEmpty()) {
+          // Pieces still arriving after the interrupt are dropped.
+          if (event.token.isNotEmpty() && pieces < maxPieces) {
             reply.append(event.token)
             onText(event.token)
+            if (++pieces == maxPieces) executor.interrupt()
           }
         is AgentEvent.Error -> throw LlmGenerationException(event.errorMessage)
         else -> {}
