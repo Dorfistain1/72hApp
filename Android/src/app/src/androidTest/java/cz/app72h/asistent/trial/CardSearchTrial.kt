@@ -110,6 +110,7 @@ class CardSearchTrial {
       storeFile.delete()
 
       reportAccuracy(search, questions)
+      reportKeywordScores(knowledgeBase, embedder, questions)
       reportExtraQuestions(knowledgeBase, embedder)
       reportAnswers(knowledgeBase, search)
     }
@@ -147,6 +148,45 @@ class CardSearchTrial {
           "${top?.card?.id.short()}${top?.let { " (${"%.3f".format(Locale.ROOT, it.score)})" } ?: ""} | " +
           "${if (question to found in right) "yes" else "**no**"} |"
       )
+    }
+  }
+
+  /**
+   * Each question's closest keyword alone, as if no section were relevant, to choose the keyword
+   * cut-off: the right card's keyword score for on-topic questions, the highest one for the rest.
+   */
+  private suspend fun reportKeywordScores(
+    knowledgeBase: KnowledgeBase,
+    embedder: LiteRtTextEmbedder,
+    questions: List<Question>,
+  ) {
+    val keywordsOnly =
+      CardSearch.prepare(
+        knowledgeBase,
+        embedder,
+        InMemoryEmbeddingStore(),
+        minRelevance = Double.POSITIVE_INFINITY,
+        minKeywordScore = -1.0,
+      )
+    line()
+    line("## Keyword scores (sections left out)")
+    for ((group, inGroup) in
+      listOf(
+        "expect a card" to questions.filter { it.expectedCard != null },
+        "expect none" to questions.filter { it.expectedCard == null },
+      )) {
+      line("### $group")
+      val rows =
+        inGroup.map { q ->
+          val found = keywordsOnly.search(q.question)
+          val score =
+            if (q.expectedCard != null) found.firstOrNull { it.card.id == q.expectedCard }?.score
+            else found.firstOrNull()?.score
+          Triple(q, found.firstOrNull()?.card?.id, score ?: 0.0)
+        }
+      for ((q, top, score) in rows.sortedBy { it.third }) {
+        line("- ${score.f()} ${q.question} (top: ${top.short()})")
+      }
     }
   }
 

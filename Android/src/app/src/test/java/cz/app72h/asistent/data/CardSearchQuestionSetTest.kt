@@ -104,6 +104,9 @@ class CardSearchQuestionSetTest {
   private companion object {
     const val CARD_SEARCH_QUESTIONS = "card-search-questions.json"
     val KINDS =
-      setOf("czech", "english", "colloquial", "no-diacritics", "off-topic", "follow-up", "misfired")
+      setOf(
+        "czech", "english", "colloquial", "no-diacritics", "off-topic", "follow-up", "misfired",
+        "short",
+      )
   }
 }

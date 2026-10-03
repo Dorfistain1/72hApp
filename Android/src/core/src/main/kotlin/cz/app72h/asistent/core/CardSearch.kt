@@ -17,6 +17,7 @@
 package cz.app72h.asistent.core
 
 import java.security.MessageDigest
+import java.text.Normalizer
 
 data class ScoredCard(
   val card: KnowledgeCard,
@@ -38,26 +39,43 @@ data class ScoredCard(
  * [minRelevance]: a fixed set of questions no card answers, so "is this question about a card at
  * all" does not hang on one absolute similarity (#20).
  *
+ * A short question ("Omdlel", "Nejde proud") is far from every section, and the model rates it
+ * closer to the anchors (#21). So when no section is relevant, every keyword is a text of its own,
+ * also without diacritics, and a card is relevant when the question says almost the same as one of
+ * its keywords: at least [minKeywordScore]. Keywords are not compared first, because short
+ * off-topic questions and follow-ups ("A co dál?") come close to short keywords too.
+ *
  * Built by [prepare], which reuses the embeddings in an [EmbeddingStore].
  */
 class CardSearch
 private constructor(
   private val embedder: TextEmbedder,
-  private val cards: List<Pair<KnowledgeCard, List<FloatArray>>>,
+  private val cards: List<EmbeddedCard>,
   private val anchors: List<FloatArray>,
   private val minRelevance: Double,
+  private val minKeywordScore: Double,
 ) {
+  private class EmbeddedCard(
+    val card: KnowledgeCard,
+    val sections: List<FloatArray>,
+    val keywords: List<FloatArray>,
+  )
+
   /** The relevant cards for [question], best first; empty when no card is relevant. */
   suspend fun search(question: String): List<ScoredCard> {
     val vector = embedder.embed(question)
     val offTopic = anchors.maxOfOrNull { dot(it, vector) } ?: Double.NEGATIVE_INFINITY
-    return cards
-      .map { (card, vectors) ->
-        val score = vectors.maxOf { dot(it, vector) }
-        ScoredCard(card, score, score - offTopic)
-      }
-      .filter { it.relevance >= minRelevance }
-      .sortedByDescending { it.score }
+    fun scored(texts: (EmbeddedCard) -> List<FloatArray>) =
+      cards
+        .filter { texts(it).isNotEmpty() }
+        .map { card ->
+          val score = texts(card).maxOf { dot(it, vector) }
+          ScoredCard(card.card, score, score - offTopic)
+        }
+        .sortedByDescending { it.score }
+    return scored { it.sections }.filter { it.relevance >= minRelevance }.ifEmpty {
+      scored { it.keywords }.filter { it.score >= minKeywordScore }
+    }
   }
 
   companion object {
@@ -74,17 +92,23 @@ private constructor(
       store: EmbeddingStore,
       /** How much closer than any off-topic anchor a card must be; 0 per #20, to re-measure. */
       minRelevance: Double = 0.0,
+      /** How close a question must be to a keyword to find its card that way (#21). */
+      minKeywordScore: Double = MIN_KEYWORD_SCORE,
       onProgress: (done: Int, total: Int) -> Unit = { _, _ -> },
     ): CardSearch {
       val stored = store.load()
-      val texts =
-        knowledgeBase.cards.map { card -> card to card.versions.values.flatMap(::embeddedTexts) }
-      val keyed =
-        texts.map { (card, cardTexts) ->
-          card to cardTexts.map { key("card:${card.id}", embedder.modelId, it) to it }
+      fun keyed(owner: String, texts: List<String>) =
+        texts.map { key(owner, embedder.modelId, it) to it }
+      val sectionKeyed =
+        knowledgeBase.cards.map { card ->
+          keyed("card:${card.id}", card.versions.values.flatMap(::embeddedTexts))
         }
-      val anchorKeyed = OFF_TOPIC_ANCHORS.map { key("anchor", embedder.modelId, it) to it }
-      val all = (keyed.flatMap { it.second } + anchorKeyed).toMap()
+      val keywordKeyed =
+        knowledgeBase.cards.map { card ->
+          keyed("keyword:${card.id}", card.versions.values.flatMap(::keywordTexts).distinct())
+        }
+      val anchorKeyed = keyed("anchor", OFF_TOPIC_ANCHORS)
+      val all = (sectionKeyed.flatten() + keywordKeyed.flatten() + anchorKeyed).toMap()
       val missing = all.filterKeys { it !in stored }
 
       val vectors = HashMap<String, FloatArray>()
@@ -97,13 +121,20 @@ private constructor(
       onProgress(done, missing.size)
 
       fun vector(key: String) = vectors[key] ?: stored.getValue(key)
-      val cards = keyed.map { (card, cardTexts) -> card to cardTexts.map { vector(it.first) } }
+      val cards =
+        knowledgeBase.cards.mapIndexed { i, card ->
+          EmbeddedCard(
+            card,
+            sectionKeyed[i].map { vector(it.first) },
+            keywordKeyed[i].map { vector(it.first) },
+          )
+        }
       val anchorVectors = anchorKeyed.map { vector(it.first) }
 
       if (missing.isNotEmpty() || stored.keys != all.keys) {
         store.save(all.keys.associateWith(::vector))
       }
-      return CardSearch(embedder, cards, anchorVectors, minRelevance)
+      return CardSearch(embedder, cards, anchorVectors, minRelevance, minKeywordScore)
     }
   }
 }
@@ -126,6 +157,23 @@ internal fun embeddedTexts(version: CardVersion): List<String> {
       .flatMap { chunks(it, (MAX_TEXT_CHARS - header.length).coerceAtLeast(MIN_SECTION_CHARS)) }
   return if (sections.isEmpty()) listOf(header) else sections.map { "$header\n\n$it" }
 }
+
+/** The keywords of one card version, each also without diacritics, as Citizens often type. */
+internal fun keywordTexts(version: CardVersion): List<String> =
+  version.keywords.flatMap { listOf(it, withoutDiacritics(it)) }.distinct()
+
+private fun withoutDiacritics(text: String): String =
+  Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, "")
+
+private val DIACRITICS = Regex("\\p{Mn}+")
+
+/**
+ * A question this similar to a keyword says almost the same. Measured on the A55 with the 58
+ * questions of the question set (#21): short questions that need a keyword score 0.925 and more
+ * ("Nejde proud, co delat?"), questions that should find nothing at most 0.906 ("A co dál?"); this
+ * is the middle. The margin is small, so measure it again once real cards exist.
+ */
+internal const val MIN_KEYWORD_SCORE = 0.915
 
 /**
  * Splits [text] into pieces of at most [max] characters: at paragraphs, then lines, then

@@ -1,5 +1,5 @@
 {
-  "about": "Questions for measuring card search on the bundled sample cards (issue #20). expectedCard is the card that should come first, or null when no card should be found. Kinds: czech, english (the same questions in English), colloquial (shares no keyword with the card), no-diacritics, off-topic, follow-up (no topic of its own), misfired (went wrong on the phone with keyword search).",
+  "about": "Questions for measuring card search on the bundled sample cards (issue #20). expectedCard is the card that should come first, or null when no card should be found. Kinds: czech, english (the same questions in English), colloquial (shares no keyword with the card), no-diacritics, off-topic, follow-up (no topic of its own), misfired (went wrong on the phone with keyword search), short (one to four words, as Citizens type in a hurry; issue #21).",
   "questions": [
     { "question": "Co mám dělat při výpadku elektřiny?", "expectedCard": "sample-blackout", "kinds": ["czech"] },
     { "question": "Jak ušetřit baterii v telefonu, když nejde proud?", "expectedCard": "sample-blackout", "kinds": ["czech"] },
@@ -47,6 +47,22 @@
     { "question": "Proč?", "expectedCard": null, "kinds": ["czech", "follow-up"] },
     { "question": "A pak?", "expectedCard": null, "kinds": ["czech", "follow-up"] },
     { "question": "What next?", "expectedCard": null, "kinds": ["english", "follow-up"] },
-    { "question": "Why?", "expectedCard": null, "kinds": ["english", "follow-up"] }
+    { "question": "Why?", "expectedCard": null, "kinds": ["english", "follow-up"] },
+    { "question": "Nejde proud", "expectedCard": "sample-blackout", "kinds": ["czech", "short", "colloquial"] },
+    { "question": "Nejde proud, co delat?", "expectedCard": "sample-blackout", "kinds": ["czech", "short", "no-diacritics"] },
+    { "question": "Tma", "expectedCard": "sample-blackout", "kinds": ["czech", "short"] },
+    { "question": "Power cut", "expectedCard": "sample-blackout", "kinds": ["english", "short"] },
+    { "question": "Nemame vodu", "expectedCard": "sample-drinking-water", "kinds": ["czech", "short", "no-diacritics"] },
+    { "question": "No water", "expectedCard": "sample-drinking-water", "kinds": ["english", "short"] },
+    { "question": "Omdlel", "expectedCard": "sample-first-aid", "kinds": ["czech", "short"] },
+    { "question": "Nedycha", "expectedCard": "sample-first-aid", "kinds": ["czech", "short", "no-diacritics"] },
+    { "question": "Fainted", "expectedCard": "sample-first-aid", "kinds": ["english", "short"] },
+    { "question": "Co si sbalit", "expectedCard": "sample-emergency-kit", "kinds": ["czech", "short"] },
+    { "question": "Go bag", "expectedCard": "sample-emergency-kit", "kinds": ["english", "short"] },
+    { "question": "Mam hlad", "expectedCard": null, "kinds": ["czech", "short", "off-topic"] },
+    { "question": "Ahoj", "expectedCard": null, "kinds": ["czech", "short", "off-topic"] },
+    { "question": "Dekuju", "expectedCard": null, "kinds": ["czech", "short", "off-topic"] },
+    { "question": "Hello", "expectedCard": null, "kinds": ["english", "short", "off-topic"] },
+    { "question": "Hori to", "expectedCard": null, "kinds": ["czech", "short", "off-topic"] }
   ]
 }

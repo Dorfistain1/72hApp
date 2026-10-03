@@ -90,7 +90,7 @@ Wherever a map is keyed by language, every key must be in `languages`. Missing l
 |---|---|---|
 | `title` | string | Not empty. |
 | `body` | string | Markdown. Not empty. |
-| `keywords` | list of strings | Extra words added to the text the app embeds to find the card by meaning (ADR-0004), e.g. a colloquial name of the topic. Not a keyword index: a question finds the card without sharing a word with it. May be empty; entries must not be empty. |
+| `keywords` | list of strings | Extra words added to the text the app embeds to find the card by meaning (ADR-0004), e.g. a colloquial name of the topic. Each keyword also finds the card on its own when a short question says almost the same, e.g. "omdlel" or "nejde proud". Not a keyword index: a longer question finds the card without sharing a word with it. May be empty; entries must not be empty. |
 
 ## Language resolution
 

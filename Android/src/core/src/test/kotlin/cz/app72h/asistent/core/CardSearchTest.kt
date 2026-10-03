@@ -50,6 +50,39 @@ class CardSearchTest {
   }
 
   @Test
+  fun aShortQuestionNoSectionMatchesFindsTheCardByAKeyword() {
+    // "Omdlel" alone is far from the first-aid sections and close to the off-topic anchors, as
+    // short questions are with the real model (#21), but it is one of the card's keywords.
+    val shortFainted = FloatArray(FakeEmbedder.AXES) { if (it == 2) 0.2f else if (it == 4) 1f else 0f }
+    val embedder = FakeEmbedder(fixed = mapOf("omdlel" to shortFainted, "omdlel?" to shortFainted))
+    val search = prepare(embedder = embedder)
+
+    assertEquals(listOf("first-aid"), found("Omdlel?", search))
+  }
+
+  @Test
+  fun aKeywordIsAlsoMatchedWithoutItsDiacritics() {
+    val shortFainted = FloatArray(FakeEmbedder.AXES) { if (it == 2) 0.2f else if (it == 4) 1f else 0f }
+    val embedder = FakeEmbedder(fixed = mapOf("nedycha" to shortFainted, "nedycha?" to shortFainted))
+    val search = prepare(embedder = embedder)
+
+    assertEquals(listOf("first-aid"), found("Nedycha?", search))
+  }
+
+  @Test
+  fun aKeywordMatchesOnlyAQuestionThatSaysAlmostTheSame() {
+    // Close to the keyword "omdlel", but not close enough to count.
+    val shortFainted = FloatArray(FakeEmbedder.AXES) { if (it == 2) 0.2f else if (it == 4) 1f else 0f }
+    // Cosine 0.86 to the keyword, and far from every section.
+    val nearby =
+      FloatArray(FakeEmbedder.AXES) { if (it == 0) 0.6f else if (it == 2) 0.2f else if (it == 4) 1f else 0f }
+    val embedder = FakeEmbedder(fixed = mapOf("omdlel" to shortFainted, "omdlí?" to nearby))
+    val search = prepare(embedder = embedder)
+
+    assertEquals(emptyList<String>(), found("Omdlí?", search))
+  }
+
+  @Test
   fun everyLanguageVersionIsEmbeddedWithItsTitleKeywordsAndBody() {
     for (version in BLACKOUT.versions.values) {
       val text = embedder.embedded.single { version.body in it }
