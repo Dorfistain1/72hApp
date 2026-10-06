@@ -1,0 +1,88 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #1e1e1e;
+  background: #ffffff;
+}
+
+body {
+  margin: 0;
+}
+
+.centered,
+.access {
+  max-width: 22rem;
+  margin: 4rem auto;
+  padding: 0 1rem;
+}
+
+.access {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.access label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.error {
+  color: #b00020;
+}
+
+.shell {
+  display: grid;
+  grid-template-columns: 16rem 1fr;
+  grid-template-rows: auto 1fr;
+  height: 100vh;
+}
+
+.topbar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  background: #2c2c2c;
+  color: #f0f0f0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.tree {
+  background: #f3f3f3;
+  border-right: 1px solid #ddd;
+  overflow: auto;
+}
+
+.tree ul {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+}
+
+.tree li {
+  padding: 0.25rem 0.75rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tree li:hover {
+  background: #e4e4e4;
+}
+
+.editor {
+  overflow: auto;
+  padding: 1rem 1.5rem;
+}
+
+.hint {
+  color: #888;
+}
+
+.team li {
+  margin: 0.4rem 0;
+}

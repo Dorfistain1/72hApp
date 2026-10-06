@@ -3,4 +3,4 @@ dist/
 *.tsbuildinfo
 *-debug.log
 .firebase/
-.env.local
+.env*.local
