@@ -1,0 +1,67 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function inviteIsActive(token) {
+      let invite = /databases/$(database)/documents/invites/$(token);
+      return exists(invite) && get(invite).data.active == true;
+    }
+
+    function member() {
+      return get(/databases/$(database)/documents/members/$(request.auth.uid)).data;
+    }
+
+    // A signed-in account with a profile that a Publisher has not removed.
+    function isMember() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/members/$(request.auth.uid))
+        && member().removed == false;
+    }
+
+    function isPublisher() {
+      return isMember() && member().role == 'publisher';
+    }
+
+    match /invites/{token} {
+      // The sign-up page checks a link before the visitor has an account.
+      // Tokens are random, so a single get reveals nothing worth guessing.
+      allow get: if true;
+      allow list: if isPublisher();
+      allow create: if isPublisher()
+        && request.resource.data.keys().hasOnly(['active', 'createdBy', 'createdAt'])
+        && request.resource.data.active == true
+        && request.resource.data.createdBy == request.auth.uid;
+      allow update: if isPublisher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active']);
+    }
+
+    match /members/{uid} {
+      // Invite-link sign-up: a fresh account may create only its own Author
+      // profile, and only while it holds an active invite token.
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'surname', 'email', 'role', 'invite', 'removed'])
+        && request.resource.data.name is string && request.resource.data.name.size() > 0
+        && request.resource.data.surname is string && request.resource.data.surname.size() > 0
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'author'
+        && request.resource.data.removed == false
+        && inviteIsActive(request.resource.data.invite);
+
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow read: if isMember();
+
+      // Removing an Author only marks the profile; the Auth account stays
+      // (no backend to delete it) but every rule above refuses it, and the
+      // existing profile stops it from signing up again.
+      allow update: if isPublisher()
+        && request.auth.uid != uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['removed'])
+        && request.resource.data.removed == true;
+    }
+
+    match /draft/{document=**} {
+      allow read, write: if isMember();
+    }
+  }
+}
