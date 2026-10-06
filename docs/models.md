@@ -20,4 +20,4 @@ Both download without a login. If no `url` is set, the app builds `https://huggi
 ## Changing or self-hosting a model
 
 1. Edit `model_allowlist.json`. To serve a file from another host (e.g. a government server), set `"url"` on the model. `sizeInBytes` must match the file, because the download progress and the size shown to the Citizen use it.
-2. Run `./gradlew :app:testDebugUnitTest`. `BundledModelAllowlistTest` checks the list (expected model names, pinned Hugging Face URLs, CPU default). Update the test if the change is intended.
+2. Run `./gradlew :app:testProdDebugUnitTest`. `BundledModelAllowlistTest` checks the list (expected model names, pinned Hugging Face URLs, CPU default). Update the test if the change is intended.

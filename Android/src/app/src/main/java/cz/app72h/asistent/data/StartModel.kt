@@ -17,8 +17,15 @@
 package cz.app72h.asistent.data
 
 /**
- * The model the chat opens with: a model that is already on the phone if there is one, otherwise
- * the first model of the bundled list (the chat then offers to download it).
+ * The model the chat opens with: the [preferred] one chosen on the developer screen if it is in
+ * the list, else a model that is already on the phone if there is one, otherwise the first model
+ * of the bundled list (the chat then offers to download it).
  */
-fun pickStartModel(models: List<Model>, isDownloaded: (Model) -> Boolean): Model? =
-  models.firstOrNull(isDownloaded) ?: models.firstOrNull()
+fun pickStartModel(
+  models: List<Model>,
+  isDownloaded: (Model) -> Boolean,
+  preferred: String? = null,
+): Model? =
+  models.firstOrNull { it.name == preferred }
+    ?: models.firstOrNull(isDownloaded)
+    ?: models.firstOrNull()

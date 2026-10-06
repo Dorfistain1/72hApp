@@ -26,7 +26,10 @@ import cz.app72h.asistent.GalleryLifecycleProvider
 import cz.app72h.asistent.SettingsSerializer
 import cz.app72h.asistent.SkillsSerializer
 import cz.app72h.asistent.UserDataSerializer
+import cz.app72h.asistent.appFlavour
+import cz.app72h.asistent.core.DeveloperOptions
 import cz.app72h.asistent.data.ChatSessionRepository
+import cz.app72h.asistent.data.DataStoreDeveloperChoiceStore
 import cz.app72h.asistent.data.DataStoreRepository
 import cz.app72h.asistent.data.DefaultChatSessionRepository
 import cz.app72h.asistent.data.DefaultDataStoreRepository
@@ -104,6 +107,13 @@ internal object AppModule {
       serializer = skillsSerializer,
       produceFile = { context.dataStoreFile("skills.pb") },
     )
+  }
+
+  // The developer screen's choices; they only ever apply in the dev build.
+  @Provides
+  @Singleton
+  fun provideDeveloperOptions(dataStore: DataStore<Settings>): DeveloperOptions {
+    return DeveloperOptions(appFlavour, DataStoreDeveloperChoiceStore(dataStore))
   }
 
   // Provides AppLifecycleProvider

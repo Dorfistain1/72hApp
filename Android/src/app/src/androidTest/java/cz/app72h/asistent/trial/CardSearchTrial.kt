@@ -58,7 +58,8 @@ import org.junit.runner.RunWith
  * cz.app72h.asistent.test/androidx.test.runner.AndroidJUnitRunner`; not `connectedAndroidTest`,
  * which uninstalls the app afterwards and so deletes the downloaded chat models. The report is
  * written to `/sdcard/Android/data/cz.app72h.asistent/files/card-search-trial.txt`. The answer
- * part needs Gemma-4-E2B downloaded in the app.
+ * part needs Gemma-4-E2B downloaded in the app. These are the `prod` build's ids; for `dev`
+ * (`:app:assembleDevDebugAndroidTest`) both ids end in `.dev` (`cz.app72h.asistent.dev.test`).
  */
 @RunWith(AndroidJUnit4::class)
 class CardSearchTrial {

@@ -38,4 +38,20 @@ class StartModelTest {
   fun noModelsMeansNoStartModel() {
     assertNull(pickStartModel(emptyList(), isDownloaded = { true }))
   }
+
+  @Test
+  fun theDevelopersChosenModelWinsEvenWhenNotDownloaded() {
+    assertEquals(
+      gemma,
+      pickStartModel(listOf(gemma, qwen), isDownloaded = { it == qwen }, preferred = gemma.name),
+    )
+  }
+
+  @Test
+  fun aPreferredModelThatIsNotInTheListIsIgnored() {
+    assertEquals(
+      qwen,
+      pickStartModel(listOf(gemma, qwen), isDownloaded = { it == qwen }, preferred = "Gemma3-1B"),
+    )
+  }
 }
