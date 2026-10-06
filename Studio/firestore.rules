@@ -60,8 +60,53 @@ service cloud.firestore {
         && request.resource.data.removed == true;
     }
 
-    match /draft/{document=**} {
-      allow read, write: if isMember();
+    // The Draft: one document per item (topic folder, Knowledge Card,
+    // Assistant Instructions, App Text). Every save writes the item and a
+    // history entry holding the same content, together; items are never
+    // erased (a deletion is a save with `deleted`), history never changes.
+    match /draft/kb/items/{id} {
+      function item() {
+        return /databases/$(database)/documents/draft/kb/items/$(id);
+      }
+
+      function entry(version) {
+        return /databases/$(database)/documents/draft/kb/items/$(id)/history/$(string(version));
+      }
+
+      // The saved item: counted up by one, by its real author, now,
+      // with its history entry written in the same batch.
+      function isRecordedSave(version) {
+        let saved = request.resource.data;
+        let recorded = getAfter(entry(version)).data;
+        return saved.keys().hasOnly(['content', 'deleted', 'version', 'savedBy', 'savedAt'])
+          && saved.version == version
+          && saved.deleted is bool
+          && saved.content.type is string
+          && saved.savedBy == request.auth.uid
+          && saved.savedAt == request.time
+          && existsAfter(entry(version))
+          && recorded.content == saved.content
+          && recorded.deleted == saved.deleted;
+      }
+
+      allow read: if isMember();
+      allow create: if isMember() && isRecordedSave(1);
+      allow update: if isMember()
+        && isRecordedSave(resource.data.version + 1)
+        && request.resource.data.content.type == resource.data.content.type;
+      allow delete: if false;
+
+      match /history/{version} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && request.resource.data.keys().hasOnly(['content', 'deleted', 'version', 'savedBy', 'savedAt', 'action', 'restoredFrom'])
+          && request.resource.data.action in ['create', 'save', 'restore', 'delete']
+          && version == string(request.resource.data.version)
+          && request.resource.data.savedBy == request.auth.uid
+          && request.resource.data.savedAt == request.time
+          && getAfter(item()).data.version == request.resource.data.version;
+        allow update, delete: if false;
+      }
     }
   }
 }

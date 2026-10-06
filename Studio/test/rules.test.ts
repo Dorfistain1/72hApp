@@ -6,7 +6,18 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing';
-import { collection, doc, getDoc, getDocs, setDoc, updateDoc } from 'firebase/firestore';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
 
 let env: RulesTestEnvironment;
 
@@ -27,7 +38,7 @@ async function seed(path: string, data: object) {
 
 /** Firestore as seen by the signed-in account `uid` (email `<uid>@example.com`). */
 function as(uid: string) {
-  return env.authenticatedContext(uid, { email: `${uid}@example.com` }).firestore();
+  return env.authenticatedContext(uid, { email: `${uid}@example.com` }).firestore() as unknown as Firestore;
 }
 
 function profile(invite: string) {
@@ -104,14 +115,15 @@ describe('Author and Publisher', () => {
 
   it('an Author reads and edits the Draft', async () => {
     const adam = as('adam');
-    await assertSucceeds(setDoc(doc(adam, 'draft/cards/items/water'), { title: 'Water' }));
-    await assertSucceeds(getDoc(doc(adam, 'draft/cards/items/water')));
+    await assertSucceeds(saveVersion(adam, 'adam', 1));
+    await assertSucceeds(getDoc(doc(adam, WATER)));
+    await assertSucceeds(getDocs(collection(adam, `${WATER}/history`)));
   });
 
   it('an account without a profile sees nothing of the Draft or the team', async () => {
     const stranger = as('stranger');
-    await assertFails(getDoc(doc(stranger, 'draft/cards/items/water')));
-    await assertFails(setDoc(doc(stranger, 'draft/cards/items/water'), { title: 'Water' }));
+    await assertFails(getDoc(doc(stranger, WATER)));
+    await assertFails(saveVersion(stranger, 'stranger', 1));
     await assertFails(getDocs(collection(stranger, 'members')));
   });
 
@@ -145,8 +157,8 @@ describe('a removed Author', () => {
 
   it('can no longer read or edit the Draft', async () => {
     const adam = as('adam');
-    await assertFails(getDoc(doc(adam, 'draft/cards/items/water')));
-    await assertFails(setDoc(doc(adam, 'draft/cards/items/water'), { title: 'Water' }));
+    await assertFails(getDoc(doc(adam, WATER)));
+    await assertFails(saveVersion(adam, 'adam', 1));
   });
 
   it('cannot undo the removal', async () => {
@@ -165,5 +177,65 @@ describe('a removed Author', () => {
   it('a removed Publisher loses Publisher actions', async () => {
     await seed('members/pavla', { ...profile('-'), email: 'pavla@example.com', role: 'publisher', removed: true });
     await assertFails(setDoc(doc(as('pavla'), 'invites/t9'), { active: true, createdBy: 'pavla' }));
+  });
+});
+
+const WATER = 'draft/kb/items/water';
+const card = { type: 'card', folder: null, isTip: false, images: [], versions: { en: { title: 'Water', body: '', keywords: [] } } };
+
+/** A save as the Studio core makes it: the item and its history entry, written together. */
+function saveVersion(db: Firestore, uid: string, version: number, overrides: { item?: object; entry?: object } = {}) {
+  const saved = { content: card, deleted: false, version, savedBy: uid, savedAt: serverTimestamp() };
+  const batch = writeBatch(db);
+  batch.set(doc(db, WATER), { ...saved, ...overrides.item });
+  batch.set(doc(db, `${WATER}/history/${version}`), { ...saved, action: version === 1 ? 'create' : 'save', ...overrides.entry });
+  return batch.commit();
+}
+
+describe('every save of the Draft is recorded in history', () => {
+  beforeEach(seedTeam);
+
+  it('a save with its history entry succeeds, and the next one counts up', async () => {
+    const adam = as('adam');
+    await assertSucceeds(saveVersion(adam, 'adam', 1));
+    await assertSucceeds(saveVersion(as('pavla'), 'pavla', 2));
+  });
+
+  it('a save without a history entry is refused', async () => {
+    const adam = as('adam');
+    await assertFails(setDoc(doc(adam, WATER), { content: card, deleted: false, version: 1, savedBy: 'adam', savedAt: serverTimestamp() }));
+  });
+
+  it('a history entry must hold what was saved', async () => {
+    const other = { ...card, isTip: true };
+    await assertFails(saveVersion(as('adam'), 'adam', 1, { entry: { content: other } }));
+    await assertFails(saveVersion(as('adam'), 'adam', 1, { entry: { deleted: true } }));
+  });
+
+  it('a save is recorded under its real author and time', async () => {
+    await assertFails(saveVersion(as('adam'), 'pavla', 1));
+    await assertFails(saveVersion(as('adam'), 'adam', 1, { item: { savedAt: new Date(2000, 0, 1) }, entry: { savedAt: new Date(2000, 0, 1) } }));
+  });
+
+  it('versions count up by one, so no history entry is overwritten', async () => {
+    await assertSucceeds(saveVersion(as('adam'), 'adam', 1));
+    await assertFails(saveVersion(as('adam'), 'adam', 1));
+    await assertFails(saveVersion(as('adam'), 'adam', 3));
+  });
+
+  it('a history entry has a known action', async () => {
+    await assertFails(saveVersion(as('adam'), 'adam', 1, { entry: { action: 'tamper' } }));
+  });
+
+  it('history can be neither changed nor erased, and items are never erased', async () => {
+    await assertSucceeds(saveVersion(as('adam'), 'adam', 1));
+    const pavla = as('pavla');
+    await assertFails(updateDoc(doc(pavla, `${WATER}/history/1`), { savedBy: 'pavla' }));
+    await assertFails(deleteDoc(doc(pavla, `${WATER}/history/1`)));
+    await assertFails(deleteDoc(doc(pavla, WATER)));
+  });
+
+  it('nothing else can be written in the Draft', async () => {
+    await assertFails(setDoc(doc(as('adam'), 'draft/other'), { anything: true }));
   });
 });
