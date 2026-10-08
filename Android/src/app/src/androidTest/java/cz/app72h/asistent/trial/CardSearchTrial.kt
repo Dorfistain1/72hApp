@@ -33,6 +33,7 @@ import cz.app72h.asistent.core.InMemoryEmbeddingStore
 import cz.app72h.asistent.core.KnowledgeBase
 import cz.app72h.asistent.core.LlmPrompt
 import cz.app72h.asistent.core.LlmRuntime
+import cz.app72h.asistent.core.Skill
 import cz.app72h.asistent.core.SnapshotResult
 import cz.app72h.asistent.core.loadSnapshot
 import cz.app72h.asistent.data.BUNDLED_SNAPSHOT_ASSET
@@ -244,7 +245,11 @@ class CardSearchTrial {
 
   /** Gemma through a fresh conversation per prompt, like the app; history is not needed here. */
   private class EngineLlm(private val engine: Engine) : LlmRuntime {
-    override suspend fun generate(prompt: LlmPrompt, onText: (String) -> Unit): String =
+    override suspend fun generate(
+      prompt: LlmPrompt,
+      onSkillLoaded: (Skill) -> Unit,
+      onText: (String) -> Unit,
+    ): String =
       engine
         .createConversation(
           ConversationConfig(systemInstruction = Contents.of(prompt.systemInstruction))

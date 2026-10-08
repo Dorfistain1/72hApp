@@ -24,14 +24,17 @@ import cz.app72h.asistent.agent.AgentResponse
 import cz.app72h.asistent.agent.AgentRuntimeConfig
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.core.LlmPrompt
+import cz.app72h.asistent.core.Skill
 import cz.app72h.asistent.data.Model
+import cz.app72h.asistent.tools.LoadSkillTool
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The answer's token limit, on a fake LiteRT-LM executor. */
+/** The answer's token limit and Skills, on a fake LiteRT-LM executor. */
 class AgentExecutorLlmRuntimeTest {
   private val executor = FakeExecutor(pieces = listOf("a", "b", "c", "d", "e"))
   private val runtime =
@@ -60,6 +63,23 @@ class AgentExecutorLlmRuntimeTest {
     assertEquals("abcde", reply)
     assertEquals(0, executor.interrupts)
   }
+
+  @Test
+  fun offersThePromptsSkillsThroughTheLoadSkillTool() {
+    val skills = listOf(Skill("blackout", "Power outage", "Switch off appliances."))
+    val prompt = LlmPrompt("system", emptyList(), "question", skills = skills)
+
+    runBlocking { runtime.generate(prompt, onText = {}) }
+
+    assertTrue(executor.configs.single().tools.single() is LoadSkillTool)
+  }
+
+  @Test
+  fun aPromptWithoutSkillsOffersNoTools() {
+    generate(maxOutputTokens = null)
+
+    assertEquals(emptyList<Any>(), executor.configs.single().tools)
+  }
 }
 
 /**
@@ -67,6 +87,7 @@ class AgentExecutorLlmRuntimeTest {
  */
 private class FakeExecutor(private val pieces: List<String>) : AgentRuntimeExecutor {
   var interrupts = 0
+  val configs = mutableListOf<AgentRuntimeConfig>()
 
   override fun executeStream(context: AgentExecutionContext, request: AgentRequest): Flow<AgentEvent> =
     flow {
@@ -85,7 +106,9 @@ private class FakeExecutor(private val pieces: List<String>) : AgentRuntimeExecu
     interrupts++
   }
 
-  override suspend fun resetSession(config: AgentRuntimeConfig) {}
+  override suspend fun resetSession(config: AgentRuntimeConfig) {
+    configs += config
+  }
 
   override suspend fun initialize(
     context: Context,

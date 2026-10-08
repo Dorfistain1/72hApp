@@ -153,6 +153,7 @@ private fun DeveloperDialog(
 private fun AnswerEngine.labelRes(): Int =
   when (this) {
     AnswerEngine.CARD_SEARCH -> R.string.developer_screen_engine_card_search
+    AnswerEngine.SKILLS -> R.string.developer_screen_engine_skills
   }
 
 @Composable

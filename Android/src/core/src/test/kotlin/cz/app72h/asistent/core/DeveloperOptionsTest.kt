@@ -73,9 +73,9 @@ class DeveloperOptionsTest {
   }
 
   @Test
-  fun theDevBuildOffersTheCardSearchEngine() {
+  fun theDevBuildOffersBothEngines() {
     assertEquals(
-      listOf(AnswerEngine.CARD_SEARCH),
+      listOf(AnswerEngine.CARD_SEARCH, AnswerEngine.SKILLS),
       DeveloperOptions(Flavour.DEV, InMemoryStore()).offeredEngines,
     )
   }

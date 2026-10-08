@@ -17,12 +17,13 @@
 package cz.app72h.asistent.core
 
 /**
- * An answer engine behind the [Assistant] interface. The Skill engine joins with #7.
+ * An answer engine behind the [Assistant] interface: [CardSearchAssistant] or [SkillAssistant].
  *
  * [id] is how a choice is stored, so renaming a constant does not lose it.
  */
 enum class AnswerEngine(val id: String) {
-  CARD_SEARCH("card_search");
+  CARD_SEARCH("card_search"),
+  SKILLS("skills");
 
   companion object {
     /** The engine Citizens get, and the team gets until it chooses another. */

@@ -53,7 +53,7 @@ class CardSearchAssistant(
       return Answer(text = preparing, sourceCards = emptyList(), images = emptyList(), isGuess = false)
     }
     val found = search.search(question).take(maxCards).map { it.card }
-    val previous = previousAnswerCards(conversation)
+    val previous = previousAnswerCards(knowledgeBase, conversation)
     val noInformation = appText(NO_INFORMATION_TEXT_KEY, settings, DEFAULT_NO_INFORMATION_TEXT)
     // Set when the cards are only the previous answer's and may not cover the question.
     var guard: String? = null
@@ -81,7 +81,7 @@ class CardSearchAssistant(
         message = question,
         maxOutputTokens = if (settings.shortenAnswers) SHORT_ANSWER_MAX_TOKENS else null,
       )
-    val text = llm.generate(prompt, onText)
+    val text = llm.generate(prompt, onText = onText)
     if (guard != null && sameSentence(text, noInformation)) {
       // The model admitted the carried-over cards do not cover the question.
       return Answer(text = text, sourceCards = emptyList(), images = emptyList(), isGuess = false)
@@ -97,12 +97,6 @@ class CardSearchAssistant(
   /** The App Text [key] in the Citizen's language, or [default] when the base has none. */
   private fun appText(key: String, settings: AnswerSettings, default: String): String =
     knowledgeBase.appText(key, settings.citizenLanguage)?.value ?: default
-
-  /** The cards the Assistant's last answer in [conversation] came from, if still in the base. */
-  private fun previousAnswerCards(conversation: List<Turn>): List<KnowledgeCard> {
-    val ids = conversation.lastOrNull { it.speaker == Speaker.ASSISTANT }?.sourceCardIds.orEmpty()
-    return ids.mapNotNull { id -> knowledgeBase.cards.firstOrNull { it.id == id } }
-  }
 
   /** [guard], when set, is the reply the model must give if [cards] do not answer the question. */
   private fun systemInstruction(
@@ -132,12 +126,7 @@ class CardSearchAssistant(
             .append("\n\n")
         }
       }
-      if (settings.shortenAnswers) {
-        append(
-          "Keep the answer short: at most five sentences or a short list of steps, " +
-            "only what the person needs to do now.\n\n"
-        )
-      }
+      if (settings.shortenAnswers) append(SHORT_ANSWER_INSTRUCTION).append("\n\n")
       // Last, because small models follow the last instruction best.
       append("Answer in ").append(languageName(language)).append('.')
     }
@@ -156,15 +145,24 @@ const val PREPARING_GUIDES_TEXT_KEY = "assistant.preparingGuides"
  * A question no card covers with at most this many [words], like "A co dál?" or "What next?",
  * continues the last answer; "Jak upéct chleba?" has three.
  */
-private const val FOLLOW_UP_MAX_WORDS = 2
+internal const val FOLLOW_UP_MAX_WORDS = 2
 
 /** The number of words in [text], not counting one- and two-letter ones like "a", "co" or "is". */
-private fun words(text: String): Int = text.split(NON_WORD).count { it.length > 2 }
+internal fun words(text: String): Int = text.split(NON_WORD).count { it.length > 2 }
+
+/** The cards the Assistant's last answer in [conversation] came from, if still in the base. */
+internal fun previousAnswerCards(
+  knowledgeBase: KnowledgeBase,
+  conversation: List<Turn>,
+): List<KnowledgeCard> {
+  val ids = conversation.lastOrNull { it.speaker == Speaker.ASSISTANT }?.sourceCardIds.orEmpty()
+  return ids.mapNotNull { id -> knowledgeBase.cards.firstOrNull { it.id == id } }
+}
 
 private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
 /** Whether [a] and [b] are the same sentence, give or take case and closing punctuation. */
-private fun sameSentence(a: String, b: String): Boolean {
+internal fun sameSentence(a: String, b: String): Boolean {
   fun normalize(s: String) = s.trim().trimEnd('.', '!', ' ').lowercase()
   return normalize(a) == normalize(b)
 }
@@ -181,6 +179,11 @@ internal const val DEFAULT_PREPARING_GUIDES_TEXT =
  * three tokens a word. It only cuts off a model that ignores the instruction to be brief.
  */
 internal const val SHORT_ANSWER_MAX_TOKENS = 256
+
+/** Asks for a short answer; given when answers are shortened, with [SHORT_ANSWER_MAX_TOKENS]. */
+internal const val SHORT_ANSWER_INSTRUCTION =
+  "Keep the answer short: at most five sentences or a short list of steps, " +
+    "only what the person needs to do now."
 
 /** The English name of [language], for telling the model which language to answer in. */
 internal fun languageName(language: Language): String =
