@@ -20,6 +20,7 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import cz.app72h.asistent.appFlavour
 import cz.app72h.asistent.core.KnowledgeBase
 import cz.app72h.asistent.core.Language
 import cz.app72h.asistent.core.SnapshotResult
@@ -36,7 +37,8 @@ class KnowledgeBaseRepository
 constructor(@ApplicationContext private val context: Context) {
   val knowledgeBase: KnowledgeBase by lazy {
     val json = context.assets.open(BUNDLED_SNAPSHOT_ASSET).bufferedReader().use { it.readText() }
-    when (val result = loadSnapshot(json)) {
+    // In prod a Draft is rejected, so a Citizen never answers from one.
+    when (val result = loadSnapshot(json, appFlavour)) {
       is SnapshotResult.Loaded -> result.knowledgeBase
       // BundledKnowledgeBaseTest keeps this from happening in a built APK.
       is SnapshotResult.Rejected -> error("Bundled Knowledge Base rejected: ${result.errors}")

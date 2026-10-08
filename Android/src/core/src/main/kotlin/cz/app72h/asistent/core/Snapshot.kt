@@ -72,6 +72,18 @@ fun loadSnapshot(json: String): SnapshotResult {
   else SnapshotResult.Rejected(errors)
 }
 
+/** Like [loadSnapshot], but a [flavour] that may not read a Draft rejects one. */
+fun loadSnapshot(json: String, flavour: Flavour): SnapshotResult {
+  val result = loadSnapshot(json)
+  return if (
+    result is SnapshotResult.Loaded &&
+      result.knowledgeBase.kind == SnapshotKind.DRAFT &&
+      !flavour.mayReadDraft
+  )
+    rejected("kind: a Draft is only for the dev build")
+  else result
+}
+
 private fun rejected(error: String) = SnapshotResult.Rejected(listOf(error))
 
 /**

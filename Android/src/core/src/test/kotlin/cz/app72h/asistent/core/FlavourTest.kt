@@ -35,6 +35,27 @@ class FlavourTest {
   }
 
   @Test
+  fun theProdBuildRejectsADraft() {
+    val result = loadSnapshot(fixtureText("valid/minimal.json"), Flavour.PROD)
+
+    assertEquals(SnapshotResult.Rejected(listOf("kind: a Draft is only for the dev build")), result)
+  }
+
+  @Test
+  fun theDevBuildLoadsADraft() {
+    val result = loadSnapshot(fixtureText("valid/minimal.json"), Flavour.DEV)
+
+    assertEquals(SnapshotKind.DRAFT, (result as SnapshotResult.Loaded).knowledgeBase.kind)
+  }
+
+  @Test
+  fun theProdBuildLoadsARelease() {
+    val result = loadSnapshot(fixtureText("valid/full.json"), Flavour.PROD)
+
+    assertEquals(SnapshotKind.RELEASE, (result as SnapshotResult.Loaded).knowledgeBase.kind)
+  }
+
+  @Test
   fun theBuildNamesItsFlavour() {
     assertEquals(Flavour.DEV, Flavour.fromBuildName("dev"))
     assertEquals(Flavour.PROD, Flavour.fromBuildName("prod"))

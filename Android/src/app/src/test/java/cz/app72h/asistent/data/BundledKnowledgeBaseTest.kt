@@ -16,6 +16,7 @@
 
 package cz.app72h.asistent.data
 
+import cz.app72h.asistent.core.Flavour
 import cz.app72h.asistent.core.KnowledgeBase
 import cz.app72h.asistent.core.NO_INFORMATION_TEXT_KEY
 import cz.app72h.asistent.core.SnapshotResult
@@ -30,7 +31,8 @@ import org.junit.Test
 /** The APK must always contain a valid Knowledge Base with its images. */
 class BundledKnowledgeBaseTest {
   private val kb: KnowledgeBase =
-    when (val result = loadSnapshot(asset(BUNDLED_SNAPSHOT_ASSET).readText())) {
+    // As prod loads it, so a bundled Draft fails here, not on a Citizen's phone.
+    when (val result = loadSnapshot(asset(BUNDLED_SNAPSHOT_ASSET).readText(), Flavour.PROD)) {
       is SnapshotResult.Loaded -> result.knowledgeBase
       is SnapshotResult.Rejected -> fail("bundled snapshot rejected: ${result.errors}") as Nothing
     }
