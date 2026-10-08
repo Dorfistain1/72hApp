@@ -28,10 +28,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 @Composable
 fun ErrorDialog(error: String, onDismiss: () -> Unit) {
@@ -43,7 +43,7 @@ fun ErrorDialog(error: String, onDismiss: () -> Unit) {
       ) {
         // Title
         Text(
-          stringResource(R.string.error),
+          appText(AppText.COMMON_ERROR),
           style = MaterialTheme.typography.titleLarge,
           modifier = Modifier.padding(bottom = 8.dp),
         )
@@ -56,7 +56,7 @@ fun ErrorDialog(error: String, onDismiss: () -> Unit) {
         )
 
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-          Button(onClick = onDismiss) { Text(stringResource(R.string.close)) }
+          Button(onClick = onDismiss) { Text(appText(AppText.COMMON_CLOSE)) }
         }
       }
     }

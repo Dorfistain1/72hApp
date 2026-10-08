@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:8df265c08f76a0b59a77651613f5d6685f779fade77a946d75006a3636d388e8",
+  "hash": "sha256:79f0bdf64492d4da4cd53142d3045a3c1d5c8bfe54bec8f55600c6a6b40cd4ce",
   "languages": [
     "cs",
     "en"
@@ -20,6 +20,442 @@
     "assistant.preparingGuides": {
       "cs": "Ještě připravuji návody. Zeptej se prosím za chvíli znovu.",
       "en": "I am still preparing the guides. Please ask again in a minute."
+    },
+    "common.cancel": {
+      "cs": "Zrušit",
+      "en": "Cancel"
+    },
+    "common.close": {
+      "cs": "Zavřít",
+      "en": "Close"
+    },
+    "common.ok": {
+      "cs": "OK",
+      "en": "OK"
+    },
+    "common.copy": {
+      "cs": "Kopírovat",
+      "en": "Copy"
+    },
+    "common.share": {
+      "cs": "Sdílet",
+      "en": "Share"
+    },
+    "common.save": {
+      "cs": "Uložit",
+      "en": "Save"
+    },
+    "common.download": {
+      "cs": "Stáhnout",
+      "en": "Download"
+    },
+    "common.error": {
+      "cs": "Chyba",
+      "en": "Error"
+    },
+    "common.restoreDefault": {
+      "cs": "Obnovit výchozí",
+      "en": "Restore default"
+    },
+    "common.tryIt": {
+      "cs": "Vyzkoušet",
+      "en": "Try it"
+    },
+    "app.modelListLoadFailed": {
+      "cs": "Seznam modelů AI se nepodařilo načíst. Přeinstalujte prosím aplikaci.\n\n{details}",
+      "en": "The list of AI models could not be loaded. Please reinstall the app.\n\n{details}"
+    },
+    "app.taskLabel": {
+      "cs": "AI chat",
+      "en": "AI Chat"
+    },
+    "chat.emptyTitle": {
+      "cs": "AI chat",
+      "en": "AI Chat"
+    },
+    "chat.emptyContent": {
+      "cs": "Chat s jazykovými modely přímo v telefonu.",
+      "en": "Chat with on-device large language models."
+    },
+    "chat.initializingTitle": {
+      "cs": "Spouštím model",
+      "en": "Initializing model"
+    },
+    "chat.initializingContent": {
+      "cs": "Chvíli strpení, může to trvat až 1 minutu",
+      "en": "Sit tight, this can take up to 1 minute"
+    },
+    "chat.inputPlaceholder": {
+      "cs": "Napište zprávu…",
+      "en": "Type message…"
+    },
+    "chat.questionPlaceholder": {
+      "cs": "Napište otázku…",
+      "en": "Type prompt…"
+    },
+    "chat.you": {
+      "cs": "Vy",
+      "en": "You"
+    },
+    "chat.agentName": {
+      "cs": "Model",
+      "en": "Model"
+    },
+    "chat.showThinking": {
+      "cs": "Zobrazit uvažování",
+      "en": "Show thinking"
+    },
+    "chat.runAgain": {
+      "cs": "Spustit znovu",
+      "en": "Run again"
+    },
+    "chat.viewConsoleLogs": {
+      "cs": "Zobrazit logy",
+      "en": "View console logs"
+    },
+    "chat.savedToAlbum": {
+      "cs": "Uloženo do galerie",
+      "en": "Saved to photo album"
+    },
+    "chat.saveToAlbumFailed": {
+      "cs": "Uložení do galerie se nezdařilo",
+      "en": "Failed to save to photo album"
+    },
+    "chat.copiedToClipboard": {
+      "cs": "Zkopírováno do schránky",
+      "en": "Copied to clipboard"
+    },
+    "answer.guessWarning": {
+      "cs": "Odhad: žádný oficiální návod to nepokrývá, takže může být chybný",
+      "en": "Guess: no official guidance covers this, so it may be wrong"
+    },
+    "answer.source": {
+      "cs": "Zdroj: {title}",
+      "en": "Source: {title}"
+    },
+    "knowledgeCard.close": {
+      "cs": "Zavřít",
+      "en": "Close"
+    },
+    "answerSettings.title": {
+      "cs": "Nastavení odpovědí",
+      "en": "Answer settings"
+    },
+    "answerSettings.allowGuesses": {
+      "cs": "Povolit odhady",
+      "en": "Allow guesses"
+    },
+    "answerSettings.allowGuessesDescription": {
+      "cs": "Odpovídat i na otázky, které oficiální návody nepokrývají. Takové odpovědi bývají často chybné.",
+      "en": "Answer questions the official guidance does not cover. Such answers are often wrong."
+    },
+    "answerSettings.shortenAnswers": {
+      "cs": "Zkracovat odpovědi",
+      "en": "Shorten answers"
+    },
+    "answerSettings.shortenAnswersDescription": {
+      "cs": "Odpovědi jen na pár vět nebo krátký seznam kroků.",
+      "en": "Keep answers to a few sentences or a short list of steps."
+    },
+    "language.title": {
+      "cs": "Jazyk",
+      "en": "Language"
+    },
+    "language.cdIcon": {
+      "cs": "Změnit jazyk",
+      "en": "Change language"
+    },
+    "chatHistory.title": {
+      "cs": "Historie chatů",
+      "en": "Chat history"
+    },
+    "chatHistory.newChat": {
+      "cs": "Nový chat",
+      "en": "New chat"
+    },
+    "chatHistory.clearAll": {
+      "cs": "Smazat vše",
+      "en": "Clear all"
+    },
+    "chatHistory.demoNotice": {
+      "cs": "Historie chatů se mezi ukázkami neuchovává.",
+      "en": "Chat history does not persist across demos."
+    },
+    "chatHistory.clearTitle": {
+      "cs": "Smazat historii?",
+      "en": "Clear history?"
+    },
+    "chatHistory.clearContent": {
+      "cs": "Opravdu chcete smazat historii? Tuto akci nelze vrátit zpět.",
+      "en": "Are you sure you want to clear the history? This action cannot be undone."
+    },
+    "chat.tokenLimitReached": {
+      "cs": "Blížíte se limitu tokenů tohoto chatu. Můžete <b>zkomprimovat kontext a pokračovat v chatu</b> nebo začít <b>nový chat</b>.",
+      "en": "You are approaching the token limit for this chat. You can <b>compress context and continue this chat</b> or start a <b>new chat</b>."
+    },
+    "chat.compressAndContinue": {
+      "cs": "Zkomprimovat a pokračovat",
+      "en": "Compress and continue"
+    },
+    "chat.newChat": {
+      "cs": "Nový chat",
+      "en": "New chat"
+    },
+    "chat.compressingContext": {
+      "cs": "Blíží se limit tokenů. Komprimuji kontext…",
+      "en": "Token limit approaching. Compressing context…"
+    },
+    "chat.contextCompressed": {
+      "cs": "Kontext zkomprimován. Můžete pokračovat.",
+      "en": "Context compressed! You may continue chatting."
+    },
+    "chat.tokenLimitRemember": {
+      "cs": "Příště při zaplnění kontextu postupovat stejně",
+      "en": "Default to this behavior next time I run out of context"
+    },
+    "chat.contextCompactionFailed": {
+      "cs": "Kontext konverzace se nepodařilo zkomprimovat. Zkuste to prosím znovu.",
+      "en": "Failed to compress conversation context. Please try again."
+    },
+    "config.title": {
+      "cs": "Nastavení modelu",
+      "en": "Configurations"
+    },
+    "config.tabModel": {
+      "cs": "Model",
+      "en": "Model configs"
+    },
+    "config.tabSystemPrompt": {
+      "cs": "Systémový prompt",
+      "en": "System prompt"
+    },
+    "config.maxTokens": {
+      "cs": "Max. tokenů",
+      "en": "Max tokens"
+    },
+    "config.maxOutputTokens": {
+      "cs": "Max. výstupních tokenů",
+      "en": "Max output tokens"
+    },
+    "config.topK": {
+      "cs": "TopK",
+      "en": "TopK"
+    },
+    "config.topP": {
+      "cs": "TopP",
+      "en": "TopP"
+    },
+    "config.temperature": {
+      "cs": "Teplota",
+      "en": "Temperature"
+    },
+    "config.defaultMaxTokens": {
+      "cs": "Výchozí max. tokenů",
+      "en": "Default max tokens"
+    },
+    "config.enableThinking": {
+      "cs": "Zapnout uvažování",
+      "en": "Enable thinking"
+    },
+    "config.enableSpeculativeDecoding": {
+      "cs": "Zapnout spekulativní dekódování",
+      "en": "Enable speculative decoding"
+    },
+    "config.enableContextCompression": {
+      "cs": "Automaticky komprimovat kontext",
+      "en": "Automatically compress context"
+    },
+    "config.enableContextCompressionDescription": {
+      "cs": "Když se chat blíží limitu tokenů, automaticky zkomprimovat kontext, abych mohl(a) pokračovat.",
+      "en": "When a chat approaches the token limit, automatically compress the chat context so I can keep chatting."
+    },
+    "config.maxResultCount": {
+      "cs": "Max. počet výsledků",
+      "en": "Max result count"
+    },
+    "config.accelerator": {
+      "cs": "Akcelerátor",
+      "en": "Accelerator"
+    },
+    "config.maxTokensWarning": {
+      "cs": "Max. tokenů nad 10000 může způsobit nestabilitu aplikace.",
+      "en": "Setting max tokens above 10000 may cause app to be unstable."
+    },
+    "config.systemPromptPlaceholder": {
+      "cs": "Zadejte systémové instrukce (např. „Jsi všestranný asistent. Odpovídej přesně, s ohledem na kontext a profesionálně.“)",
+      "en": "Enter system instructions (e.g., \"You are a versatile assistant. Provide accurate, context-aware responses in a professional tone.\")"
+    },
+    "config.systemPromptUpdated": {
+      "cs": "Systémový prompt aktualizován",
+      "en": "System prompt updated"
+    },
+    "memoryWarning.title": {
+      "cs": "Upozornění na paměť",
+      "en": "Memory Warning"
+    },
+    "memoryWarning.content": {
+      "cs": "Vybraný model může přesáhnout paměť zařízení a aplikace pak může spadnout. Doporučujeme zkusit menší model.",
+      "en": "The model you've selected may exceed your device's memory, which can cause the app to crash. For the best experience, we recommend trying a smaller model."
+    },
+    "memoryWarning.proceedAnyway": {
+      "cs": "Přesto pokračovat",
+      "en": "Proceed anyway"
+    },
+    "logs.title": {
+      "cs": "Prohlížeč logů",
+      "en": "Logs viewer"
+    },
+    "logs.filterPlaceholder": {
+      "cs": "Filtrovat logy",
+      "en": "Filter logs"
+    },
+    "logs.noMatch": {
+      "cs": "Filtru neodpovídají žádné logy",
+      "en": "No logs match the filter"
+    },
+    "download.backgroundNotice": {
+      "cs": "Klidně přepněte do jiné aplikace nebo zamkněte telefon.\nStahování poběží na pozadí.\nAž skončí, pošleme oznámení.",
+      "en": "Feel free to switch apps or lock your device.\nThe download will continue in the background.\nWe'll send a notification when it's done."
+    },
+    "download.notificationTitleSuccess": {
+      "cs": "Model je stažený",
+      "en": "Model download succeeded"
+    },
+    "download.notificationContentSuccess": {
+      "cs": "Model „{model}“ byl stažen",
+      "en": "Model \"{model}\" has been downloaded"
+    },
+    "download.notificationTitleFail": {
+      "cs": "Stažení modelu se nezdařilo",
+      "en": "Model download failed"
+    },
+    "download.notificationContentFail": {
+      "cs": "Model „{model}“ se nepodařilo stáhnout",
+      "en": "Failed to download model \"{model}\""
+    },
+    "download.sampleImages": {
+      "cs": "Ukázkové obrázky",
+      "en": "Sample images"
+    },
+    "download.extraDataTitleSuccess": {
+      "cs": "Doplňková data jsou stažená",
+      "en": "Extra data file download succeeded"
+    },
+    "download.extraDataContentSuccess": {
+      "cs": "Doplňková data „{component}“ byla stažena",
+      "en": "Extra data file '{component}' has been downloaded"
+    },
+    "download.extraDataTitleFail": {
+      "cs": "Stažení doplňkových dat se nezdařilo",
+      "en": "Extra data file download failed"
+    },
+    "download.extraDataContentFail": {
+      "cs": "Doplňková data „{component}“ se nepodařilo stáhnout",
+      "en": "Failed to download extra data file '{component}'"
+    },
+    "a11y.back": {
+      "cs": "Zpět",
+      "en": "Go back"
+    },
+    "a11y.stop": {
+      "cs": "Zastavit",
+      "en": "Stop"
+    },
+    "a11y.close": {
+      "cs": "Zavřít",
+      "en": "Close"
+    },
+    "a11y.selected": {
+      "cs": "Vybráno",
+      "en": "Selected"
+    },
+    "a11y.modelSettings": {
+      "cs": "Nastavení modelu",
+      "en": "Model settings"
+    },
+    "a11y.answerSettings": {
+      "cs": "Nastavení odpovědí",
+      "en": "Answer settings"
+    },
+    "a11y.changeModel": {
+      "cs": "Aktuální model je {model}. Klepnutím ho změníte.",
+      "en": "Current model is {model}. Tap to change model."
+    },
+    "a11y.promptInput": {
+      "cs": "Pole pro otázku",
+      "en": "Prompt input"
+    },
+    "a11y.sendPrompt": {
+      "cs": "Odeslat otázku",
+      "en": "Send prompt"
+    },
+    "a11y.deleteInputHistoryEntry": {
+      "cs": "Smazat položku historie",
+      "en": "Delete input history entry"
+    },
+    "a11y.userImage": {
+      "cs": "Obrázek uživatele {number}",
+      "en": "User image {number}"
+    },
+    "a11y.userImageInGroup": {
+      "cs": "Obrázek uživatele {number} z {count}",
+      "en": "User image {number} of {count}"
+    },
+    "a11y.downloaded": {
+      "cs": "Staženo",
+      "en": "Downloaded"
+    },
+    "a11y.notDownloaded": {
+      "cs": "Nestaženo",
+      "en": "Not downloaded"
+    },
+    "a11y.downloading": {
+      "cs": "Stahuje se",
+      "en": "Downloading"
+    },
+    "a11y.downloadFailed": {
+      "cs": "Stažení se nezdařilo",
+      "en": "Download failed"
+    },
+    "a11y.chatPanel": {
+      "cs": "Panel chatu",
+      "en": "Chat panel"
+    },
+    "a11y.moreOptions": {
+      "cs": "Další možnosti",
+      "en": "More options"
+    },
+    "a11y.scrollToBottom": {
+      "cs": "Posunout dolů",
+      "en": "Scroll to bottom"
+    },
+    "a11y.chatHistory": {
+      "cs": "Historie chatů",
+      "en": "Chat history"
+    },
+    "a11y.downloadProgress": {
+      "cs": "Staženo {percent} %",
+      "en": "{percent}% downloaded"
+    },
+    "a11y.downloadCompleted": {
+      "cs": "Stahování dokončeno",
+      "en": "Download completed"
+    },
+    "a11y.zoomIn": {
+      "cs": "Přiblížit",
+      "en": "Zoom in"
+    },
+    "a11y.zoomOut": {
+      "cs": "Oddálit",
+      "en": "Zoom out"
+    },
+    "modelPicker.title": {
+      "cs": "Modely: {task}",
+      "en": "{task} models"
+    },
+    "logs.clearFilter": {
+      "cs": "Vymazat filtr",
+      "en": "Clear filter"
     }
   },
   "images": [

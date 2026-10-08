@@ -47,15 +47,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.modelitem.StatusIcon
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.labelSmallNarrow
 
 @Composable
@@ -83,7 +83,7 @@ fun ModelPicker(
         contentDescription = null,
       )
       Text(
-        "${task.label} models",
+        appText(AppText.MODEL_PICKER_TITLE, "task" to appText(task.labelText)),
         modifier = Modifier.fillMaxWidth(),
         style = MaterialTheme.typography.titleMedium,
         color = getTaskIconColor(task = task),
@@ -142,7 +142,7 @@ fun ModelPicker(
           Icon(
             Icons.Filled.CheckCircle,
             modifier = Modifier.size(16.dp),
-            contentDescription = stringResource(R.string.cd_selected_icon),
+            contentDescription = appText(AppText.A11Y_SELECTED),
           )
         }
       }

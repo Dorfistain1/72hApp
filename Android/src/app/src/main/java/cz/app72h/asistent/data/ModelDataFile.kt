@@ -16,9 +16,10 @@
 
 package cz.app72h.asistent.data
 
-import android.content.Context
-import cz.app72h.asistent.R
 import com.google.gson.annotations.SerializedName
+import cz.app72h.asistent.core.AppTexts
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.text
 
 /**
  * Represents metadata about an additional or supplementary data file that must be downloaded
@@ -43,24 +44,15 @@ data class ModelDataFile(
    * The user-facing label for this optional component with capitalized first letter (e.g. "Sample
    * images").
    */
-  fun componentLabel(context: Context? = null): String {
-    if (context != null && name.equals("sample images", ignoreCase = true)) {
-      return context.getString(R.string.sample_images)
+  fun componentLabel(texts: AppTexts? = null): String {
+    if (texts != null && name.equals("sample images", ignoreCase = true)) {
+      return texts.text(AppText.DOWNLOAD_SAMPLE_IMAGES)
     }
     return name.replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() }
   }
 
   val componentLabel: String
     get() = componentLabel(null)
-
-  /** Localized checkbox label to download this optional component with a model. */
-  fun downloadLabel(context: Context): String {
-    if (name.equals("sample images", ignoreCase = true)) {
-      return context.getString(R.string.download_sample_images_optional)
-    }
-    val displayComponent = componentLabel(context)
-    return context.getString(R.string.download_optional_component_format, displayComponent)
-  }
 
   /**
    * Returns whether this data file targets the given task id. If [targetTaskTypes] is null or

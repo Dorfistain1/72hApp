@@ -16,7 +16,6 @@
 
 package cz.app72h.asistent.ui.common.chat
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -40,13 +39,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.getTaskIconColor
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.bodyLargeNarrow
 
 /**
@@ -60,7 +59,7 @@ fun MessageInputText(
   isResettingSession: Boolean,
   inProgress: Boolean,
   modelInitializing: Boolean,
-  @StringRes textFieldPlaceHolderRes: Int,
+  textFieldPlaceHolder: AppText,
   onValueChanged: (String) -> Unit,
   onSendMessage: (List<ChatMessage>) -> Unit,
   modelPreparing: Boolean = false,
@@ -76,7 +75,7 @@ fun MessageInputText(
           .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      val cdPromptInput = stringResource(R.string.cd_prompt_input_text_field)
+      val cdPromptInput = appText(AppText.A11Y_PROMPT_INPUT)
       TextField(
         value = curMessage,
         minLines = 1,
@@ -94,7 +93,7 @@ fun MessageInputText(
           ),
         textStyle = bodyLargeNarrow,
         modifier = Modifier.weight(1f).semantics { contentDescription = cdPromptInput },
-        placeholder = { Text(stringResource(textFieldPlaceHolderRes)) },
+        placeholder = { Text(appText(textFieldPlaceHolder)) },
       )
 
       if (inProgress && showStopButtonWhenInProgress) {
@@ -108,7 +107,7 @@ fun MessageInputText(
           ) {
             Icon(
               Icons.Rounded.Stop,
-              contentDescription = stringResource(R.string.cd_stop_icon),
+              contentDescription = appText(AppText.A11Y_STOP),
               tint = MaterialTheme.colorScheme.primary,
             )
           }
@@ -128,7 +127,7 @@ fun MessageInputText(
         ) {
           Icon(
             Icons.AutoMirrored.Rounded.Send,
-            contentDescription = stringResource(R.string.cd_send_prompt_icon),
+            contentDescription = appText(AppText.A11Y_SEND_PROMPT),
             modifier = Modifier.offset(x = 2.dp),
             tint = Color.White,
           )

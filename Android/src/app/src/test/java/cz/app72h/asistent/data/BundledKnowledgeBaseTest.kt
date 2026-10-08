@@ -21,6 +21,7 @@ import cz.app72h.asistent.core.KnowledgeBase
 import cz.app72h.asistent.core.NO_INFORMATION_TEXT_KEY
 import cz.app72h.asistent.core.SnapshotResult
 import cz.app72h.asistent.core.loadSnapshot
+import cz.app72h.asistent.ui.text.AppText
 import java.io.File
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
@@ -79,6 +80,33 @@ class BundledKnowledgeBaseTest {
   fun theNoInformationAnswerIsInCzechAndEnglish() {
     // The Assistant's answer while Guesses are off and no card covers the question.
     assertEquals(setOf("cs", "en"), kb.appTexts.getValue(NO_INFORMATION_TEXT_KEY).keys)
+  }
+
+  @Test
+  fun everyAppTextTheAppShowsIsInCzechAndEnglish() {
+    for (text in AppText.entries) {
+      assertEquals(text.key, setOf("cs", "en"), kb.appTexts[text.key]?.keys)
+    }
+  }
+
+  @Test
+  fun appTextsUseNamedPlaceholdersOnly() {
+    // Android's %1${'$'}s would show as written: App Texts are filled in by name, e.g. {title}.
+    for ((key, versions) in kb.appTexts) {
+      for ((language, text) in versions) {
+        assertTrue("$key ($language): $text", !Regex("%[0-9.$]*[sdf]").containsMatchIn(text))
+      }
+    }
+  }
+
+  @Test
+  fun everyLanguageOfAnAppTextHasTheSamePlaceholders() {
+    // The app fills placeholders by name; a renamed one would show as written.
+    val placeholder = Regex("""\{\w+\}""")
+    for ((key, versions) in kb.appTexts) {
+      val names = versions.values.map { placeholder.findAll(it).map { m -> m.value }.toSet() }
+      assertEquals(key, 1, names.toSet().size)
+    }
   }
 
   private fun asset(path: String) = File("src/main/assets/$path")

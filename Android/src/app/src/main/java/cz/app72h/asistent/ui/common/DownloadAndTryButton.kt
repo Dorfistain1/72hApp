@@ -55,7 +55,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -63,11 +62,12 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 
@@ -111,7 +111,7 @@ fun DownloadAndTryButton(
     !downloadSucceeded && (downloadStarted || inProgress || isPartiallyDownloaded)
 
   val view = LocalView.current
-  val completedCd = stringResource(R.string.cd_download_completed)
+  val completedCd = appText(AppText.A11Y_DOWNLOAD_COMPLETED)
   LaunchedEffect(downloadSucceeded) {
     if (downloadSucceeded && downloadStarted) {
       downloadStarted = false
@@ -209,13 +209,13 @@ fun DownloadAndTryButton(
         if (!compact) {
           if (needToDownloadFirst) {
             Text(
-              stringResource(R.string.download),
+              appText(AppText.COMMON_DOWNLOAD),
               color = textColor,
               style = MaterialTheme.typography.titleMedium,
             )
           } else if (canShowTryIt) {
             Text(
-              stringResource(R.string.try_it),
+              appText(AppText.COMMON_TRY_IT),
               color = textColor,
               style = MaterialTheme.typography.titleMedium,
               maxLines = 1,
@@ -243,7 +243,7 @@ fun DownloadAndTryButton(
         .height(42.dp)
     Row(modifier = downloadProgressModifier, verticalAlignment = Alignment.CenterVertically) {
       val progressPercent = (downloadProgress * 100).toInt()
-      val progressCd = stringResource(R.string.cd_download_progress, progressPercent)
+      val progressCd = appText(AppText.A11Y_DOWNLOAD_PROGRESS, "percent" to progressPercent)
       val textSemanticsModifier =
         if (compact) {
           Modifier.semantics {
@@ -279,7 +279,7 @@ fun DownloadAndTryButton(
           trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
         )
       }
-      val cbStop = stringResource(R.string.cd_stop_icon)
+      val cbStop = appText(AppText.A11Y_STOP)
       IconButton(
         onClick = {
           downloadStarted = false

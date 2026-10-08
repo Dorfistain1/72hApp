@@ -70,14 +70,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Config
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
@@ -89,6 +87,8 @@ import cz.app72h.asistent.ui.common.copyBitmapToClipboard
 import cz.app72h.asistent.ui.common.saveBitmapToMediaStore
 import cz.app72h.asistent.ui.common.shareBitmap
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -379,16 +379,16 @@ fun ChatView(
                     IconButton(onClick = { showImageViewer = false }) {
                       Icon(
                         Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = stringResource(R.string.close),
+                        contentDescription = appText(AppText.COMMON_CLOSE),
                         tint = Color.White,
                       )
                     }
                   }
 
                   // Bottom items: Share, Copy, Save.
-                  val copySuccessMsg = stringResource(R.string.snackbar_copy_to_clipboard_success)
-                  val saveSuccessMsg = stringResource(R.string.snackbar_save_to_album_success)
-                  val saveFailedMsg = stringResource(R.string.snackbar_save_to_album_failed)
+                  val copySuccessMsg = appText(AppText.CHAT_COPIED_TO_CLIPBOARD)
+                  val saveSuccessMsg = appText(AppText.CHAT_SAVED_TO_ALBUM)
+                  val saveFailedMsg = appText(AppText.CHAT_SAVE_TO_ALBUM_FAILED)
                   Row(
                     modifier =
                       Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 24.dp),
@@ -404,12 +404,12 @@ fun ChatView(
                       Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                           Icons.Rounded.Share,
-                          contentDescription = stringResource(R.string.share),
+                          contentDescription = appText(AppText.COMMON_SHARE),
                           tint = Color.White,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                          text = stringResource(R.string.share),
+                          text = appText(AppText.COMMON_SHARE),
                           color = Color.White,
                           fontSize = 12.sp,
                           textAlign = TextAlign.Center,
@@ -432,12 +432,12 @@ fun ChatView(
                       Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                           Icons.Rounded.ContentCopy,
-                          contentDescription = stringResource(R.string.copy),
+                          contentDescription = appText(AppText.COMMON_COPY),
                           tint = Color.White,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                          text = stringResource(R.string.copy),
+                          text = appText(AppText.COMMON_COPY),
                           color = Color.White,
                           fontSize = 12.sp,
                           textAlign = TextAlign.Center,
@@ -468,12 +468,12 @@ fun ChatView(
                       Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Icon(
                           Icons.Rounded.Download,
-                          contentDescription = stringResource(R.string.save),
+                          contentDescription = appText(AppText.COMMON_SAVE),
                           tint = Color.White,
                         )
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                          text = stringResource(R.string.save),
+                          text = appText(AppText.COMMON_SAVE),
                           color = Color.White,
                           fontSize = 12.sp,
                           textAlign = TextAlign.Center,

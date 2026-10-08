@@ -28,9 +28,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import kotlin.math.ceil
 
 @Composable
@@ -60,7 +60,7 @@ fun MessageBodyImage(
 
     Image(
       bitmap = imageBitMap,
-      contentDescription = stringResource(R.string.cd_user_image),
+      contentDescription = appText(AppText.A11Y_USER_IMAGE, "number" to 1),
       modifier =
         modifier.height(imageHeight.dp).width(imageWidth.dp).clickable {
           onImageClicked(message.bitmaps, 0)
@@ -92,7 +92,11 @@ fun MessageBodyImage(
             Image(
               bitmap = imageBitMap,
               contentDescription =
-                stringResource(R.string.cd_user_image_in_group, imageIndex + 1, imageCount),
+                appText(
+                  AppText.A11Y_USER_IMAGE_IN_GROUP,
+                  "number" to imageIndex + 1,
+                  "count" to imageCount,
+                ),
               modifier =
                 Modifier.height(100.dp).width(100.dp).clickable {
                   onImageClicked(message.bitmaps, imageIndex)

@@ -50,11 +50,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 @Composable
 fun ChatHistorySideSheetContent(
@@ -75,9 +75,9 @@ fun ChatHistorySideSheetContent(
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Text(stringResource(R.string.chat_history_title), style = MaterialTheme.typography.titleLarge)
+      Text(appText(AppText.CHAT_HISTORY_TITLE), style = MaterialTheme.typography.titleLarge)
       IconButton(onClick = onDismissed) {
-        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.cd_close_icon))
+        Icon(Icons.Rounded.Close, contentDescription = appText(AppText.A11Y_CLOSE))
       }
     }
 
@@ -97,7 +97,7 @@ fun ChatHistorySideSheetContent(
       ) {
         Icon(Icons.Rounded.AddComment, contentDescription = null, modifier = Modifier.size(18.dp))
         Spacer(modifier = Modifier.size(8.dp))
-        Text(stringResource(R.string.new_chat))
+        Text(appText(AppText.CHAT_HISTORY_NEW_CHAT))
       }
     }
 
@@ -108,12 +108,12 @@ fun ChatHistorySideSheetContent(
       verticalAlignment = Alignment.CenterVertically,
     ) {
       Text(
-        stringResource(R.string.chat_history_title),
+        appText(AppText.CHAT_HISTORY_TITLE),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
       TextButton(onClick = { showConfirmDeleteDialog = true }) {
-        Text(stringResource(R.string.clear_all))
+        Text(appText(AppText.CHAT_HISTORY_CLEAR_ALL))
       }
     }
 
@@ -141,7 +141,7 @@ fun ChatHistorySideSheetContent(
           IconButton(onClick = { itemToDelete = session.sessionId }) {
             Icon(
               Icons.Rounded.Delete,
-              contentDescription = stringResource(R.string.cd_delete_input_history_entry_icon),
+              contentDescription = appText(AppText.A11Y_DELETE_INPUT_HISTORY_ENTRY),
             )
           }
         }
@@ -161,7 +161,7 @@ fun ChatHistorySideSheetContent(
         modifier = Modifier.size(16.dp),
       )
       Text(
-        stringResource(R.string.chat_history_demo_notice),
+        appText(AppText.CHAT_HISTORY_DEMO_NOTICE),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
@@ -171,8 +171,8 @@ fun ChatHistorySideSheetContent(
   if (showConfirmDeleteDialog) {
     AlertDialog(
       onDismissRequest = { showConfirmDeleteDialog = false },
-      title = { Text(stringResource(R.string.clear_history_dialog_title)) },
-      text = { Text(stringResource(R.string.clear_history_dialog_content)) },
+      title = { Text(appText(AppText.CHAT_HISTORY_CLEAR_TITLE)) },
+      text = { Text(appText(AppText.CHAT_HISTORY_CLEAR_CONTENT)) },
       confirmButton = {
         Button(
           onClick = {
@@ -180,12 +180,12 @@ fun ChatHistorySideSheetContent(
             onHistoryItemsDeleteAll()
           }
         ) {
-          Text(stringResource(R.string.ok))
+          Text(appText(AppText.COMMON_OK))
         }
       },
       dismissButton = {
         TextButton(onClick = { showConfirmDeleteDialog = false }) {
-          Text(stringResource(R.string.cancel))
+          Text(appText(AppText.COMMON_CANCEL))
         }
       },
     )
@@ -194,8 +194,8 @@ fun ChatHistorySideSheetContent(
   if (itemToDelete != null) {
     AlertDialog(
       onDismissRequest = { itemToDelete = null },
-      title = { Text(stringResource(R.string.clear_history_dialog_title)) },
-      text = { Text(stringResource(R.string.clear_history_dialog_content)) },
+      title = { Text(appText(AppText.CHAT_HISTORY_CLEAR_TITLE)) },
+      text = { Text(appText(AppText.CHAT_HISTORY_CLEAR_CONTENT)) },
       confirmButton = {
         Button(
           onClick = {
@@ -206,11 +206,11 @@ fun ChatHistorySideSheetContent(
             }
           }
         ) {
-          Text(stringResource(R.string.ok))
+          Text(appText(AppText.COMMON_OK))
         }
       },
       dismissButton = {
-        TextButton(onClick = { itemToDelete = null }) { Text(stringResource(R.string.cancel)) }
+        TextButton(onClick = { itemToDelete = null }) { Text(appText(AppText.COMMON_CANCEL)) }
       },
     )
   }

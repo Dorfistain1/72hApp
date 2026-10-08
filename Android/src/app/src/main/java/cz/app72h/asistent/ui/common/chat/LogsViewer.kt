@@ -55,10 +55,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.common.clearFocusOnKeyboardDismiss
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
 import kotlinx.coroutines.launch
 
@@ -83,7 +83,7 @@ fun LogsViewer(logs: List<LogMessage>, onDismissRequest: () -> Unit) {
         horizontalArrangement = Arrangement.SpaceBetween,
       ) {
         Text(
-          stringResource(R.string.logs_viewer_title),
+          appText(AppText.LOGS_TITLE),
           style = MaterialTheme.typography.titleLarge,
         )
         IconButton(
@@ -94,7 +94,7 @@ fun LogsViewer(logs: List<LogMessage>, onDismissRequest: () -> Unit) {
             }
           }
         ) {
-          Icon(Icons.Filled.Close, contentDescription = "Close viewer")
+          Icon(Icons.Filled.Close, contentDescription = appText(AppText.A11Y_CLOSE))
         }
       }
 
@@ -103,7 +103,7 @@ fun LogsViewer(logs: List<LogMessage>, onDismissRequest: () -> Unit) {
       TextField(
         value = filterText,
         onValueChange = { filterText = it },
-        placeholder = { Text(stringResource(R.string.logs_viewer_filter_text_input_placeholder)) },
+        placeholder = { Text(appText(AppText.LOGS_FILTER_PLACEHOLDER)) },
         modifier =
           Modifier.fillMaxWidth()
             .padding(horizontal = 16.dp)
@@ -115,7 +115,7 @@ fun LogsViewer(logs: List<LogMessage>, onDismissRequest: () -> Unit) {
         trailingIcon = {
           if (filterText.isNotEmpty()) {
             IconButton(onClick = { filterText = "" }) {
-              Icon(Icons.Outlined.Cancel, contentDescription = "Clear filter")
+              Icon(Icons.Outlined.Cancel, contentDescription = appText(AppText.LOGS_CLEAR_FILTER))
             }
           }
         },
@@ -168,7 +168,7 @@ fun LogsViewer(logs: List<LogMessage>, onDismissRequest: () -> Unit) {
         if (filteredLogs.isEmpty()) {
           item {
             Text(
-              stringResource(R.string.logs_viewer_no_matching_logs),
+              appText(AppText.LOGS_NO_MATCH),
               modifier = Modifier.padding(16.dp),
               color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

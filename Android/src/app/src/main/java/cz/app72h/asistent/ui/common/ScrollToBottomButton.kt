@@ -30,8 +30,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /**
  * A button that is animated to show or hide based on the [isAtBottom] state. When visible, clicking
@@ -61,7 +61,7 @@ fun ScrollToBottomButton(isAtBottom: Boolean, onClick: () -> Unit) {
     ) {
       Icon(
         imageVector = Icons.Outlined.ArrowDownward,
-        contentDescription = stringResource(R.string.cd_scroll_to_bottom),
+        contentDescription = appText(AppText.A11Y_SCROLL_TO_BOTTOM),
         tint = MaterialTheme.colorScheme.onSecondaryContainer,
       )
     }

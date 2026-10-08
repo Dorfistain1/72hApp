@@ -24,9 +24,9 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Model
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 private const val TAG = "AGMemoryWarning"
 private const val BYTES_IN_GB = 1024f * 1024 * 1024
@@ -35,15 +35,15 @@ private const val BYTES_IN_GB = 1024f * 1024 * 1024
 @Composable
 fun MemoryWarningAlert(onProceeded: () -> Unit, onDismissed: () -> Unit) {
   AlertDialog(
-    title = { Text(stringResource(R.string.memory_warning_title)) },
-    text = { Text(stringResource(R.string.memory_warning_content)) },
+    title = { Text(appText(AppText.MEMORY_WARNING_TITLE)) },
+    text = { Text(appText(AppText.MEMORY_WARNING_CONTENT)) },
     onDismissRequest = onDismissed,
     confirmButton = {
       TextButton(onClick = onProceeded) {
-        Text(stringResource(R.string.memory_warning_proceed_anyway))
+        Text(appText(AppText.MEMORY_WARNING_PROCEED_ANYWAY))
       }
     },
-    dismissButton = { TextButton(onClick = onDismissed) { Text(stringResource(R.string.cancel)) } },
+    dismissButton = { TextButton(onClick = onDismissed) { Text(appText(AppText.COMMON_CANCEL)) } },
   )
 }
 

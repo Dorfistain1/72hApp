@@ -37,11 +37,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /**
  * A container that wraps a composable with long-press gesture detection to show a dropdown menu for
@@ -56,7 +56,7 @@ fun LongPressCopyContainer(
 ) {
   var showMenu by remember { mutableStateOf(false) }
   val haptic = LocalHapticFeedback.current
-  val moreOptionsLabel = stringResource(R.string.cd_more_options)
+  val moreOptionsLabel = appText(AppText.A11Y_MORE_OPTIONS)
   Box(
     modifier =
       modifier
@@ -86,7 +86,7 @@ fun LongPressCopyContainer(
       DropdownMenuItem(
         text = {
           Text(
-            stringResource(R.string.copy),
+            appText(AppText.COMMON_COPY),
             style =
               MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
           )
@@ -94,7 +94,7 @@ fun LongPressCopyContainer(
         leadingIcon = {
           Icon(
             Icons.Rounded.ContentCopy,
-            contentDescription = stringResource(R.string.copy),
+            contentDescription = appText(AppText.COMMON_COPY),
             modifier = Modifier.size(18.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
           )

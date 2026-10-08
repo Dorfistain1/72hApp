@@ -36,7 +36,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,9 +47,12 @@ import androidx.compose.ui.Modifier
 import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
+import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.LocalAppTexts
 import cz.app72h.asistent.ui.theme.GalleryTheme
 import dagger.hilt.android.AndroidEntryPoint
+import javax.inject.Inject
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -55,6 +60,8 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
 
   private val modelManagerViewModel: ModelManagerViewModel by viewModels()
+  // Lazy, so the Knowledge Base is first read when the UI is shown, not during onCreate.
+  @Inject lateinit var knowledgeBaseRepository: dagger.Lazy<KnowledgeBaseRepository>
   private var splashScreenAboutToExit: Boolean = false
   private var contentSet: Boolean = false
 
@@ -69,24 +76,32 @@ class MainActivity : ComponentActivity() {
         return
       }
 
+      // A changed phone language recreates the activity, so this follows it.
+      val repository = knowledgeBaseRepository.get().apply { refreshPhoneLanguage() }
       setContent {
+        val appTexts by repository.appTexts.collectAsState()
         GalleryTheme {
-          Surface(modifier = Modifier.fillMaxSize()) {
-            GalleryApp(modelManagerViewModel = modelManagerViewModel)
-
-            // Fade out a "mask" that has the same color as the background of the splash screen
-            // to reveal the actual app content.
-            var startMaskFadeout by remember { mutableStateOf(false) }
-            LaunchedEffect(Unit) { startMaskFadeout = true }
-            AnimatedVisibility(
-              !startMaskFadeout,
-              enter = fadeIn(animationSpec = snap(0)),
-              exit =
-                fadeOut(animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)),
-            ) {
-              Box(
-                modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-              )
+          CompositionLocalProvider(LocalAppTexts provides appTexts) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+              GalleryApp(modelManagerViewModel = modelManagerViewModel)
+  
+              // Fade out a "mask" that has the same color as the background of the splash screen
+              // to reveal the actual app content.
+              var startMaskFadeout by remember { mutableStateOf(false) }
+              LaunchedEffect(Unit) { startMaskFadeout = true }
+              AnimatedVisibility(
+                !startMaskFadeout,
+                enter = fadeIn(animationSpec = snap(0)),
+                exit =
+                  fadeOut(
+                    animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
+                  ),
+              ) {
+                Box(
+                  modifier =
+                    Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+                )
+              }
             }
           }
         }

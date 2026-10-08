@@ -16,11 +16,10 @@
 
 package cz.app72h.asistent.data
 
-import androidx.annotation.StringRes
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.ui.graphics.vector.ImageVector
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
 
 /**
  * Data class for a task displayed on the home screen
@@ -39,8 +38,11 @@ data class Task(
    */
   val id: String,
 
-  /** The label of the task, for display purpose. */
+  /** Internal name of the task, for logs. The UI shows [labelText]. */
   val label: String,
+
+  /** The label of the task, for display purpose. */
+  val labelText: AppText,
 
   /**
    * The category of the task.
@@ -54,16 +56,6 @@ data class Task(
 
   /** Vector resource id for the icon. This precedes the icon if both are set. */
   val iconVectorResourceId: Int? = null,
-
-  /**
-   * Description of the task.
-   *
-   * Will be shown at the top of the task screen.
-   */
-  val description: String,
-
-  /** Shorter description (within 6 words) of the task. */
-  val shortDescription: String = "",
 
   /**
    * (optional)
@@ -117,10 +109,10 @@ data class Task(
   //
 
   /** Placeholder text for the name of the agent shown above chat messages. */
-  @StringRes val agentNameRes: Int = R.string.chat_generic_agent_name,
+  val agentName: AppText = AppText.CHAT_AGENT_NAME,
 
   /** Placeholder text for the text input field. */
-  @StringRes val textInputPlaceHolderRes: Int = R.string.chat_textinput_placeholder,
+  val textInputPlaceHolder: AppText = AppText.CHAT_INPUT_PLACEHOLDER,
 
   // The following fields are managed by the app. Don't need to set manually.
   //

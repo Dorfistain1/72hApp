@@ -39,13 +39,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.core.KnowledgeCard
 import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardDialog
 import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardImage
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
 
 /**
@@ -87,7 +87,7 @@ fun MessageBodyAnswer(
         ) {
           Icon(Icons.Rounded.Warning, contentDescription = null, tint = red)
           Text(
-            stringResource(R.string.answer_guess_warning),
+            appText(AppText.ANSWER_GUESS_WARNING),
             style = MaterialTheme.typography.labelLarge,
             color = red,
           )
@@ -110,9 +110,9 @@ fun MessageBodyAnswer(
         onClick = { openCard = card },
         label = {
           Text(
-            stringResource(
-              R.string.answer_source,
-              kb.cardVersion(card, repository.citizenLanguage()).value.title,
+            appText(
+              AppText.ANSWER_SOURCE,
+              "title" to kb.cardVersion(card, repository.citizenLanguage()).value.title,
             )
           )
         },

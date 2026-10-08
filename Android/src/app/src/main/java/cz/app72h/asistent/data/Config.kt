@@ -16,8 +16,7 @@
 
 package cz.app72h.asistent.data
 
-import androidx.annotation.StringRes
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
 import kotlin.math.abs
 
 private const val MIN_MAX_TOKEN = 100
@@ -53,34 +52,34 @@ enum class ValueType {
   BOOLEAN,
 }
 
-data class ConfigKey(val id: String, val label: String, @StringRes val labelRes: Int)
+data class ConfigKey(val id: String, val label: String, val labelText: AppText)
 
 object ConfigKeys {
-  val MAX_TOKENS = ConfigKey("max_tokens", "Max tokens", R.string.config_label_max_tokens)
+  val MAX_TOKENS = ConfigKey("max_tokens", "Max tokens", AppText.CONFIG_MAX_TOKENS)
   val MAX_OUTPUT_TOKENS =
-    ConfigKey("max_output_tokens", "Max output tokens", R.string.config_label_max_output_tokens)
-  val TOPK = ConfigKey("topk", "TopK", R.string.config_label_topk)
-  val TOPP = ConfigKey("topp", "TopP", R.string.config_label_topp)
-  val TEMPERATURE = ConfigKey("temperature", "Temperature", R.string.config_label_temperature)
+    ConfigKey("max_output_tokens", "Max output tokens", AppText.CONFIG_MAX_OUTPUT_TOKENS)
+  val TOPK = ConfigKey("topk", "TopK", AppText.CONFIG_TOP_K)
+  val TOPP = ConfigKey("topp", "TopP", AppText.CONFIG_TOP_P)
+  val TEMPERATURE = ConfigKey("temperature", "Temperature", AppText.CONFIG_TEMPERATURE)
   val DEFAULT_MAX_TOKENS =
-    ConfigKey("default_max_tokens", "Default max tokens", R.string.config_label_default_max_tokens)
+    ConfigKey("default_max_tokens", "Default max tokens", AppText.CONFIG_DEFAULT_MAX_TOKENS)
   val ENABLE_THINKING =
-    ConfigKey("enable_thinking", "Enable thinking", R.string.config_label_enable_thinking)
+    ConfigKey("enable_thinking", "Enable thinking", AppText.CONFIG_ENABLE_THINKING)
   val ENABLE_SPECULATIVE_DECODING =
     ConfigKey(
       "enable_speculative_decoding",
       "Enable speculative decoding",
-      R.string.config_label_enable_speculative_decoding,
+      AppText.CONFIG_ENABLE_SPECULATIVE_DECODING,
     )
   val ENABLE_AUTO_CONTEXT_COMPACT =
     ConfigKey(
       "enable_auto_context_compact",
       "Automatically compress context",
-      R.string.config_label_enable_context_compression,
+      AppText.CONFIG_ENABLE_CONTEXT_COMPRESSION,
     )
   val MAX_RESULT_COUNT =
-    ConfigKey("max_result_count", "Max result count", R.string.config_label_max_result_count)
-  val ACCELERATOR = ConfigKey("accelerator", "Accelerator", R.string.config_label_accelerator)
+    ConfigKey("max_result_count", "Max result count", AppText.CONFIG_MAX_RESULT_COUNT)
+  val ACCELERATOR = ConfigKey("accelerator", "Accelerator", AppText.CONFIG_ACCELERATOR)
 }
 
 /**
@@ -144,7 +143,7 @@ class BooleanSwitchConfig(
   override val key: ConfigKey,
   override val defaultValue: Boolean,
   override val needReinitialization: Boolean = true,
-  @StringRes val descriptionRes: Int? = null,
+  val descriptionText: AppText? = null,
   val description: String = "",
 ) :
   Config(
@@ -174,7 +173,7 @@ class BottomSheetSelectorConfig(
   override val key: ConfigKey,
   override val defaultValue: String,
   val options: List<BottomSheetSelectorItem>,
-  @StringRes val bottomSheetTitleResId: Int? = null,
+  val bottomSheetTitle: AppText? = null,
 ) :
   Config(
     type = ConfigEditorType.BOTTOMSHEET_SELECTOR,
@@ -360,7 +359,7 @@ private fun createAutoContextCompactConfig(): Config =
     key = ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT,
     defaultValue = false,
     needReinitialization = false,
-    descriptionRes = R.string.config_desc_enable_context_compression,
+    descriptionText = AppText.CONFIG_ENABLE_CONTEXT_COMPRESSION_DESCRIPTION,
   )
 
 fun getConfigValueString(value: Any, config: Config): String {

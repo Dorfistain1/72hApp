@@ -38,6 +38,9 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import cz.app72h.asistent.AppLifecycleProvider
 import cz.app72h.asistent.R
+import cz.app72h.asistent.core.AppTexts
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.text
 import cz.app72h.asistent.worker.DownloadWorker
 import java.util.UUID
 import java.util.concurrent.Executors
@@ -88,6 +91,7 @@ private const val EXTRA_DATA_SUFFIX = "_extra_data"
 class DefaultDownloadRepository(
   private val context: Context,
   private val lifecycleProvider: AppLifecycleProvider,
+  private val knowledgeBaseRepository: KnowledgeBaseRepository,
 ) : DownloadRepository {
   private val workManager = WorkManager.getInstance(context)
   /**
@@ -295,25 +299,25 @@ class DefaultDownloadRepository(
                   model,
                   ModelDownloadStatus(status = ModelDownloadStatusType.SUCCEEDED),
                 )
+                val texts = knowledgeBaseRepository.appTexts.value
                 if (isExtraDataOnly) {
                   sendNotification(
-                    title =
-                      context.getString(R.string.download_extra_data_notification_title_success),
+                    title = texts.text(AppText.DOWNLOAD_EXTRA_DATA_TITLE_SUCCESS),
                     text =
-                      context
-                        .getString(R.string.download_extra_data_notification_content_success)
-                        .format(
-                          model.downloadInfo.optionalComponentsLabel(context, task?.id).ifEmpty {
-                            model.name
-                          }
-                        ),
+                      texts.text(
+                        AppText.DOWNLOAD_EXTRA_DATA_CONTENT_SUCCESS,
+                        "component" to extraDataLabel(texts, model, task),
+                      ),
                     modelName = model.name,
                   )
                 } else {
                   sendNotification(
-                    title = context.getString(R.string.notification_title_success),
+                    title = texts.text(AppText.DOWNLOAD_NOTIFICATION_TITLE_SUCCESS),
                     text =
-                      context.getString(R.string.notification_content_success).format(model.name),
+                      texts.text(
+                        AppText.DOWNLOAD_NOTIFICATION_CONTENT_SUCCESS,
+                        "model" to model.name,
+                      ),
                     modelName = model.name,
                   )
                 }
@@ -330,25 +334,25 @@ class DefaultDownloadRepository(
                 if (workInfo.state == WorkInfo.State.CANCELLED) {
                   status = ModelDownloadStatusType.NOT_DOWNLOADED
                 } else {
+                  val texts = knowledgeBaseRepository.appTexts.value
                   if (isExtraDataOnly) {
                     sendNotification(
-                      title =
-                        context.getString(R.string.download_extra_data_notification_title_fail),
+                      title = texts.text(AppText.DOWNLOAD_EXTRA_DATA_TITLE_FAIL),
                       text =
-                        context
-                          .getString(R.string.download_extra_data_notification_content_fail)
-                          .format(
-                            model.downloadInfo.optionalComponentsLabel(context, task?.id).ifEmpty {
-                              model.name
-                            }
-                          ),
+                        texts.text(
+                          AppText.DOWNLOAD_EXTRA_DATA_CONTENT_FAIL,
+                          "component" to extraDataLabel(texts, model, task),
+                        ),
                       modelName = model.name,
                     )
                   } else {
                     sendNotification(
-                      title = context.getString(R.string.notification_title_fail),
+                      title = texts.text(AppText.DOWNLOAD_NOTIFICATION_TITLE_FAIL),
                       text =
-                        context.getString(R.string.notification_content_fail).format(model.name),
+                        texts.text(
+                          AppText.DOWNLOAD_NOTIFICATION_CONTENT_FAIL,
+                          "model" to model.name,
+                        ),
                       modelName = model.name,
                     )
                   }
@@ -372,6 +376,9 @@ class DefaultDownloadRepository(
       Handler(Looper.getMainLooper()).post { liveData.observeForever(observer) }
     }
   }
+
+  private fun extraDataLabel(texts: AppTexts, model: Model, task: Task?): String =
+    model.downloadInfo.optionalComponentsLabel(texts, task?.id).ifEmpty { model.name }
 
   @SuppressLint("PendingIntentMutability")
   private fun sendNotification(title: String, text: String, modelName: String) {

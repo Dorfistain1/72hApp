@@ -31,7 +31,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -40,12 +39,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import cz.app72h.asistent.R
 import cz.app72h.asistent.customtasks.common.CustomTaskDataForBuiltinTask
 import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.pickStartModel
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 private const val ROUTE_CHAT = "chat"
 
@@ -127,7 +127,7 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
 private fun ModelListError(details: String) {
   Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
     Text(
-      text = stringResource(R.string.model_list_load_failed, details),
+      text = appText(AppText.APP_MODEL_LIST_LOAD_FAILED, "details" to details),
       style = MaterialTheme.typography.bodyLarge,
       textAlign = TextAlign.Center,
     )

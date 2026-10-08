@@ -48,6 +48,8 @@ import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /** The team's build has the developer screen. */
 val developerScreen: DeveloperScreen? = DevDeveloperScreen
@@ -144,7 +146,7 @@ private fun DeveloperDialog(
       }
     },
     confirmButton = {
-      TextButton(onClick = onDismissed) { Text(stringResource(R.string.close)) }
+      TextButton(onClick = onDismissed) { Text(appText(AppText.COMMON_CLOSE)) }
     },
   )
 }

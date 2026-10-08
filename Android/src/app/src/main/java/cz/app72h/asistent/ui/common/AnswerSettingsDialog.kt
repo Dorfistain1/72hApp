@@ -16,7 +16,6 @@
 
 package cz.app72h.asistent.ui.common
 
-import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,11 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.DataStoreRepository
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /** Lets the Citizen switch Guesses on and answer shortening off. Each switch saves at once. */
 @Composable
@@ -49,12 +48,12 @@ fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: 
 
   AlertDialog(
     onDismissRequest = onDismissed,
-    title = { Text(stringResource(R.string.answer_settings_title)) },
+    title = { Text(appText(AppText.ANSWER_SETTINGS_TITLE)) },
     text = {
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         SettingSwitch(
-          labelRes = R.string.answer_settings_allow_guesses,
-          descriptionRes = R.string.answer_settings_allow_guesses_description,
+          label = AppText.ANSWER_SETTINGS_ALLOW_GUESSES,
+          description = AppText.ANSWER_SETTINGS_ALLOW_GUESSES_DESCRIPTION,
           checked = allowGuesses,
           onCheckedChange = {
             allowGuesses = it
@@ -62,8 +61,8 @@ fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: 
           },
         )
         SettingSwitch(
-          labelRes = R.string.answer_settings_shorten_answers,
-          descriptionRes = R.string.answer_settings_shorten_answers_description,
+          label = AppText.ANSWER_SETTINGS_SHORTEN_ANSWERS,
+          description = AppText.ANSWER_SETTINGS_SHORTEN_ANSWERS_DESCRIPTION,
           checked = shortenAnswers,
           onCheckedChange = {
             shortenAnswers = it
@@ -73,15 +72,15 @@ fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: 
       }
     },
     confirmButton = {
-      TextButton(onClick = onDismissed) { Text(stringResource(R.string.close)) }
+      TextButton(onClick = onDismissed) { Text(appText(AppText.COMMON_CLOSE)) }
     },
   )
 }
 
 @Composable
 private fun SettingSwitch(
-  @StringRes labelRes: Int,
-  @StringRes descriptionRes: Int,
+  label: AppText,
+  description: AppText,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
 ) {
@@ -92,9 +91,9 @@ private fun SettingSwitch(
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-      Text(stringResource(labelRes), style = MaterialTheme.typography.titleSmall)
+      Text(appText(label), style = MaterialTheme.typography.titleSmall)
       Text(
-        stringResource(descriptionRes),
+        appText(description),
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )

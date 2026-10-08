@@ -20,7 +20,6 @@ package cz.app72h.asistent.ui.common
 // import cz.app72h.asistent.ui.preview.MODEL_TEST1
 // import cz.app72h.asistent.ui.theme.GalleryTheme
 import android.util.Log
-import androidx.annotation.StringRes
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -84,14 +83,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.BooleanSwitchConfig
 import cz.app72h.asistent.data.BottomSheetSelectorConfig
 import cz.app72h.asistent.data.BottomSheetSelectorItem
@@ -101,18 +98,20 @@ import cz.app72h.asistent.data.LabelConfig
 import cz.app72h.asistent.data.NumberSliderConfig
 import cz.app72h.asistent.data.SegmentedButtonConfig
 import cz.app72h.asistent.data.ValueType
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.labelSmallNarrow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val TAG = "AGConfigDialog"
 
-private data class Tab(@StringRes val labelResId: Int)
+private data class Tab(val label: AppText)
 
 private val TABS =
   listOf(
-    Tab(labelResId = R.string.config_dialog_tab_model_configs),
-    Tab(labelResId = R.string.config_dialog_tab_system_prompt),
+    Tab(label = AppText.CONFIG_TAB_MODEL),
+    Tab(label = AppText.CONFIG_TAB_SYSTEM_PROMPT),
   )
 
 /**
@@ -125,7 +124,7 @@ fun ConfigDialog(
   initialValues: Map<String, Any>,
   onDismissed: () -> Unit,
   onOk: (values: Map<String, Any>, oldSystemPrompt: String, newSystemPrompt: String) -> Unit,
-  okBtnLabel: String = stringResource(R.string.ok),
+  okBtnLabel: String = appText(AppText.COMMON_OK),
   subtitle: String = "",
   showCancel: Boolean = true,
   showSystemPromptEditorTab: Boolean = false,
@@ -191,7 +190,7 @@ fun ConfigDialog(
                     val titleColor =
                       if (selectedTabIndex == index) MaterialTheme.colorScheme.primary
                       else MaterialTheme.colorScheme.onSurfaceVariant
-                    Text(stringResource(tab.labelResId), color = titleColor)
+                    Text(appText(tab.label), color = titleColor)
                   }
                 },
               )
@@ -215,7 +214,7 @@ fun ConfigDialog(
             onValueChange = { systemPrompt = it },
             placeholder = {
               Text(
-                text = stringResource(R.string.system_prompt_placeholder),
+                text = appText(AppText.CONFIG_SYSTEM_PROMPT_PLACEHOLDER),
                 modifier = Modifier.offset(y = (4).dp), // Adjust to align the cursor with the text.
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
@@ -236,7 +235,7 @@ fun ConfigDialog(
               onClick = { systemPrompt = defaultSystemPrompt },
               contentPadding = SMALL_BUTTON_CONTENT_PADDING,
             ) {
-              Text(stringResource(R.string.restore_default))
+              Text(appText(AppText.COMMON_RESTORE_DEFAULT))
             }
           }
         }
@@ -248,7 +247,7 @@ fun ConfigDialog(
         ) {
           // Cancel button.
           if (showCancel) {
-            TextButton(onClick = { onDismissed() }) { Text(stringResource(R.string.cancel)) }
+            TextButton(onClick = { onDismissed() }) { Text(appText(AppText.COMMON_CANCEL)) }
           }
 
           Spacer(modifier = Modifier.width(8.dp))
@@ -307,7 +306,7 @@ fun ConfigEditorsPanel(configs: List<Config>, values: SnapshotStateMap<String, A
 fun LabelRow(config: LabelConfig, values: SnapshotStateMap<String, Any>) {
   Column(modifier = Modifier.fillMaxWidth()) {
     // Field label.
-    Text(stringResource(config.key.labelRes), style = MaterialTheme.typography.titleSmall)
+    Text(appText(config.key.labelText), style = MaterialTheme.typography.titleSmall)
     // Content label.
     val label =
       try {
@@ -355,7 +354,7 @@ fun NumberSliderRow(config: NumberSliderConfig, values: SnapshotStateMap<String,
     val minStr = getTextFieldDisplayValue(config.valueType, config.sliderMin)
     val maxStr = getTextFieldDisplayValue(config.valueType, config.sliderMax)
     Text(
-      "${stringResource(config.key.labelRes)} ($minStr-$maxStr)",
+      "${appText(config.key.labelText)} ($minStr-$maxStr)",
       style = MaterialTheme.typography.titleSmall,
     )
 
@@ -445,7 +444,7 @@ fun NumberSliderRow(config: NumberSliderConfig, values: SnapshotStateMap<String,
         }
       if (sliderValue >= 10000f) {
         Text(
-          text = stringResource(R.string.max_tokens_warning_message),
+          text = appText(AppText.CONFIG_MAX_TOKENS_WARNING),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.error,
           modifier = Modifier.padding(top = 8.dp),
@@ -470,13 +469,13 @@ fun BooleanSwitchRow(config: BooleanSwitchConfig, values: SnapshotStateMap<Strin
       false
     }
   Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-    Text(stringResource(config.key.labelRes), style = MaterialTheme.typography.titleSmall)
-    val descriptionRes = config.descriptionRes
+    Text(appText(config.key.labelText), style = MaterialTheme.typography.titleSmall)
+    val descriptionText = config.descriptionText
     when {
-      descriptionRes != null -> {
+      descriptionText != null -> {
         Spacer(modifier = Modifier.height(4.dp))
         Text(
-          stringResource(descriptionRes),
+          appText(descriptionText),
           style = MaterialTheme.typography.bodySmall,
           color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -510,7 +509,7 @@ fun SegmentedButtonRow(config: SegmentedButtonConfig, values: SnapshotStateMap<S
   }
 
   Column(modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
-    Text(stringResource(config.key.labelRes), style = MaterialTheme.typography.titleSmall)
+    Text(appText(config.key.labelText), style = MaterialTheme.typography.titleSmall)
     MultiChoiceSegmentedButtonRow {
       config.options.forEachIndexed { index, label ->
         SegmentedButton(
@@ -578,7 +577,7 @@ fun BottomSheetSelectorRow(
     verticalArrangement = Arrangement.spacedBy(4.dp),
   ) {
     if (showLabel) {
-      Text(stringResource(config.key.labelRes), style = MaterialTheme.typography.titleSmall)
+      Text(appText(config.key.labelText), style = MaterialTheme.typography.titleSmall)
     }
     Row(
       horizontalArrangement = Arrangement.SpaceBetween,
@@ -613,10 +612,10 @@ fun BottomSheetSelectorRow(
       containerColor = MaterialTheme.colorScheme.surface,
     ) {
       Column(modifier = Modifier.fillMaxWidth()) {
-        val titleResId = config.bottomSheetTitleResId
-        if (titleResId != null) {
+        val title = config.bottomSheetTitle
+        if (title != null) {
           Text(
-            stringResource(titleResId),
+            appText(title),
             style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.padding(16.dp),

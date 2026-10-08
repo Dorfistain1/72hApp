@@ -32,14 +32,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.stringResource
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.MODEL_INFO_ICON_SIZE
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatus
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.getTaskBgGradientColors
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
 
 /** Composable function to display an icon representing the download status of a model. */
@@ -65,7 +65,7 @@ fun StatusIcon(
       Icon(
         Icons.Filled.DownloadForOffline,
         tint = color,
-        contentDescription = stringResource(R.string.cd_downloaded_icon),
+        contentDescription = appText(AppText.A11Y_DOWNLOADED),
         modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
       )
     } else {
@@ -74,7 +74,7 @@ fun StatusIcon(
           Icon(
             Icons.AutoMirrored.Outlined.HelpOutline,
             tint = MaterialTheme.customColors.modelInfoIconColor,
-            contentDescription = stringResource(R.string.cd_not_downloaded_icon),
+            contentDescription = appText(AppText.A11Y_NOT_DOWNLOADED),
             modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
           )
 
@@ -82,7 +82,7 @@ fun StatusIcon(
           Icon(
             Icons.Filled.DownloadForOffline,
             tint = color,
-            contentDescription = stringResource(R.string.cd_downloaded_icon),
+            contentDescription = appText(AppText.A11Y_DOWNLOADED),
             modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
           )
         }
@@ -91,14 +91,14 @@ fun StatusIcon(
           Icon(
             Icons.Rounded.Error,
             tint = Color(0xFFAA0000),
-            contentDescription = stringResource(R.string.cd_download_failed_icon),
+            contentDescription = appText(AppText.A11Y_DOWNLOAD_FAILED),
             modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
           )
 
         ModelDownloadStatusType.IN_PROGRESS ->
           Icon(
             Icons.Rounded.Downloading,
-            contentDescription = stringResource(R.string.cd_downloading_icon),
+            contentDescription = appText(AppText.A11Y_DOWNLOADING),
             modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
           )
 

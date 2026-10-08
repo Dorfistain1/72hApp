@@ -35,6 +35,7 @@ import cz.app72h.asistent.data.DefaultChatSessionRepository
 import cz.app72h.asistent.data.DefaultDataStoreRepository
 import cz.app72h.asistent.data.DefaultDownloadRepository
 import cz.app72h.asistent.data.DownloadRepository
+import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.proto.Settings
 import cz.app72h.asistent.proto.Skills
 import cz.app72h.asistent.proto.UserData
@@ -151,7 +152,8 @@ internal object AppModule {
   fun provideDownloadRepository(
     @ApplicationContext context: Context,
     lifecycleProvider: AppLifecycleProvider,
+    knowledgeBaseRepository: KnowledgeBaseRepository,
   ): DownloadRepository {
-    return DefaultDownloadRepository(context, lifecycleProvider)
+    return DefaultDownloadRepository(context, lifecycleProvider, knowledgeBaseRepository)
   }
 }

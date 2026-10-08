@@ -38,15 +38,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import cz.app72h.asistent.R
 import cz.app72h.asistent.core.CardImage
 import cz.app72h.asistent.core.KnowledgeCard
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.ui.common.MarkdownText
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /** The Knowledge Base for views that show Knowledge Cards; null where none is provided. */
 val LocalKnowledgeBaseRepository = staticCompositionLocalOf<KnowledgeBaseRepository?> { null }
@@ -97,7 +97,7 @@ fun KnowledgeCardDialog(
         MarkdownText(text = version.body)
         for (image in kb.imagesOf(card)) KnowledgeCardImage(image, repository)
         TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
-          Text(stringResource(R.string.knowledge_card_close))
+          Text(appText(AppText.KNOWLEDGE_CARD_CLOSE))
         }
       }
     }

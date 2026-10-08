@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -46,10 +47,9 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import com.google.ai.edge.litertlm.Capabilities
 import cz.app72h.asistent.core.HiddenTaps
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
@@ -60,9 +60,10 @@ import cz.app72h.asistent.data.convertValueToTargetType
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAPS
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAP_GAP_MS
 import cz.app72h.asistent.ui.developer.developerScreen
+import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
-
-import com.google.ai.edge.litertlm.Capabilities
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -88,6 +89,8 @@ fun ModelPageAppBar(
   shouldShowAnswerSettingsButton: Boolean = false,
 ) {
   var showConfigDialog by remember { mutableStateOf(false) }
+  var showLanguagePicker by remember { mutableStateOf(false) }
+  val knowledgeBaseRepository = LocalKnowledgeBaseRepository.current
   var showAnswerSettingsDialog by remember { mutableStateOf(false) }
   val devScreen = developerScreen
   var showDeveloperScreen by remember { mutableStateOf(false) }
@@ -129,7 +132,11 @@ fun ModelPageAppBar(
           if (icon != null) {
             Icon(icon, tint = tintColor, modifier = Modifier.size(24.dp), contentDescription = null)
           }
-          Text(task.label, style = MaterialTheme.typography.titleMedium, color = tintColor)
+          Text(
+            appText(task.labelText),
+            style = MaterialTheme.typography.titleMedium,
+            color = tintColor,
+          )
         }
 
         // Model chips pager.
@@ -152,7 +159,7 @@ fun ModelPageAppBar(
       IconButton(onClick = onBackClicked, enabled = enableBackButton) {
         Icon(
           imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-          contentDescription = stringResource(R.string.cd_navigate_back_icon),
+          contentDescription = appText(AppText.A11Y_BACK),
         )
       }
     },
@@ -175,7 +182,7 @@ fun ModelPageAppBar(
           ) {
             Icon(
               imageVector = Icons.Rounded.Tune,
-              contentDescription = stringResource(R.string.cd_model_settings_icon),
+              contentDescription = appText(AppText.A11Y_MODEL_SETTINGS),
               tint = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.size(20.dp),
             )
@@ -191,11 +198,21 @@ fun ModelPageAppBar(
           ) {
             Icon(
               imageVector = Icons.Rounded.History,
-              contentDescription = stringResource(R.string.cd_chat_history),
+              contentDescription = appText(AppText.A11Y_CHAT_HISTORY),
               tint = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.size(20.dp),
             )
           }
+        }
+      }
+      if (knowledgeBaseRepository != null) {
+        IconButton(onClick = { showLanguagePicker = true }) {
+          Icon(
+            imageVector = Icons.Rounded.Translate,
+            contentDescription = appText(AppText.LANGUAGE_CD_ICON),
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(20.dp),
+          )
         }
       }
       // Rightmost, since the config button is offset into the space left of the box above.
@@ -203,7 +220,7 @@ fun ModelPageAppBar(
         IconButton(onClick = { showAnswerSettingsDialog = true }) {
           Icon(
             imageVector = Icons.Rounded.Settings,
-            contentDescription = stringResource(R.string.cd_answer_settings_icon),
+            contentDescription = appText(AppText.A11Y_ANSWER_SETTINGS),
             tint = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.size(20.dp),
           )
@@ -221,6 +238,13 @@ fun ModelPageAppBar(
       canChooseModel = !isModelInitializing && !inProgress,
       onModelChosen = { chosen -> if (chosen.name != model.name) onModelSelected(model, chosen) },
       onDismissed = { showDeveloperScreen = false },
+    )
+  }
+
+  if (showLanguagePicker && knowledgeBaseRepository != null) {
+    LanguagePickerDialog(
+      repository = knowledgeBaseRepository,
+      onDismissed = { showLanguagePicker = false },
     )
   }
 
@@ -253,7 +277,7 @@ fun ModelPageAppBar(
       modelConfigs.removeIf { it.key == ConfigKeys.ENABLE_SPECULATIVE_DECODING }
     }
     ConfigDialog(
-      title = stringResource(R.string.config_dialog_title),
+      title = appText(AppText.CONFIG_TITLE),
       configs = modelConfigs,
       initialValues = model.configValues,
       onDismissed = { showConfigDialog = false },

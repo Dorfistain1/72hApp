@@ -58,9 +58,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 private const val MAX_DESCRIPTION_LINES = 5
 
@@ -192,7 +192,7 @@ fun MessageBodyCollapsableProgressPanel(message: ChatMessageCollapsableProgressP
           Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
             AssistChip(
               onClick = { showLogsViewer = true },
-              label = { Text(stringResource(R.string.view_console_logs)) },
+              label = { Text(appText(AppText.CHAT_VIEW_CONSOLE_LOGS)) },
               leadingIcon = {
                 Icon(
                   Icons.AutoMirrored.Outlined.Article,

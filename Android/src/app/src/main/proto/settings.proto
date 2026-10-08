@@ -46,6 +46,8 @@ message Settings {
   // Developer screen choices (dev build only; prod never reads them). Empty means "not chosen".
   string developer_engine = 14;
   string developer_model = 15;
+  // App language the Citizen picked, e.g. "cs". Empty means the phone's language.
+  string app_language = 16;
 }
 
 message UserData {

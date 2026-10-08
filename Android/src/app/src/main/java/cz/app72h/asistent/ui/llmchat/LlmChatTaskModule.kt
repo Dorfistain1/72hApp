@@ -31,14 +31,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import cz.app72h.asistent.R
+import com.google.ai.edge.litertlm.Contents
 import cz.app72h.asistent.agent.AgentRuntimeConfig
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.agent.AiChatExecutor
@@ -49,13 +48,13 @@ import cz.app72h.asistent.data.CardSearchRepository
 import cz.app72h.asistent.data.Category
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.emptyStateContent
 import cz.app72h.asistent.ui.theme.emptyStateTitle
-import com.google.ai.edge.litertlm.Contents
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
-import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import dagger.multibindings.IntoSet
 import javax.inject.Inject
@@ -73,30 +72,28 @@ import kotlinx.coroutines.launch
  * tasks share core behavior without concrete-to-concrete inheritance.
  */
 abstract class BaseLlmChatTask(
-  context: Context,
   private val executor: AgentRuntimeExecutor,
   /** The embedding model is loaded with the chat model, so card search is ready to answer. */
   private val cardSearchRepository: CardSearchRepository,
   taskId: String,
-  labelRes: Int,
-  descriptionRes: Int,
-  shortDescriptionRes: Int = descriptionRes,
-  private val emptyStateTitleRes: Int = labelRes,
-  private val emptyStateContentRes: Int = descriptionRes,
+  /** Internal name, for logs. */
+  label: String,
+  labelText: AppText,
+  private val emptyStateTitleText: AppText,
+  private val emptyStateContentText: AppText,
 ) : CustomTask {
   override val task: Task by lazy {
     Task(
       id = taskId,
-      label = context.getString(labelRes),
+      label = label,
+      labelText = labelText,
       category = Category.LLM,
       icon = Icons.Outlined.Forum,
       models = mutableListOf(),
-      description = context.getString(descriptionRes),
-      shortDescription = context.getString(shortDescriptionRes),
       docUrl = "https://github.com/google-ai-edge/LiteRT-LM/blob/main/kotlin/README.md",
       sourceCodeUrl =
         "https://github.com/google-ai-edge/gallery/blob/main/Android/src/app/src/main/java/com/google/ai/edge/gallery/ui/llmchat/LlmChatModelHelper.kt",
-      textInputPlaceHolderRes = R.string.text_input_placeholder_llm_chat,
+      textInputPlaceHolder = AppText.CHAT_QUESTION_PLACEHOLDER,
     )
   }
 
@@ -140,7 +137,7 @@ abstract class BaseLlmChatTask(
     val viewModel: LlmChatViewModel = hiltViewModel()
     LaunchedEffect(task) { viewModel.loadSystemPrompt(task) }
     val uiSystemPrompt by viewModel.uiSystemPrompt.collectAsStateWithLifecycle()
-    val systemPromptUpdatedMessage = stringResource(R.string.system_prompt_updated)
+    val systemPromptUpdatedMessage = appText(AppText.CONFIG_SYSTEM_PROMPT_UPDATED)
     LlmChatScreen(
       modelManagerViewModel = myData.modelManagerViewModel,
       navigateUp = myData.onNavUp,
@@ -167,12 +164,12 @@ abstract class BaseLlmChatTask(
             verticalArrangement = Arrangement.spacedBy(12.dp),
           ) {
             Text(
-              stringResource(emptyStateTitleRes),
+              appText(emptyStateTitleText),
               style = emptyStateTitle,
               modifier = Modifier.semantics { heading() },
             )
             Text(
-              stringResource(emptyStateContentRes),
+              appText(emptyStateContentText),
               style = emptyStateContent,
               color = MaterialTheme.colorScheme.onSurfaceVariant,
               textAlign = TextAlign.Center,
@@ -190,20 +187,17 @@ abstract class BaseLlmChatTask(
 class LlmChatTask
 @Inject
 constructor(
-  @ApplicationContext context: Context,
   @AiChatExecutor executor: AgentRuntimeExecutor,
   cardSearchRepository: CardSearchRepository,
 ) :
   BaseLlmChatTask(
-    context = context,
     executor = executor,
     cardSearchRepository = cardSearchRepository,
     taskId = BuiltInTaskId.LLM_CHAT,
-    labelRes = R.string.task_label_ai_chat,
-    descriptionRes = R.string.task_desc_ai_chat,
-    shortDescriptionRes = R.string.task_short_desc_ai_chat,
-    emptyStateTitleRes = R.string.aichat_emptystate_title,
-    emptyStateContentRes = R.string.aichat_emptystate_content,
+    label = "AI Chat",
+    labelText = AppText.APP_TASK_LABEL,
+    emptyStateTitleText = AppText.CHAT_EMPTY_TITLE,
+    emptyStateContentText = AppText.CHAT_EMPTY_CONTENT,
   )
 
 @Module
@@ -212,10 +206,9 @@ internal object LlmChatTaskModule {
   @Provides
   @IntoSet
   fun provideTask(
-    @ApplicationContext context: Context,
     @AiChatExecutor executor: AgentRuntimeExecutor,
     cardSearchRepository: CardSearchRepository,
   ): CustomTask {
-    return LlmChatTask(context, executor, cardSearchRepository)
+    return LlmChatTask(executor, cardSearchRepository)
   }
 }

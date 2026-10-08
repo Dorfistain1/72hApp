@@ -55,13 +55,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.fromHtml
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /**
  * Context compaction banner displaying token limit reached prompt, compression in-progress, or
@@ -106,7 +106,7 @@ fun ContextCompactionBanner(
               ) {
                 Text(
                   text =
-                    AnnotatedString.fromHtml(stringResource(R.string.token_limit_reached_message)),
+                    AnnotatedString.fromHtml(appText(AppText.CHAT_TOKEN_LIMIT_REACHED)),
                   style = MaterialTheme.typography.bodyMedium,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                   modifier = Modifier.weight(1f).padding(end = 8.dp),
@@ -114,7 +114,7 @@ fun ContextCompactionBanner(
                 IconButton(onClick = onDismissClicked, modifier = Modifier.size(24.dp)) {
                   Icon(
                     Icons.Rounded.Close,
-                    contentDescription = stringResource(R.string.close),
+                    contentDescription = appText(AppText.COMMON_CLOSE),
                     modifier = Modifier.size(18.dp),
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                   )
@@ -139,7 +139,7 @@ fun ContextCompactionBanner(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                  text = stringResource(R.string.token_limit_default_behavior_checkbox),
+                  text = appText(AppText.CHAT_TOKEN_LIMIT_REMEMBER),
                   style = MaterialTheme.typography.bodySmall,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -167,7 +167,7 @@ fun ContextCompactionBanner(
                   )
                   Spacer(modifier = Modifier.width(6.dp))
                   Text(
-                    text = stringResource(R.string.compress_and_continue_button),
+                    text = appText(AppText.CHAT_COMPRESS_AND_CONTINUE),
                     style = MaterialTheme.typography.labelLarge,
                   )
                 }
@@ -185,7 +185,7 @@ fun ContextCompactionBanner(
                   )
                   Spacer(modifier = Modifier.width(6.dp))
                   Text(
-                    text = stringResource(R.string.new_chat_button),
+                    text = appText(AppText.CHAT_NEW_CHAT),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                   )
@@ -207,7 +207,7 @@ fun ContextCompactionBanner(
               )
               Spacer(modifier = Modifier.width(10.dp))
               Text(
-                text = stringResource(R.string.compressing_context),
+                text = appText(AppText.CHAT_COMPRESSING_CONTEXT),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
                 color = MaterialTheme.colorScheme.onSurface,
               )
@@ -221,7 +221,7 @@ fun ContextCompactionBanner(
               verticalAlignment = Alignment.CenterVertically,
             ) {
               Text(
-                text = stringResource(R.string.context_compressed_success),
+                text = appText(AppText.CHAT_CONTEXT_COMPRESSED),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

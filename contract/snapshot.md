@@ -59,7 +59,7 @@ Every field is required unless marked optional. Unknown fields are errors, so a 
 | `languages` | list of strings | At least one, no duplicates. Codes like `cs`, `en`, `uk` (2–3 lowercase letters, optionally `-` and a 2-letter region, e.g. `pt-BR`). The order is the order of the language picker. |
 | `fallbackLanguage` | string | One of `languages`. |
 | `assistantInstructions` | language → string | At least one language. Text must not be empty. |
-| `appTexts` | key → (language → string) | May be empty. Each key exists in at least one language; texts must not be empty. |
+| `appTexts` | key → (language → string) | May be empty. Each key exists in at least one language; texts must not be empty. A text may hold named placeholders the app fills in, e.g. `Source: {title}`; keep them as written in every language. |
 | `images` | list of Image | May be empty. |
 | `cards` | list of Knowledge Card | May be empty. |
 
@@ -104,4 +104,4 @@ In the app this is `resolveLanguage` / `KnowledgeBase.resolve`, which also retur
 
 ## On the phone
 
-The APK bundles a snapshot at `app/src/main/assets/knowledge_base/snapshot.json` and its images at `knowledge_base/images/<image id>` (no file extension). Until the first real Release, that snapshot holds sample Knowledge Cards, marked `[UKÁZKA]` / `[SAMPLE]` with ids starting `sample-`.
+The APK bundles a snapshot at `app/src/main/assets/knowledge_base/snapshot.json` and its images at `knowledge_base/images/<image id>` (no file extension). It holds every App Text the app shows, in cs and en (the keys are `AppText` in the app); an App Text missing from a newer Knowledge Base is taken from it. Until the first real Release, that snapshot holds sample Knowledge Cards, marked `[UKÁZKA]` / `[SAMPLE]` with ids starting `sample-`.

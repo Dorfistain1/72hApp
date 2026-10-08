@@ -16,9 +16,6 @@
 
 package cz.app72h.asistent.data
 
-import androidx.annotation.StringRes
-import cz.app72h.asistent.R
-
 /**
  * Stores basic info about a Category
  *
@@ -29,17 +26,13 @@ data class CategoryInfo(
   // The id of the category.
   val id: String,
 
-  // The string resource id of the label of the resource, for display purpose.
-  @StringRes val labelStringRes: Int? = null,
-
-  // The string label. It takes precedence over labelStringRes above.
+  // The string label, for display purpose.
   val label: String? = null,
 )
 
 /** Pre-defined categories. */
 object Category {
-  val LLM = CategoryInfo(id = "llm", labelStringRes = R.string.category_llm)
-  val CLASSICAL_ML = CategoryInfo(id = "classical_ml", labelStringRes = R.string.category_llm)
-  val EXPERIMENTAL =
-    CategoryInfo(id = "experimental", labelStringRes = R.string.category_experimental)
+  val LLM = CategoryInfo(id = "llm")
+  val CLASSICAL_ML = CategoryInfo(id = "classical_ml")
+  val EXPERIMENTAL = CategoryInfo(id = "experimental")
 }

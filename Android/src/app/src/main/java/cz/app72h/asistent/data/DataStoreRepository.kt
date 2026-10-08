@@ -41,6 +41,11 @@ interface DataStoreRepository {
 
   fun saveShortenAnswers(shorten: Boolean)
 
+  /** The app language the Citizen picked; null until they pick one. */
+  fun readAppLanguage(): String?
+
+  fun saveAppLanguage(language: String)
+
   fun addSkill(skill: Skill)
 
   fun setSkills(skills: List<Skill>)
@@ -95,6 +100,15 @@ class DefaultDataStoreRepository(
       dataStore.updateData { settings ->
         settings.toBuilder().setFullLengthAnswers(!shorten).build()
       }
+    }
+  }
+
+  override fun readAppLanguage(): String? =
+    runBlocking { dataStore.data.first().appLanguage.ifEmpty { null } }
+
+  override fun saveAppLanguage(language: String) {
+    runBlocking {
+      dataStore.updateData { settings -> settings.toBuilder().setAppLanguage(language).build() }
     }
   }
 

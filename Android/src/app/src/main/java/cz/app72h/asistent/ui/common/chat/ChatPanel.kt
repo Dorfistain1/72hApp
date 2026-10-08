@@ -81,7 +81,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.dimensionResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -96,6 +95,8 @@ import cz.app72h.asistent.ui.common.ErrorDialog
 import cz.app72h.asistent.ui.common.RotationalLoader
 import cz.app72h.asistent.ui.common.ScrollToBottomButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
 import kotlinx.coroutines.android.awaitFrame
 import kotlinx.coroutines.delay
@@ -265,7 +266,7 @@ fun ChatPanel(
             viewportHeightPx = it.height
           },
       ) {
-        val cdChatPanel = stringResource(R.string.cd_chat_panel)
+        val cdChatPanel = appText(AppText.A11Y_CHAT_PANEL)
         Column(
           modifier =
             Modifier.fillMaxSize()
@@ -325,7 +326,7 @@ fun ChatPanel(
               horizontalAlignment = hAlign,
             ) messageColumn@{
               // Sender row.
-              var agentName = stringResource(task.agentNameRes)
+              var agentName = appText(task.agentName)
               if (message.accelerator.isNotEmpty()) {
                 agentName = "$agentName on ${message.accelerator}"
               }
@@ -432,7 +433,7 @@ fun ChatPanel(
                         ) {
                           Icon(
                             imageVector = Icons.Rounded.ContentCopy,
-                            contentDescription = stringResource(R.string.copy),
+                            contentDescription = appText(AppText.COMMON_COPY),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(18.dp),
                           )
@@ -447,7 +448,7 @@ fun ChatPanel(
                       // Run again button.
                       if (selectedModel.showRunAgainButton) {
                         MessageActionButton(
-                          label = stringResource(R.string.run_again),
+                          label = appText(AppText.CHAT_RUN_AGAIN),
                           icon = Icons.Rounded.Refresh,
                           onClick = { onRunAgainClicked(selectedModel, message) },
                           enabled = !uiState.inProgress,
@@ -494,7 +495,7 @@ fun ChatPanel(
               ) {
                 RotationalLoader(size = 32.dp)
                 Text(
-                  stringResource(R.string.aichat_initializing_title),
+                  appText(AppText.CHAT_INITIALIZING_TITLE),
                   style =
                     MaterialTheme.typography.headlineLarge.copy(
                       fontSize = 24.sp,
@@ -502,7 +503,7 @@ fun ChatPanel(
                     ),
                 )
                 Text(
-                  stringResource(R.string.aichat_initializing_content),
+                  appText(AppText.CHAT_INITIALIZING_CONTENT),
                   style = MaterialTheme.typography.bodyMedium,
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                   textAlign = TextAlign.Center,
@@ -527,7 +528,7 @@ fun ChatPanel(
         }
       }
 
-      val contextCompactionFailedMsg = stringResource(R.string.context_compaction_failed_message)
+      val contextCompactionFailedMsg = appText(AppText.CHAT_CONTEXT_COMPACTION_FAILED)
 
       val contextCompactEnabled = Config.isContextCompactEnabled()
       val contextCompactionStatus =
@@ -580,7 +581,7 @@ fun ChatPanel(
         isResettingSession = uiState.isResettingSession,
         modelPreparing = uiState.preparing,
         modelInitializing = modelInitStatus is Model.InitializationStatus.Initializing,
-        textFieldPlaceHolderRes = task.textInputPlaceHolderRes,
+        textFieldPlaceHolder = task.textInputPlaceHolder,
         onValueChanged = { curMessage = it },
         onSendMessage = {
           onSendMessage(selectedModel, it)

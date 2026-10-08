@@ -53,17 +53,17 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.modelitem.StatusIcon
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +90,7 @@ fun ModelPickerChip(
       horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
       val modelName = initialModel.displayName.ifEmpty { initialModel.name }
-      val cdChangeModel = stringResource(R.string.cd_change_model, modelName)
+      val cdChangeModel = appText(AppText.A11Y_CHANGE_MODEL, "model" to modelName)
       Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),

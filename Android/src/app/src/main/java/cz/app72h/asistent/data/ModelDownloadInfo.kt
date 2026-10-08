@@ -17,6 +17,7 @@
 package cz.app72h.asistent.data
 
 import android.content.Context
+import cz.app72h.asistent.core.AppTexts
 
 /** Download and storage metadata for model files. */
 data class ModelDownloadInfo(
@@ -133,11 +134,7 @@ data class ModelDownloadInfo(
     return extraDataFiles.isNotEmpty()
   }
 
-  fun optionalComponentsDownloadLabel(context: Context, taskId: String? = null): String {
-    return extraDataFiles(taskId).firstOrNull()?.downloadLabel(context) ?: ""
-  }
-
-  fun optionalComponentsLabel(context: Context? = null, taskId: String? = null): String {
-    return extraDataFiles(taskId).firstOrNull()?.componentLabel(context) ?: ""
+  fun optionalComponentsLabel(texts: AppTexts? = null, taskId: String? = null): String {
+    return extraDataFiles(taskId).firstOrNull()?.componentLabel(texts) ?: ""
   }
 }

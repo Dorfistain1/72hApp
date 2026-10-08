@@ -24,9 +24,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 /** Shows who sent a chat message: "You" for the user, [agentName] for the Assistant. */
 @Composable
@@ -37,7 +37,7 @@ fun MessageSender(message: ChatMessage, agentName: String = "") {
   }
 
   val senderLabel =
-    if (message.side == ChatSide.AGENT) agentName else stringResource(R.string.chat_you)
+    if (message.side == ChatSide.AGENT) agentName else appText(AppText.CHAT_YOU)
   Row(
     modifier = Modifier.padding(bottom = 2.dp),
     verticalAlignment = Alignment.CenterVertically,

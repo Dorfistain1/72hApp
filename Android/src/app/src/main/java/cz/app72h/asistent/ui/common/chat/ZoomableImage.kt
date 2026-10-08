@@ -42,12 +42,12 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 import kotlin.math.max
 import kotlin.math.min
 import kotlinx.coroutines.awaitCancellation
@@ -149,8 +149,8 @@ fun ZoomableImage(
       Modifier
     }
 
-  val zoomInLabel = stringResource(R.string.cd_zoom_in)
-  val zoomOutLabel = stringResource(R.string.cd_zoom_out)
+  val zoomInLabel = appText(AppText.A11Y_ZOOM_IN)
+  val zoomOutLabel = appText(AppText.A11Y_ZOOM_OUT)
   val a11yModifier =
     if (enabled) {
       Modifier.semantics {

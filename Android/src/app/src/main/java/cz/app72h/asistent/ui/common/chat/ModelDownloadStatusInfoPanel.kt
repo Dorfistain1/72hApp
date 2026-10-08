@@ -33,16 +33,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.data.Model
+import cz.app72h.asistent.data.ModelDownloadStatus
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.DownloadAndTryButton
-import cz.app72h.asistent.data.ModelDownloadStatus
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 @Composable
 fun ModelDownloadStatusInfoPanel(
@@ -105,7 +105,7 @@ fun ModelDownloadStatusInfoPanel(
         exit = scaleOut(targetScale = 0.9f) + fadeOut(),
       ) {
         Text(
-          stringResource(R.string.model_download_background_notice),
+          appText(AppText.DOWNLOAD_BACKGROUND_NOTICE),
           style = MaterialTheme.typography.bodyLarge,
           textAlign = TextAlign.Center,
           modifier = Modifier.fillMaxWidth(),

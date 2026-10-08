@@ -40,11 +40,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import cz.app72h.asistent.R
 import cz.app72h.asistent.ui.common.MarkdownText
+import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.text.appText
 
 @Composable
 fun MessageBodyThinking(
@@ -66,7 +66,7 @@ fun MessageBodyThinking(
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       Text(
-        text = stringResource(R.string.show_thinking),
+        text = appText(AppText.CHAT_SHOW_THINKING),
         style = MaterialTheme.typography.bodyMedium,
         fontWeight = FontWeight.Medium,
       )
