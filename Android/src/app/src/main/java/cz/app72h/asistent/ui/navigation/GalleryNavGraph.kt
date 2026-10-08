@@ -42,6 +42,7 @@ import androidx.navigation.compose.composable
 import cz.app72h.asistent.customtasks.common.CustomTaskDataForBuiltinTask
 import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.pickStartModel
+import cz.app72h.asistent.data.readDevice
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.preparation.PreparationScreen
 import cz.app72h.asistent.ui.text.AppText
@@ -80,7 +81,8 @@ fun GalleryNavHost(
 
 @Composable
 private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
-  val activity = LocalContext.current as? Activity
+  val context = LocalContext.current
+  val activity = context as? Activity
   val uiState by modelManagerViewModel.uiState.collectAsState()
   if (uiState.loadingModelAllowlist) {
     return
@@ -100,12 +102,14 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
         modelManagerViewModel.developerOptions.preferredModel(customTask.task.models.map { it.name })
       }
     }
+  val ramGb = remember { readDevice(context).ramGb }
   // Tasks get their models once the bundled model list has been loaded.
   val startModel =
     chatTask?.let { customTask ->
       pickStartModel(
         models = customTask.task.models,
         isDownloaded = uiState::isDownloaded,
+        ramGb = ramGb,
         preferred = developerModel,
       )
     }

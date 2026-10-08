@@ -16,42 +16,62 @@
 
 package cz.app72h.asistent.data
 
+import cz.app72h.asistent.core.Tier
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class StartModelTest {
-  private val gemma = Model(name = "Gemma-4-E2B-it")
-  private val qwen = Model(name = "Qwen2.5-1.5B-Instruct")
+  private val gemma = Model(name = "Gemma-4-E2B-it", tier = Tier.SKILLS)
+  private val qwen = Model(name = "Qwen2.5-1.5B-Instruct", tier = Tier.CARD_SEARCH)
+  private val models = listOf(qwen, gemma)
+
+  private fun pick(downloaded: Set<Model>, ramGb: Int = 8, preferred: String? = null) =
+    pickStartModel(models, isDownloaded = { it in downloaded }, ramGb = ramGb, preferred = preferred)
 
   @Test
-  fun prefersAModelThatIsAlreadyDownloaded() {
-    assertEquals(qwen, pickStartModel(listOf(gemma, qwen), isDownloaded = { it == qwen }))
+  fun opensTheBestDownloadedModelThePhoneSupports() {
+    assertEquals(gemma, pick(downloaded = setOf(gemma, qwen), ramGb = 8))
   }
 
   @Test
-  fun fallsBackToTheFirstModelInTheList() {
-    assertEquals(gemma, pickStartModel(listOf(gemma, qwen), isDownloaded = { false }))
+  fun aModelTooBigForThePhoneIsPassedOverIfAnotherIsDownloaded() {
+    assertEquals(qwen, pick(downloaded = setOf(gemma, qwen), ramGb = 6))
   }
 
   @Test
-  fun noModelsMeansNoStartModel() {
-    assertNull(pickStartModel(emptyList(), isDownloaded = { true }))
+  fun aModelTooBigForThePhoneStillOpensIfItIsTheOnlyOneDownloaded() {
+    // Chosen under "Advanced" in Preparation.
+    assertEquals(gemma, pick(downloaded = setOf(gemma), ramGb = 4))
   }
 
   @Test
-  fun theDevelopersChosenModelWinsEvenWhenNotDownloaded() {
-    assertEquals(
-      gemma,
-      pickStartModel(listOf(gemma, qwen), isDownloaded = { it == qwen }, preferred = gemma.name),
-    )
+  fun neverOpensAModelThatIsNotDownloadedWhenAnotherIs() {
+    assertEquals(qwen, pick(downloaded = setOf(qwen), ramGb = 8))
+  }
+
+  @Test
+  fun theDevelopersChosenModelWinsWhenItIsDownloaded() {
+    assertEquals(qwen, pick(downloaded = setOf(gemma, qwen), preferred = qwen.name))
+  }
+
+  @Test
+  fun theDevelopersChosenModelIsIgnoredWhenNotDownloaded() {
+    assertEquals(qwen, pick(downloaded = setOf(qwen), preferred = gemma.name))
   }
 
   @Test
   fun aPreferredModelThatIsNotInTheListIsIgnored() {
-    assertEquals(
-      qwen,
-      pickStartModel(listOf(gemma, qwen), isDownloaded = { it == qwen }, preferred = "Gemma3-1B"),
-    )
+    assertEquals(gemma, pick(downloaded = setOf(gemma, qwen), preferred = "Gemma3-1B"))
+  }
+
+  @Test
+  fun withNothingDownloadedFallsBackToTheFirstModelInTheList() {
+    assertEquals(qwen, pick(downloaded = emptySet()))
+  }
+
+  @Test
+  fun noModelsMeansNoStartModel() {
+    assertNull(pickStartModel(emptyList(), isDownloaded = { true }, ramGb = 8))
   }
 }

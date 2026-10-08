@@ -16,16 +16,26 @@
 
 package cz.app72h.asistent.data
 
+import cz.app72h.asistent.core.Tier
+
 /**
- * The model the chat opens with: the [preferred] one chosen on the developer screen if it is in
- * the list, else a model that is already on the phone if there is one, otherwise the first model
- * of the bundled list (the chat then offers to download it).
+ * The model the chat opens with, in every build:
+ * 1. the [preferred] one chosen on the developer screen, if it is downloaded;
+ * 2. else the downloaded model of the strongest [Tier] the phone's RAM ([ramGb]) supports;
+ * 3. else any downloaded model (e.g. one too big for the phone, chosen under "Advanced");
+ * 4. else the first model of the list (Preparation is shown until one is downloaded).
  */
 fun pickStartModel(
   models: List<Model>,
   isDownloaded: (Model) -> Boolean,
+  ramGb: Int,
   preferred: String? = null,
-): Model? =
-  models.firstOrNull { it.name == preferred }
-    ?: models.firstOrNull(isDownloaded)
+): Model? {
+  val downloaded = models.filter(isDownloaded)
+  return downloaded.firstOrNull { it.name == preferred }
+    ?: Tier.entries.firstNotNullOfOrNull { tier ->
+      if (ramGb < tier.minRamGb) null else downloaded.firstOrNull { it.tier == tier }
+    }
+    ?: downloaded.firstOrNull()
     ?: models.firstOrNull()
+}
