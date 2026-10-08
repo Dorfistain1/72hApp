@@ -26,9 +26,11 @@ import cz.app72h.asistent.agent.sessions.LlmSessionManager
 import cz.app72h.asistent.agent.sessions.generateSessionId
 import cz.app72h.asistent.common.SystemPromptHelper
 import cz.app72h.asistent.common.processLlmResponse
+import cz.app72h.asistent.core.AnswerEngine
 import cz.app72h.asistent.core.AnswerSettings
 import cz.app72h.asistent.core.Assistant
 import cz.app72h.asistent.core.CardSearchAssistant
+import cz.app72h.asistent.core.DeveloperOptions
 import cz.app72h.asistent.core.Speaker
 import cz.app72h.asistent.core.Turn
 import cz.app72h.asistent.data.CardSearchRepository
@@ -79,6 +81,8 @@ open class LlmChatViewModelBase(
   /** Holds the Citizen's answer settings. */
   private val dataStoreRepository: DataStoreRepository,
   private val cardSearchRepository: CardSearchRepository,
+  /** Which answer engine answers; chosen on the developer screen in the dev build. */
+  private val developerOptions: DeveloperOptions,
 ) : ChatViewModel(runtimeExecutor, llmSessionManager) {
   private val _uiSystemPrompt = MutableStateFlow("")
   val uiSystemPrompt = _uiSystemPrompt.asStateFlow()
@@ -171,18 +175,22 @@ open class LlmChatViewModelBase(
       // finished downloading.
       cardSearchRepository.prepare(model)
       val knowledgeBase = knowledgeBaseRepository.knowledgeBase
-      val assistant: Assistant =
-        CardSearchAssistant(
-          knowledgeBase = knowledgeBase,
-          search = cardSearchRepository.cardSearch(knowledgeBase),
-          llm =
-            AgentExecutorLlmRuntime(
-              executor = runtimeExecutor,
-              model = model,
-              taskId = currentTaskId,
-              sessionId = currentSessionId,
-            ),
+      val llm =
+        AgentExecutorLlmRuntime(
+          executor = runtimeExecutor,
+          model = model,
+          taskId = currentTaskId,
+          sessionId = currentSessionId,
         )
+      val assistant: Assistant =
+        when (developerOptions.engine()) {
+          AnswerEngine.CARD_SEARCH ->
+            CardSearchAssistant(
+              knowledgeBase = knowledgeBase,
+              search = cardSearchRepository.cardSearch(knowledgeBase),
+              llm = llm,
+            )
+        }
       val settings =
         AnswerSettings(
           citizenLanguage = knowledgeBaseRepository.citizenLanguage(),
@@ -487,6 +495,7 @@ constructor(
   knowledgeBaseRepository: KnowledgeBaseRepository,
   dataStoreRepository: DataStoreRepository,
   cardSearchRepository: CardSearchRepository,
+  developerOptions: DeveloperOptions,
 ) :
   LlmChatViewModelBase(
     systemPromptRepository,
@@ -496,6 +505,7 @@ constructor(
     knowledgeBaseRepository,
     dataStoreRepository,
     cardSearchRepository,
+    developerOptions,
   )
 
 /** The message as a conversation turn for the Assistant; null for system messages. */

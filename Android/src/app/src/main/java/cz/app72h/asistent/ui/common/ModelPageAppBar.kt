@@ -16,6 +16,7 @@
 
 package cz.app72h.asistent.ui.common
 
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,17 +44,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
 import cz.app72h.asistent.R
+import cz.app72h.asistent.core.HiddenTaps
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelCapability
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.data.convertValueToTargetType
+import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAPS
+import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAP_GAP_MS
+import cz.app72h.asistent.ui.developer.developerScreen
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 
 import com.google.ai.edge.litertlm.Capabilities
@@ -83,6 +89,11 @@ fun ModelPageAppBar(
 ) {
   var showConfigDialog by remember { mutableStateOf(false) }
   var showAnswerSettingsDialog by remember { mutableStateOf(false) }
+  val devScreen = developerScreen
+  var showDeveloperScreen by remember { mutableStateOf(false) }
+  val hiddenTaps = remember {
+    HiddenTaps(required = DEVELOPER_SCREEN_TAPS, maxGapMs = DEVELOPER_SCREEN_TAP_GAP_MS)
+  }
   val modelManagerUiState by modelManagerViewModel.uiState.collectAsState()
   val context = LocalContext.current
   val curDownloadStatus = modelManagerUiState.modelDownloadStatus[model.name]
@@ -96,8 +107,18 @@ fun ModelPageAppBar(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp),
       ) {
-        // Task type.
+        // Task type. In the dev build, tapping it quickly DEVELOPER_SCREEN_TAPS times opens the
+        // hidden developer screen; in prod there is nothing to open.
+        val titleModifier =
+          if (devScreen == null) Modifier
+          else
+            Modifier.pointerInput(Unit) {
+              detectTapGestures {
+                if (hiddenTaps.tap(System.currentTimeMillis())) showDeveloperScreen = true
+              }
+            }
         Row(
+          modifier = titleModifier,
           verticalAlignment = Alignment.CenterVertically,
           horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -190,6 +211,18 @@ fun ModelPageAppBar(
       }
     },
   )
+
+  if (devScreen != null && showDeveloperScreen) {
+    devScreen.Show(
+      task = task,
+      currentModel = model,
+      modelManagerViewModel = modelManagerViewModel,
+      // Like the model picker: no switching while a model loads or an answer is generated.
+      canChooseModel = !isModelInitializing && !inProgress,
+      onModelChosen = { chosen -> if (chosen.name != model.name) onModelSelected(model, chosen) },
+      onDismissed = { showDeveloperScreen = false },
+    )
+  }
 
   if (showAnswerSettingsDialog) {
     AnswerSettingsDialog(

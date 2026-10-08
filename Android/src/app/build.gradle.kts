@@ -45,6 +45,18 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
+  // dev: the team's build, with the developer screen (and, with #17, Draft Sync).
+  // prod: the Citizens' build. Distinct ids and names, so both install side by side.
+  flavorDimensions += "audience"
+  productFlavors {
+    create("dev") {
+      dimension = "audience"
+      applicationIdSuffix = ".dev"
+      versionNameSuffix = "-dev"
+    }
+    create("prod") { dimension = "audience" }
+  }
+
   buildTypes {
     release {
       isMinifyEnabled = false

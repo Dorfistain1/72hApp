@@ -43,6 +43,9 @@ message Settings {
   // Answer settings. Both default to false, so Guesses start off and shortening starts on.
   bool allow_guesses = 12;
   bool full_length_answers = 13;
+  // Developer screen choices (dev build only; prod never reads them). Empty means "not chosen".
+  string developer_engine = 14;
+  string developer_model = 15;
 }
 
 message UserData {

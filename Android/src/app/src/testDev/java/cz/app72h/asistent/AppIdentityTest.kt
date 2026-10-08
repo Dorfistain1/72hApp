@@ -16,13 +16,26 @@
 
 package cz.app72h.asistent
 
+import cz.app72h.asistent.core.Flavour
+import cz.app72h.asistent.ui.developer.developerScreen
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Test
 
-/** Guards the app's own identity so it installs beside Google's Edge Gallery. See docs/naming.md. */
+/** Guards the team's build: an id of its own, so it installs beside the prod build. */
 class AppIdentityTest {
   @Test
-  fun applicationIdIsOurs() {
-    assertEquals("cz.app72h.asistent", BuildConfig.APPLICATION_ID)
+  fun applicationIdIsTheDevOne() {
+    assertEquals("cz.app72h.asistent.dev", BuildConfig.APPLICATION_ID)
+  }
+
+  @Test
+  fun theBuildIsDev() {
+    assertEquals(Flavour.DEV, appFlavour)
+  }
+
+  @Test
+  fun thereIsADeveloperScreen() {
+    assertNotNull(developerScreen)
   }
 }

@@ -223,7 +223,8 @@ fun Context.createTempPictureUri(
 
   return FileProvider.getUriForFile(
     applicationContext,
-    "cz.app72h.asistent.provider" /* {applicationId}.provider */,
+    // Must match the manifest's ${applicationId}.provider, which differs per flavour.
+    "${applicationContext.packageName}.provider",
     tempFile,
   )
 }

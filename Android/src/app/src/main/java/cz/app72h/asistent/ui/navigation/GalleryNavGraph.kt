@@ -27,6 +27,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -86,6 +87,14 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
   }
 
   val chatTask = modelManagerViewModel.getCustomTaskByTaskId(id = BuiltInTaskId.LLM_CHAT)
+  // The model chosen on the developer screen (dev build only), read once rather than on every
+  // download progress update.
+  val developerModel =
+    remember(chatTask) {
+      chatTask?.let { customTask ->
+        modelManagerViewModel.developerOptions.preferredModel(customTask.task.models.map { it.name })
+      }
+    }
   // Tasks get their models once the bundled model list has been loaded.
   val startModel =
     chatTask?.let { customTask ->
@@ -94,6 +103,7 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
         isDownloaded = {
           uiState.modelDownloadStatus[it.name]?.status == ModelDownloadStatusType.SUCCEEDED
         },
+        preferred = developerModel,
       )
     }
   if (chatTask == null || startModel == null) {
