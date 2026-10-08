@@ -79,3 +79,7 @@ _Avoid_: Level, mode, device class
 **Citizen Profile**:
 A short free-text description the Citizen writes about their own situation (e.g. job, household, health), shown in the app as "About Me". Kept only on the phone and given to the Assistant so it can choose and order Knowledge Card guidance for that situation; it never adds guidance of its own.
 _Avoid_: Memory, user profile, personal data
+
+**Accelerator**:
+The chip in the Citizen's phone that runs the Assistant: the CPU (default, works on every phone) or the GPU (faster on some phones, but on others it makes the Assistant answer nonsense). The Citizen can switch it in Answer Settings; the choice applies to the phone, not to one model.
+_Avoid_: Backend, hardware, processor
