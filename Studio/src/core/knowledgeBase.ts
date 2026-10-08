@@ -1,0 +1,506 @@
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  runTransaction,
+  serverTimestamp,
+  type DocumentData,
+  type Timestamp,
+} from 'firebase/firestore';
+import { listMembers, memberName } from './access';
+import type { Studio } from './studio';
+
+/** A language code from the Knowledge Base's language list, e.g. `cs`. */
+export type Language = string;
+
+/** One language's version of a Knowledge Card; the fields of the snapshot contract's Card Version. */
+export interface CardVersion {
+  title: string;
+  /** Markdown. */
+  body: string;
+  keywords: string[];
+}
+
+/** A topic folder under Knowledge Cards. `parent` null: directly under Knowledge Cards. */
+export interface FolderContent {
+  type: 'folder';
+  name: string;
+  parent: string | null;
+}
+
+export interface CardContent {
+  type: 'card';
+  /** The topic folder holding the card; null: directly under Knowledge Cards. */
+  folder: string | null;
+  isTip: boolean;
+  /** Image ids, in display order. */
+  images: string[];
+  versions: Record<Language, CardVersion>;
+}
+
+/** The Assistant's instructions, per language: one fixed item. */
+export interface AssistantInstructionsContent {
+  type: 'assistantInstructions';
+  texts: Record<Language, string>;
+}
+
+/** One App Text: a key and its wording per language. */
+export interface AppTextContent {
+  type: 'appText';
+  key: string;
+  texts: Record<Language, string>;
+}
+
+export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent;
+
+/** The id of the one Assistant Instructions item. Ids with `:` never clash with card ids. */
+export const ASSISTANT_INSTRUCTIONS = 'assistant:instructions';
+
+/** What the Add action creates; each type lands in its own section. */
+export type NewItem =
+  | { type: 'folder'; name: string; parent: string | null }
+  | { type: 'card'; folder: string | null; language: Language; title: string }
+  | { type: 'appText'; key: string };
+
+/** Why a version of an item was saved. */
+export type HistoryAction = 'create' | 'save' | 'restore' | 'delete';
+
+export type TreeNode =
+  | { kind: 'folder'; id: string; name: string; children: TreeNode[] }
+  | { kind: 'card'; id: string; title: string };
+
+/** The Draft as the tree shows it, one entry per fixed section. */
+export interface KnowledgeBaseTree {
+  cards: TreeNode[];
+  /** Images arrive with the Images section (#16). */
+  images: never[];
+  assistantInstructions: { kind: 'assistantInstructions'; id: typeof ASSISTANT_INSTRUCTIONS };
+  appTexts: { kind: 'appText'; id: string; key: string }[];
+}
+
+/** An item of the Draft as last saved. */
+export interface Item<C extends ItemContent = ItemContent> {
+  id: string;
+  content: C;
+  /** Counts the item's saves; 1 is its creation. */
+  version: number;
+  deleted: boolean;
+}
+
+/** An item with this id or App Text key already exists. */
+export class ItemExistsError extends Error {
+  constructor(id: string) {
+    super(`An item "${id}" already exists.`);
+    this.name = 'ItemExistsError';
+  }
+}
+
+/** The item as someone else saved it after it was opened. */
+export interface TheirVersion {
+  content: ItemContent;
+  version: number;
+  /** Their save deleted the item. */
+  deleted: boolean;
+  /** Name and surname of the team member who saved it. */
+  author: string;
+  authorUid: string;
+  savedAt: Date;
+}
+
+/** A save refused because someone else saved the same item first: both versions, for the Author to choose from. */
+export interface SaveConflict {
+  id: string;
+  /** What the Author tried to save. */
+  mine: ItemContent;
+  /** The item as it is saved now. */
+  theirs: TheirVersion;
+}
+
+/** The item was saved by someone else after it was opened; saving now would overwrite their changes. */
+export class ItemChangedError extends Error {
+  constructor(readonly conflict: SaveConflict) {
+    super(`${conflict.theirs.author} saved this item in the meantime. Nothing was saved.`);
+    this.name = 'ItemChangedError';
+  }
+}
+
+/** No item with this id in the Draft. */
+export class ItemNotFoundError extends Error {
+  constructor(id: string) {
+    super(`No item "${id}" in the Draft.`);
+    this.name = 'ItemNotFoundError';
+  }
+}
+
+function items(studio: Studio) {
+  return collection(studio.db, 'draft', 'kb', 'items');
+}
+
+/** Adds an item to the Draft and returns its id. */
+export async function addItem(studio: Studio, item: NewItem): Promise<string> {
+  if (item.type === 'folder') {
+    const id = `folder:${randomId()}`;
+    await save(studio, id, { type: 'folder', name: item.name, parent: item.parent }, 'create');
+    return id;
+  }
+  if (item.type === 'appText') {
+    const id = `text:${item.key}`;
+    await save(studio, id, { type: 'appText', key: item.key, texts: {} }, 'create');
+    return id;
+  }
+  const card: CardContent = {
+    type: 'card',
+    folder: item.folder,
+    isTip: false,
+    images: [],
+    versions: { [item.language]: { title: item.title, body: '', keywords: [] } },
+  };
+  // A card's id is its snapshot id: made from the title once, never reused, even after deletion.
+  const base = slug(item.title);
+  for (let n = 1; ; n++) {
+    const id = n === 1 ? base : `${base}-${n}`;
+    try {
+      await save(studio, id, card, 'create');
+      return id;
+    } catch (error) {
+      if (!(error instanceof ItemExistsError)) throw error;
+    }
+  }
+}
+
+/** One recorded save of an item. */
+export interface HistoryEntry {
+  version: number;
+  action: HistoryAction;
+  /** Name and surname of the team member who saved it. */
+  author: string;
+  authorUid: string;
+  savedAt: Date;
+  content: ItemContent;
+  /** Whether this save deleted the item. */
+  deleted: boolean;
+  /** For a restore: the version brought back. */
+  restoredFrom?: number;
+}
+
+/** Every recorded save of an item, newest first. */
+export async function itemHistory(studio: Studio, id: string): Promise<HistoryEntry[]> {
+  const [snapshot, names] = await Promise.all([
+    getDocs(query(collection(items(studio), id, 'history'), orderBy('version', 'desc'))),
+    memberNames(studio),
+  ]);
+  return snapshot.docs.map((d) => {
+    const data = d.data();
+    return {
+      version: data.version,
+      action: data.action,
+      author: names.get(data.savedBy) ?? 'Unknown author',
+      authorUid: data.savedBy,
+      savedAt: (data.savedAt as Timestamp).toDate(),
+      content: data.content,
+      deleted: data.deleted === true,
+      ...(typeof data.restoredFrom === 'number' ? { restoredFrom: data.restoredFrom } : {}),
+    };
+  });
+}
+
+/** Opens an item of the Draft. */
+export async function loadItem(studio: Studio, id: string): Promise<Item> {
+  const snapshot = await getDoc(doc(items(studio), id));
+  if (!snapshot.exists()) {
+    // The Assistant Instructions always exist, empty until first saved.
+    if (id === ASSISTANT_INSTRUCTIONS) return { id, content: { type: 'assistantInstructions', texts: {} }, version: 0, deleted: false };
+    throw new ItemNotFoundError(id);
+  }
+  return toItem(id, snapshot.data());
+}
+
+/**
+ * Saves an item's new content; the save is recorded in its history.
+ * `openedVersion`: the version the content was edited from; if the item has moved on since, nothing is saved.
+ */
+export async function saveItem(studio: Studio, id: string, content: ItemContent, openedVersion?: number): Promise<void> {
+  await save(studio, id, content, 'save', { openedVersion });
+}
+
+/** How the Author settles a save conflict: keep their own version, keep the other one, or a version combined by hand. */
+export type Resolution = { keep: 'mine' } | { keep: 'theirs' } | { combined: ItemContent };
+
+/**
+ * Settles a save conflict and returns the item as it now stands. Keeping theirs saves nothing;
+ * otherwise the chosen content is saved over theirs, which stays in history.
+ * If yet another save came in meanwhile, this conflicts again.
+ */
+export async function resolveConflict(studio: Studio, conflict: SaveConflict, resolution: Resolution): Promise<Item> {
+  const { id, theirs } = conflict;
+  if ('keep' in resolution && resolution.keep === 'theirs') {
+    return { id, content: theirs.content, version: theirs.version, deleted: theirs.deleted };
+  }
+  const content = 'combined' in resolution ? resolution.combined : conflict.mine;
+  await saveItem(studio, id, content, theirs.version);
+  return { id, content, version: theirs.version + 1, deleted: false };
+}
+
+/** A topic folder cannot be moved into itself or into one of its own folders. */
+export class FolderIntoItselfError extends Error {
+  constructor() {
+    super('A folder cannot be moved into itself or into one of its own folders.');
+    this.name = 'FolderIntoItselfError';
+  }
+}
+
+export async function renameFolder(studio: Studio, id: string, name: string): Promise<void> {
+  const { content, version } = await loadItem(studio, id);
+  if (content.type !== 'folder') throw new Error(`"${id}" is not a topic folder.`);
+  await save(studio, id, { ...content, name }, 'save', { openedVersion: version });
+}
+
+/** Moves a card or a topic folder into a topic folder; `folder` null: directly under Knowledge Cards. */
+export async function moveItem(studio: Studio, id: string, folder: string | null): Promise<void> {
+  const { content, version } = await loadItem(studio, id);
+  // A save landing between loading and saving is not overwritten: the move is refused instead.
+  if (content.type === 'card') {
+    await save(studio, id, { ...content, folder }, 'save', { openedVersion: version });
+  } else if (content.type === 'folder') {
+    if (withinFolder(await liveItems(studio), folder, id)) throw new FolderIntoItselfError();
+    await save(studio, id, { ...content, parent: folder }, 'save', { openedVersion: version });
+  } else {
+    throw new Error(`"${id}" cannot be moved.`);
+  }
+}
+
+/** Brings back an older version of an item as its newest version. */
+export async function restoreVersion(studio: Studio, id: string, version: number): Promise<void> {
+  const snapshot = await getDoc(doc(items(studio), id, 'history', String(version)));
+  if (!snapshot.exists()) throw new ItemNotFoundError(`${id}@${version}`);
+  let content = snapshot.data().content as ItemContent;
+  // The item's topic folder may have been deleted since; it then lands directly under Knowledge Cards.
+  // A folder's old place may also sit inside the folder by now.
+  const liveList = await liveItems(studio);
+  const live = new Set(liveList.map((i) => i.id));
+  if (content.type === 'card' && content.folder !== null && !live.has(content.folder)) content = { ...content, folder: null };
+  if (content.type === 'folder' && content.parent !== null && (!live.has(content.parent) || withinFolder(liveList, content.parent, id))) {
+    content = { ...content, parent: null };
+  }
+  await save(studio, id, content, 'restore', { restoredFrom: version });
+}
+
+/** A topic folder must be emptied before it is deleted. */
+export class FolderNotEmptyError extends Error {
+  constructor() {
+    super('This folder still holds cards or folders. Move or delete them first.');
+    this.name = 'FolderNotEmptyError';
+  }
+}
+
+/** Deletes an item: it leaves the tree, and the deletion is recorded in its history so it can be restored. */
+export async function deleteItem(studio: Studio, id: string): Promise<void> {
+  if (id === ASSISTANT_INSTRUCTIONS) throw new Error('The Assistant Instructions cannot be deleted.');
+  const { content } = await loadItem(studio, id);
+  if (content.type === 'folder') {
+    const inside = (await liveItems(studio)).some(
+      (i) => (i.content.type === 'card' && i.content.folder === id) || (i.content.type === 'folder' && i.content.parent === id),
+    );
+    if (inside) throw new FolderNotEmptyError();
+  }
+  await save(studio, id, content, 'delete', { deleted: true });
+}
+
+/** A deleted item, as the recovery list shows it. Restore its newest version to bring it back. */
+export interface DeletedItem {
+  id: string;
+  type: ItemContent['type'];
+  label: string;
+  /** The deletion's version: restoring it brings the item back as it was. */
+  version: number;
+  deletedBy: string;
+  deletedAt: Date;
+}
+
+/** Deleted items, most recently deleted first. */
+export async function deletedItems(studio: Studio): Promise<DeletedItem[]> {
+  const [snapshot, names] = await Promise.all([getDocs(items(studio)), memberNames(studio)]);
+  return snapshot.docs
+    .filter((d) => d.data().deleted === true)
+    .map((d) => {
+      const data = d.data();
+      const content = data.content as ItemContent;
+      return {
+        id: d.id,
+        type: content.type,
+        label: itemLabel(d.id, content),
+        version: data.version as number,
+        deletedBy: names.get(data.savedBy) ?? 'Unknown author',
+        deletedAt: (data.savedAt as Timestamp).toDate(),
+      };
+    })
+    .sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
+}
+
+/** How an item is named in lists: a folder's name, a card's title, an App Text's key. */
+export function itemLabel(id: string, content: ItemContent): string {
+  switch (content.type) {
+    case 'folder':
+      return content.name;
+    case 'card':
+      return cardTitle(content) ?? id;
+    case 'appText':
+      return content.key;
+    case 'assistantInstructions':
+      return 'Assistant Instructions';
+  }
+}
+
+/** Every save writes the item and its history entry together. */
+async function save(
+  studio: Studio,
+  id: string,
+  content: ItemContent,
+  action: HistoryAction,
+  options: { deleted?: boolean; restoredFrom?: number; openedVersion?: number } = {},
+): Promise<void> {
+  const ref = doc(items(studio), id);
+  const theirs = await runTransaction(studio.db, async (tx) => {
+    const current = await tx.get(ref);
+    if (action === 'create' && current.exists()) throw new ItemExistsError(id);
+    const stored = current.exists() ? (current.data().version as number) : 0;
+    // Saved over since it was opened: nothing is written; the caller gets their version.
+    if (options.openedVersion !== undefined && options.openedVersion !== stored) return current.data() ?? null;
+    const version = stored + 1;
+    const saved = {
+      content,
+      deleted: options.deleted ?? false,
+      version,
+      savedBy: studio.auth.currentUser?.uid ?? '',
+      savedAt: serverTimestamp(),
+    };
+    tx.set(ref, saved);
+    const restored = options.restoredFrom === undefined ? {} : { restoredFrom: options.restoredFrom };
+    tx.set(doc(ref, 'history', String(version)), { ...saved, action, ...restored });
+    return undefined;
+  });
+  if (theirs === undefined) return;
+  if (theirs === null) throw new ItemNotFoundError(id);
+  const names = await memberNames(studio);
+  throw new ItemChangedError({
+    id,
+    mine: content,
+    theirs: {
+      content: theirs.content,
+      version: theirs.version,
+      deleted: theirs.deleted === true,
+      author: names.get(theirs.savedBy) ?? 'Unknown author',
+      authorUid: theirs.savedBy,
+      savedAt: (theirs.savedAt as Timestamp).toDate(),
+    },
+  });
+}
+
+/** Each team member's name and surname, by uid. */
+async function memberNames(studio: Studio): Promise<Map<string, string>> {
+  return new Map((await listMembers(studio)).map((m) => [m.uid, memberName(m)]));
+}
+
+/** The current Draft, arranged as the tree's sections. Deleted items are left out. */
+export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTree> {
+  const live = await liveItems(studio);
+  const appTexts = live
+    .flatMap((i) => (i.content.type === 'appText' ? [{ kind: 'appText' as const, id: i.id, key: i.content.key }] : []))
+    .sort((a, b) => a.key.localeCompare(b.key));
+  return {
+    cards: children(live, null),
+    images: [],
+    assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
+    appTexts,
+  };
+}
+
+/** A Knowledge Card in the snapshot contract's shape (`contract/snapshot.md`). */
+export interface SnapshotCard {
+  id: string;
+  /** Topic folder names, outermost first. */
+  folder: string[];
+  isTip: boolean;
+  images: string[];
+  versions: Record<Language, CardVersion>;
+}
+
+/** The Draft's Knowledge Cards as the snapshot contract lists them. */
+export async function snapshotCards(studio: Studio): Promise<SnapshotCard[]> {
+  const live = await liveItems(studio);
+  const folders = new Map(
+    live.flatMap((i) => (i.content.type === 'folder' ? [[i.id, i.content] as const] : [])),
+  );
+  const path = (folder: string | null): string[] => {
+    const f = folder === null ? undefined : folders.get(folder);
+    return f ? [...path(f.parent), f.name] : [];
+  };
+  return live.flatMap((i) => {
+    const c = i.content;
+    if (c.type !== 'card') return [];
+    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images, versions: c.versions }];
+  });
+}
+
+/** Whether `folder` is the folder `id` or lies somewhere inside it. */
+function withinFolder(live: Item[], folder: string | null, id: string): boolean {
+  const byId = new Map(live.map((i) => [i.id, i.content]));
+  const seen = new Set<string>();
+  let f = folder;
+  while (f !== null && !seen.has(f)) {
+    if (f === id) return true;
+    seen.add(f);
+    const above = byId.get(f);
+    f = above?.type === 'folder' ? above.parent : null;
+  }
+  return false;
+}
+
+async function liveItems(studio: Studio): Promise<Item[]> {
+  const snapshot = await getDocs(items(studio));
+  return snapshot.docs.map((d) => toItem(d.id, d.data())).filter((i) => !i.deleted);
+}
+
+/** Folders first, then cards; each alphabetically. */
+function children(live: Item[], parent: string | null): TreeNode[] {
+  const folders: TreeNode[] = [];
+  const cards: TreeNode[] = [];
+  for (const item of live) {
+    const c = item.content;
+    if (c.type === 'folder' && c.parent === parent) {
+      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id) });
+    } else if (c.type === 'card' && c.folder === parent) {
+      cards.push({ kind: 'card', id: item.id, title: cardTitle(c) ?? item.id });
+    }
+  }
+  const label = (n: TreeNode) => (n.kind === 'folder' ? n.name : n.title);
+  const byLabel = (a: TreeNode, b: TreeNode) => label(a).localeCompare(label(b), undefined, { sensitivity: 'base' });
+  return [...folders.sort(byLabel), ...cards.sort(byLabel)];
+}
+
+function cardTitle(card: CardContent): string | undefined {
+  return Object.values(card.versions)[0]?.title;
+}
+
+function toItem(id: string, data: DocumentData): Item {
+  return { id, content: data.content as ItemContent, version: data.version, deleted: data.deleted === true };
+}
+
+/** A card id the snapshot contract accepts: lowercase letters, digits, single hyphens. */
+function slug(title: string): string {
+  const s = title
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  return s || 'card';
+}
+
+function randomId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(8));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+}

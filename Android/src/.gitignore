@@ -29,3 +29,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# IDE build output (VS Code Java/Kotlin extension)
+bin/
