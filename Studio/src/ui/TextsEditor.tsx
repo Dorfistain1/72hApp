@@ -33,7 +33,7 @@ export function TextsEditor({
     <div className="card-editor" onKeyDown={saveOnShortcut}>
       <div className="card-column">
         <section className="card-sheet item-sheet" lang={EDITING_LANGUAGE}>
-          <p className="card-place">{isInstructions ? 'Assistant Instructions' : 'App Text'}</p>
+          {!isInstructions && <p className="card-place">App Text</p>}
           <h1 className="card-title">{isInstructions ? 'Assistant Instructions' : <code>{content.key}</code>}</h1>
           <label htmlFor="item-text" className="item-label">
             {isInstructions ? 'How the Assistant answers Citizens' : 'Wording shown in the app'}
@@ -58,7 +58,7 @@ export function TextsEditor({
             </button>
           )}
           <span className={`save-status ${status?.kind ?? ''}`} role="status">
-            {status?.text ?? (dirty ? 'Unsaved changes' : '')}
+            {status?.text ?? (dirty ? 'Unsaved changes. Ctrl+S saves.' : '')}
           </span>
         </div>
       </div>

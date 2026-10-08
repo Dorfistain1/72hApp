@@ -85,8 +85,12 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
       <header className="topbar">
         <strong>72h Studio</strong>
         <span className="spacer" />
-        {member.role === 'publisher' && <button onClick={() => open({ kind: 'team' })}>Team</button>}
-        <span>
+        {member.role === 'publisher' && (
+          <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
+            Team
+          </button>
+        )}
+        <span className="topbar-member">
           {member.name} {member.surname} ({member.role === 'publisher' ? 'Publisher' : 'Author'})
         </span>
         <button onClick={signOut}>Sign out</button>

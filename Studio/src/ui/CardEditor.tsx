@@ -60,12 +60,15 @@ export function CardEditor({
             <label className="visually-hidden" htmlFor="card-title">
               Title
             </label>
-            <input
+            {/* A textarea so a long title wraps; it stays one line of text. */}
+            <textarea
               id="card-title"
               className="card-title"
+              rows={1}
               value={version.title}
               placeholder="Card title"
-              onChange={(e) => editVersion({ title: e.target.value })}
+              onChange={(e) => editVersion({ title: e.target.value.replace(/\s*\n\s*/g, ' ') })}
+              onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
             <Keywords keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
             <button
@@ -92,7 +95,7 @@ export function CardEditor({
             Delete card
           </button>
           <span className={`save-status ${status?.kind ?? ''}`} role="status">
-            {status?.text ?? (dirty ? 'Unsaved changes' : '')}
+            {status?.text ?? (dirty ? 'Unsaved changes. Ctrl+S saves.' : '')}
           </span>
         </div>
       </div>

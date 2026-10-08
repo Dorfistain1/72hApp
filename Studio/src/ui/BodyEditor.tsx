@@ -35,8 +35,8 @@ export function BodyEditor({ markdown, onChange }: { markdown: string; onChange:
   });
 
   const tools = [
-    { label: 'Bold', on: active.bold, run: () => editor.chain().focus().toggleBold().run() },
-    { label: 'Italic', on: active.italic, run: () => editor.chain().focus().toggleItalic().run() },
+    { label: 'Bold', className: 'tool-bold', on: active.bold, run: () => editor.chain().focus().toggleBold().run() },
+    { label: 'Italic', className: 'tool-italic', on: active.italic, run: () => editor.chain().focus().toggleItalic().run() },
     { label: 'Heading', on: active.heading, run: () => editor.chain().focus().toggleHeading({ level: 2 }).run() },
     { label: 'Bullets', on: active.bullets, run: () => editor.chain().focus().toggleBulletList().run() },
     { label: 'Steps', on: active.steps, run: () => editor.chain().focus().toggleOrderedList().run() },
@@ -46,7 +46,7 @@ export function BodyEditor({ markdown, onChange }: { markdown: string; onChange:
     <div className="body-editor">
       <div className="body-tools" role="toolbar" aria-label="Formatting">
         {tools.map((t) => (
-          <button key={t.label} type="button" aria-pressed={t.on} onClick={t.run}>
+          <button key={t.label} type="button" className={t.className} aria-pressed={t.on} onClick={t.run}>
             {t.label}
           </button>
         ))}
