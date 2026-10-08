@@ -34,6 +34,33 @@ it stops):
 - Publisher: `publisher@example.com` / `publisher-123`
 - Active invite link: <http://localhost:5173/join/dev-invite>
 
+### Starting and stopping the dev server
+
+Start it from `Studio/`:
+
+```sh
+npm run dev
+```
+
+Wait for Vite's `Local: http://localhost:5173/` line, then open that address.
+
+To stop it, press `Ctrl+C` in the same terminal. This shuts down Vite and the emulators together.
+
+If the terminal is gone, or a port is still taken on the next start (`Port 5173 is already in use`, or the emulators can't start on 8080 or 9099), kill whatever is still listening on the dev ports. In PowerShell on Windows:
+
+```powershell
+5173, 8080, 9099 | ForEach-Object {
+  Get-NetTCPConnection -LocalPort $_ -State Listen -ErrorAction SilentlyContinue |
+    ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }
+}
+```
+
+On macOS or Linux:
+
+```sh
+lsof -ti tcp:5173,8080,9099 | xargs kill
+```
+
 In dev the Studio connects to the emulators automatically
 (`src/firebase.ts`). To run Vite alone against a real project instead, set
 `VITE_USE_EMULATORS=false` and the `VITE_FIREBASE_*` values below.

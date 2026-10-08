@@ -1,11 +1,91 @@
 :root {
-  font-family: system-ui, sans-serif;
-  color: #1e1e1e;
-  background: #ffffff;
+  /* Workspace and ink */
+  --desk: #e8ecf0;
+  --paper: #ffffff;
+  --ink: #1b2430;
+  --ink-soft: #4f5b69;
+  --rule: #cdd4dc;
+  /* Civil-protection blue: focus and the main action */
+  --blue: #1f4e8c;
+  --blue-wash: #e3ebf6;
+  /* Signal yellow: only ever marks a Tip */
+  --signal: #f2c230;
+  /* Differences */
+  --removed: #a3261e;
+  --removed-wash: #fbe9e7;
+  --added: #2e6b3f;
+  --added-wash: #e6f2e9;
+
+  font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
+  font-size: 100%;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--paper);
 }
 
 body {
   margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+:focus-visible {
+  outline: 3px solid var(--blue);
+  outline-offset: 2px;
+}
+
+code {
+  font-family: ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  font-size: 0.875em;
+}
+
+/* Plain controls. :where() keeps them at zero specificity so every component class wins. */
+:where(button) {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  padding: 0.3125rem 0.875rem;
+  cursor: pointer;
+}
+
+:where(button):hover:not(:disabled) {
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+:where(button):disabled {
+  color: var(--ink-soft);
+  cursor: default;
+}
+
+:where(input:not([type='radio'], [type='checkbox']), select, textarea) {
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  background: var(--paper);
+  padding: 0.3125rem 0.5rem;
+}
+
+:where(input, select, textarea):hover:not(:focus) {
+  border-color: var(--ink-soft);
+}
+
+:where(input[type='radio']) {
+  accent-color: var(--blue);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .centered,
@@ -27,9 +107,35 @@ body {
   gap: 0.25rem;
 }
 
-.error {
-  color: #b00020;
+.access h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 800;
 }
+
+.access button {
+  margin-top: 0.5rem;
+  padding: 0.5rem;
+  border: 0;
+  background: var(--blue);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.access button:hover:not(:disabled) {
+  color: var(--paper);
+  background: var(--ink);
+}
+
+.error {
+  color: var(--removed);
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+/* Shell */
 
 .shell {
   display: grid;
@@ -44,8 +150,31 @@ body {
   align-items: center;
   gap: 0.75rem;
   padding: 0.4rem 0.75rem;
-  background: #2c2c2c;
-  color: #f0f0f0;
+  background: var(--ink);
+  color: var(--paper);
+  white-space: nowrap;
+}
+
+.topbar-member {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.topbar button {
+  background: none;
+  border: 1px solid var(--ink-soft);
+  padding: 0.125rem 0.625rem;
+}
+
+.topbar button:hover:not(:disabled),
+.topbar button[aria-current] {
+  border-color: var(--paper);
+  color: var(--paper);
+}
+
+.topbar :focus-visible {
+  outline-color: var(--paper);
 }
 
 .spacer {
@@ -53,36 +182,787 @@ body {
 }
 
 .tree {
-  background: #f3f3f3;
-  border-right: 1px solid #ddd;
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
   overflow: auto;
+  padding-bottom: 1rem;
 }
 
 .tree ul {
   list-style: none;
   margin: 0;
-  padding: 0.5rem 0;
+  padding: 0;
 }
 
-.tree li {
+/* What a folder holds hangs from an indent guide, as in VS Code. */
+.tree li > ul {
+  margin-left: 1.0625rem;
+  border-left: 1px solid var(--rule);
+}
+
+.tree-section {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 1rem 0.75rem 0.25rem;
+}
+
+.tree-section h2 {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.tree-section.muted h2 {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.tree-add {
+  border: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 0.875rem;
+  padding: 0.25rem 0;
+}
+
+.tree-add:hover {
+  text-decoration: underline;
+}
+
+.tree-toolbar .tree-add:first-child {
+  border: 1px solid var(--blue);
   padding: 0.25rem 0.75rem;
-  cursor: pointer;
-  user-select: none;
+  font-weight: 700;
 }
 
-.tree li:hover {
-  background: #e4e4e4;
+.tree-toolbar .tree-add:first-child:hover,
+.tree-toolbar .tree-add[aria-expanded='true'] {
+  background: var(--blue);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+.tree-new {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  margin: 0.5rem 0.75rem 0;
+  padding: 0.75rem;
+  background: var(--desk);
+  font-size: 0.875rem;
+}
+
+.tree-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 0.75rem 0;
+}
+
+.tree-toolbar .tree-add[aria-current] {
+  font-weight: 700;
+}
+
+.tree-new fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.tree-new legend {
+  font-weight: 700;
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.tree-new-type {
+  display: flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+
+.tree-new select {
+  max-width: 100%;
+}
+
+.tree-new-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.tree-new-actions button[type='submit'] {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--paper);
+  font-weight: 700;
+}
+
+.tree-new-actions button[type='submit']:hover:not(:disabled) {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--paper);
+}
+
+.tree-empty {
+  margin: 0.25rem 0.75rem;
+  font-size: 0.875rem;
+}
+
+.tree-card {
+  display: block;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-left: 3px solid transparent;
+  border-radius: 0;
+  background: none;
+  padding: 0.25rem 0.75rem 0.25rem 0.5625rem;
+  line-height: 1.3;
+}
+
+.tree-card:hover:not(:disabled) {
+  background: var(--desk);
+  color: inherit;
+}
+
+/* A folder is a container: its name in the weight of a section, with a folder tab. */
+.tree-card.tree-folder {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.tree-card.tree-folder::before {
+  content: '';
+  display: inline-block;
+  width: 0.875rem;
+  height: 0.6875rem;
+  margin-right: 0.375rem;
+  background: currentColor;
+  clip-path: polygon(0 0, 40% 0, 52% 20%, 100% 20%, 100% 100%, 0 100%);
+  vertical-align: -0.0625rem;
+}
+
+.tree-card[aria-current] {
+  border-left-color: var(--blue);
+  background: var(--blue-wash);
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .editor {
   overflow: auto;
-  padding: 1rem 1.5rem;
+  background: var(--desk);
+  padding: 2rem 2rem 3rem;
 }
 
-.hint {
-  color: #888;
+.editor > .hint {
+  margin: 0;
 }
 
 .team li {
   margin: 0.4rem 0;
+}
+
+/* Card editor: the card as a sheet of paper on the desk, history beside it */
+
+.card-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 42rem) minmax(16rem, 22rem);
+  gap: 2rem;
+  align-items: start;
+}
+
+.card-sheet {
+  position: relative;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left-width: 0;
+  padding: 2rem 2.5rem 2.5rem 3rem;
+}
+
+/* The left edge of the card. A Tip wears the hazard band of emergency signage. */
+.card-sheet::before {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: 0.375rem;
+  background: var(--rule);
+  transition: width 180ms ease-out;
+}
+
+.card-sheet.is-tip::before {
+  width: 1.25rem;
+  background: repeating-linear-gradient(-45deg, var(--signal) 0 0.75rem, var(--ink) 0.75rem 1.125rem);
+}
+
+.card-place {
+  margin: 0 0 0.25rem;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.card-title {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  resize: none;
+  field-sizing: content;
+  overflow-wrap: anywhere;
+  font-size: 2.25rem;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.card-title:hover:not(:focus) {
+  border-bottom-color: var(--rule);
+}
+
+.card-title:focus-visible {
+  outline: 0;
+  border-bottom-color: var(--blue);
+}
+
+.card-title::placeholder {
+  color: var(--rule);
+}
+
+.keywords {
+  margin-bottom: 1rem;
+  cursor: text;
+}
+
+.keywords label {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  margin-bottom: 0.375rem;
+}
+
+.keywords ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.keywords li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.125rem 0.125rem 0.125rem 0.5rem;
+  background: var(--desk);
+  border-radius: 1rem;
+  font-size: 0.875rem;
+}
+
+.keywords li button {
+  border: 0;
+  background: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--ink-soft);
+}
+
+.keywords li button:hover:not(:disabled) {
+  background: var(--rule);
+  color: var(--ink);
+}
+
+.keywords li.keywords-input {
+  flex: 1;
+  min-width: 10rem;
+  background: none;
+  padding: 0;
+}
+
+.keywords-input input {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px dashed var(--rule);
+  padding: 0.125rem 0;
+  font-size: 0.875rem;
+}
+
+.keywords-input input:focus-visible {
+  outline: 0;
+  border-bottom: 1px solid var(--blue);
+}
+
+.tip-switch {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 0.625rem;
+  align-items: center;
+  border: 0;
+  background: none;
+  padding: 0.25rem 0;
+  text-align: left;
+  font-weight: 700;
+}
+
+.tip-switch:hover:not(:disabled) {
+  color: inherit;
+}
+
+.tip-knob {
+  grid-row: span 2;
+  width: 2.5rem;
+  height: 1.375rem;
+  border-radius: 1rem;
+  background: var(--rule);
+  position: relative;
+  transition: background 180ms ease-out;
+}
+
+.tip-knob::after {
+  content: '';
+  position: absolute;
+  top: 0.1875rem;
+  left: 0.1875rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 50%;
+  background: var(--paper);
+  transition: transform 180ms ease-out;
+}
+
+.tip-switch[aria-checked='true'] .tip-knob {
+  background: var(--ink);
+}
+
+.tip-switch[aria-checked='true'] .tip-knob::after {
+  background: var(--signal);
+  transform: translateX(1.125rem);
+}
+
+.tip-explain {
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+/* Body editor */
+
+.body-editor {
+  margin-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+}
+
+.body-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  position: sticky;
+  top: -2rem;
+  background: var(--paper);
+  z-index: 1;
+}
+
+.body-tools button {
+  border: 1px solid transparent;
+  background: none;
+  padding: 0.125rem 0.5rem;
+  font-size: 0.875rem;
+}
+
+.body-tools button:hover:not(:disabled) {
+  border-color: var(--rule);
+  color: inherit;
+}
+
+/* Each tool shows what it does to the text. */
+.body-tools .tool-bold {
+  font-weight: 800;
+}
+
+.body-tools .tool-italic {
+  font-style: italic;
+}
+
+.body-tools button[aria-pressed='true'] {
+  background: var(--blue-wash);
+  border-color: var(--blue);
+  color: var(--blue);
+}
+
+.body-text {
+  min-height: 14rem;
+  max-width: 36rem;
+  font-size: 1.125rem;
+  line-height: 1.55;
+  outline: 0;
+}
+
+.body-text h2 {
+  font-size: 1.3125rem;
+  margin: 1.5rem 0 0.5rem;
+}
+
+.body-text p {
+  margin: 0 0 0.75rem;
+}
+
+.body-text ul,
+.body-text ol {
+  padding-left: 1.5rem;
+  margin: 0 0 0.75rem;
+}
+
+.body-text li p {
+  margin: 0 0 0.25rem;
+}
+
+.body-text ol > li::marker {
+  font-weight: 800;
+}
+
+.body-text p.is-editor-empty:first-child::before {
+  content: 'Write the guidance: short sentences, one step per line.';
+  color: var(--ink-soft);
+  float: left;
+  height: 0;
+  pointer-events: none;
+}
+
+.card-actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+/* Save, its status, then Delete at the far end. */
+.card-actions .danger {
+  order: 1;
+  margin-left: auto;
+}
+
+button.primary {
+  background: var(--blue);
+  color: var(--paper);
+  border: 0;
+  padding: 0.5rem 1.25rem;
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* Nothing to save: the button steps back to an outline. */
+button.primary:disabled {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  color: var(--ink-soft);
+}
+
+.save-status {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.save-status.error {
+  color: var(--removed);
+}
+
+/* Deleting is rarer than saving: quiet until pointed at. */
+button.danger {
+  border: 1px solid transparent;
+  color: var(--removed);
+  background: none;
+  padding: 0.4rem 0.875rem;
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: var(--removed);
+  background: var(--removed-wash);
+  color: var(--removed);
+}
+
+.card-place label {
+  margin-right: 0.375rem;
+}
+
+.item-row input,
+.item-row select {
+  width: 16rem;
+  max-width: 100%;
+}
+
+/* Folders, App Texts and the Assistant Instructions on the same sheet as a card */
+
+.item-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.item-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.item-row label {
+  min-width: 4rem;
+  color: var(--ink-soft);
+}
+
+.item-label {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.item-text {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 6rem;
+  padding: 0.5rem 0.625rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.item-text.long {
+  min-height: 22rem;
+}
+
+/* Deleted items */
+
+.deleted,
+.team {
+  max-width: 42rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  padding: 1.5rem 2rem;
+}
+
+.team h2 {
+  font-size: 1.25rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.team h2:first-child {
+  margin-top: 0;
+}
+
+.team ul {
+  padding-left: 1.25rem;
+}
+
+.deleted h1 {
+  font-size: 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.deleted ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.deleted li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.deleted li > .hint {
+  grid-column: 1;
+  font-size: 0.875rem;
+}
+
+.deleted li > button {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  border-color: var(--blue);
+  color: var(--blue);
+  padding: 0.25rem 0.75rem;
+}
+
+.deleted li > button:hover {
+  background: var(--blue-wash);
+}
+
+/* History */
+
+.history h2 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.history ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 2px solid var(--rule);
+}
+
+.history li {
+  position: relative;
+  padding-left: 1rem;
+}
+
+.history li::before {
+  content: '';
+  position: absolute;
+  left: -0.375rem;
+  top: 0.75rem;
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 50%;
+  background: var(--desk);
+  border: 2px solid var(--ink-soft);
+  box-sizing: border-box;
+}
+
+.history li:first-child::before {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.history-entry {
+  display: grid;
+  width: 100%;
+  text-align: left;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0.5rem 0.5rem;
+}
+
+.history-entry:hover:not(:disabled),
+.history li.open .history-entry {
+  background: var(--paper);
+  color: inherit;
+}
+
+.history-what {
+  font-weight: 700;
+}
+
+.history-who,
+.history-version {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.history-detail {
+  background: var(--paper);
+  padding: 0 0.5rem 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.history-detail > button {
+  margin-top: 0.75rem;
+  border-color: var(--blue);
+  color: var(--blue);
+  padding: 0.25rem 0.75rem;
+}
+
+.history-detail > button:hover {
+  background: var(--blue-wash);
+}
+
+.diff h3 {
+  font-size: 0.875rem;
+  margin: 0 0 0.25rem;
+  padding-top: 0.5rem;
+}
+
+.diff-lines {
+  font-size: 0.875rem;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.diff-lines > div {
+  padding: 0 0.375rem;
+  border-left: 3px solid transparent;
+}
+
+.diff-lines > .diff-removed {
+  background: var(--removed-wash);
+  border-left-color: var(--removed);
+  color: var(--removed);
+  text-decoration: line-through;
+}
+
+.diff-lines > .diff-added {
+  background: var(--added-wash);
+  border-left-color: var(--added);
+  color: var(--added);
+}
+
+.diff-same {
+  color: var(--ink-soft);
+}
+
+@media (max-width: 70rem) {
+  .card-editor {
+    grid-template-columns: minmax(0, 42rem);
+  }
+}
+
+@media (max-width: 40rem) {
+  .shell {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto 1fr;
+    height: auto;
+  }
+
+  .tree {
+    border-right: 0;
+    border-bottom: 1px solid var(--rule);
+    max-height: 40vh;
+  }
+
+  .editor {
+    padding: 1rem;
+  }
+
+  .topbar-member {
+    display: none;
+  }
+
+  .card-sheet {
+    padding: 1.25rem 1rem 1.5rem 1.75rem;
+  }
+
+  .card-title {
+    font-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-sheet::before,
+  .tip-knob,
+  .tip-knob::after {
+    transition: none;
+  }
 }
