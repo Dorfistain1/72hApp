@@ -1,0 +1,80 @@
+import { useCallback, useEffect, useState } from 'react';
+import {
+  createInvite,
+  deactivateInvite,
+  listInvites,
+  listMembers,
+  removeAuthor,
+  type Invite,
+  type Member,
+} from '../core';
+import { studio } from '../firebase';
+
+function inviteLink(token: string) {
+  return `${window.location.origin}/join/${encodeURIComponent(token)}`;
+}
+
+/** Publisher only: invite links and the team. */
+export function TeamPanel({ me }: { me: Member }) {
+  const [invites, setInvites] = useState<Invite[]>([]);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(async () => {
+    try {
+      const [i, m] = await Promise.all([listInvites(studio), listMembers(studio)]);
+      setInvites(i);
+      setMembers(m);
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }, []);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  async function act(action: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await action();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    await reload();
+  }
+
+  return (
+    <section className="team">
+      <h2>Invite links</h2>
+      <button onClick={() => act(() => createInvite(studio))}>New invite link</button>
+      <ul>
+        {invites.map((invite) => (
+          <li key={invite.token}>
+            <code>{inviteLink(invite.token)}</code>{' '}
+            {invite.active ? (
+              <button onClick={() => act(() => deactivateInvite(studio, invite.token))}>Deactivate</button>
+            ) : (
+              <em>deactivated</em>
+            )}
+          </li>
+        ))}
+      </ul>
+
+      <h2>Team</h2>
+      <ul>
+        {members.map((m) => (
+          <li key={m.uid}>
+            {m.name} {m.surname} &lt;{m.email}&gt; ({m.role === 'publisher' ? 'Publisher' : 'Author'}){' '}
+            {m.removed ? (
+              <em>removed</em>
+            ) : (
+              m.uid !== me.uid && <button onClick={() => act(() => removeAuthor(studio, m.uid))}>Remove</button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {error && <p className="error">{error}</p>}
+    </section>
+  );
+}
