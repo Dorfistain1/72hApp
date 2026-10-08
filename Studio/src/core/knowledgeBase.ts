@@ -98,6 +98,14 @@ export class ItemExistsError extends Error {
   }
 }
 
+/** The item was saved by someone else after it was opened; saving now would overwrite their changes. */
+export class ItemChangedError extends Error {
+  constructor(id: string) {
+    super(`"${id}" was changed by someone else since you opened it. Reopen it to see their changes.`);
+    this.name = 'ItemChangedError';
+  }
+}
+
 /** No item with this id in the Draft. */
 export class ItemNotFoundError extends Error {
   constructor(id: string) {
@@ -190,9 +198,12 @@ export async function loadItem(studio: Studio, id: string): Promise<Item> {
   return toItem(id, snapshot.data());
 }
 
-/** Saves an item's new content; the save is recorded in its history. */
-export async function saveItem(studio: Studio, id: string, content: ItemContent): Promise<void> {
-  await save(studio, id, content, 'save');
+/**
+ * Saves an item's new content; the save is recorded in its history.
+ * `openedVersion`: the version the content was edited from; if the item has moved on since, nothing is saved.
+ */
+export async function saveItem(studio: Studio, id: string, content: ItemContent, openedVersion?: number): Promise<void> {
+  await save(studio, id, content, 'save', { openedVersion });
 }
 
 /** A topic folder cannot be moved into itself or into one of its own folders. */
@@ -215,12 +226,7 @@ export async function moveItem(studio: Studio, id: string, folder: string | null
   if (content.type === 'card') {
     await save(studio, id, { ...content, folder }, 'save');
   } else if (content.type === 'folder') {
-    const live = new Map((await liveItems(studio)).map((i) => [i.id, i.content]));
-    for (let f = folder; f !== null; ) {
-      if (f === id) throw new FolderIntoItselfError();
-      const above = live.get(f);
-      f = above?.type === 'folder' ? above.parent : null;
-    }
+    if (withinFolder(await liveItems(studio), folder, id)) throw new FolderIntoItselfError();
     await save(studio, id, { ...content, parent: folder }, 'save');
   } else {
     throw new Error(`"${id}" cannot be moved.`);
@@ -233,9 +239,13 @@ export async function restoreVersion(studio: Studio, id: string, version: number
   if (!snapshot.exists()) throw new ItemNotFoundError(`${id}@${version}`);
   let content = snapshot.data().content as ItemContent;
   // The item's topic folder may have been deleted since; it then lands directly under Knowledge Cards.
-  const live = new Set((await liveItems(studio)).map((i) => i.id));
+  // A folder's old place may also sit inside the folder by now.
+  const liveList = await liveItems(studio);
+  const live = new Set(liveList.map((i) => i.id));
   if (content.type === 'card' && content.folder !== null && !live.has(content.folder)) content = { ...content, folder: null };
-  if (content.type === 'folder' && content.parent !== null && !live.has(content.parent)) content = { ...content, parent: null };
+  if (content.type === 'folder' && content.parent !== null && (!live.has(content.parent) || withinFolder(liveList, content.parent, id))) {
+    content = { ...content, parent: null };
+  }
   await save(studio, id, content, 'restore', { restoredFrom: version });
 }
 
@@ -265,6 +275,8 @@ export interface DeletedItem {
   id: string;
   type: ItemContent['type'];
   label: string;
+  /** The deletion's version: restoring it brings the item back as it was. */
+  version: number;
   deletedBy: string;
   deletedAt: Date;
 }
@@ -282,6 +294,7 @@ export async function deletedItems(studio: Studio): Promise<DeletedItem[]> {
         id: d.id,
         type: content.type,
         label: itemLabel(d.id, content),
+        version: data.version as number,
         deletedBy: names.get(data.savedBy) ?? 'Unknown author',
         deletedAt: (data.savedAt as Timestamp).toDate(),
       };
@@ -309,13 +322,15 @@ async function save(
   id: string,
   content: ItemContent,
   action: HistoryAction,
-  options: { deleted?: boolean; restoredFrom?: number } = {},
+  options: { deleted?: boolean; restoredFrom?: number; openedVersion?: number } = {},
 ): Promise<void> {
   const ref = doc(items(studio), id);
   await runTransaction(studio.db, async (tx) => {
     const current = await tx.get(ref);
     if (action === 'create' && current.exists()) throw new ItemExistsError(id);
-    const version = (current.exists() ? (current.data().version as number) : 0) + 1;
+    const stored = current.exists() ? (current.data().version as number) : 0;
+    if (options.openedVersion !== undefined && options.openedVersion !== stored) throw new ItemChangedError(id);
+    const version = stored + 1;
     const saved = {
       content,
       deleted: options.deleted ?? false,
@@ -368,6 +383,20 @@ export async function snapshotCards(studio: Studio): Promise<SnapshotCard[]> {
     if (c.type !== 'card') return [];
     return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images, versions: c.versions }];
   });
+}
+
+/** Whether `folder` is the folder `id` or lies somewhere inside it. */
+function withinFolder(live: Item[], folder: string | null, id: string): boolean {
+  const byId = new Map(live.map((i) => [i.id, i.content]));
+  const seen = new Set<string>();
+  let f = folder;
+  while (f !== null && !seen.has(f)) {
+    if (f === id) return true;
+    seen.add(f);
+    const above = byId.get(f);
+    f = above?.type === 'folder' ? above.parent : null;
+  }
+  return false;
 }
 
 async function liveItems(studio: Studio): Promise<Item[]> {

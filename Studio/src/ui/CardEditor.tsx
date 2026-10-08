@@ -1,0 +1,160 @@
+import { useRef, useState, type KeyboardEvent } from 'react';
+import type { CardContent, CardVersion, ItemContent } from '../core';
+import { BodyEditor } from './BodyEditor';
+import { FolderSelect, type FolderOption } from './FolderSelect';
+import { HistoryPanel } from './HistoryPanel';
+import { useItemEditor } from './useItemEditor';
+
+/** The language cards are written in until the Studio has a language list (#19). */
+export const EDITING_LANGUAGE = 'cs';
+
+const isCard = (c: ItemContent): c is CardContent => c.type === 'card';
+
+function needsTitle(card: CardContent): string | null {
+  return Object.values(card.versions).some((v) => v.title.trim() === '') ? 'Give the card a title before saving.' : null;
+}
+
+/** A Knowledge Card: header form (title, keywords, Tip) above the body editor, its history beside them. */
+export function CardEditor({
+  id,
+  folders,
+  folderName,
+  onSaved,
+  onDeleted,
+  onDirtyChange,
+}: {
+  id: string;
+  folders: FolderOption[];
+  folderName: (id: string) => string | undefined;
+  onSaved: () => void;
+  onDeleted: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const editor = useItemEditor({ id, accepts: isCard, validate: needsTitle, onSaved, onDeleted, onDirtyChange });
+  const { item, content: card, dirty, status, revision, save, saveOnShortcut } = editor;
+
+  const language = card && !(EDITING_LANGUAGE in card.versions) ? (Object.keys(card.versions)[0] ?? EDITING_LANGUAGE) : EDITING_LANGUAGE;
+  const version: CardVersion = card?.versions[language] ?? { title: '', body: '', keywords: [] };
+
+  function edit(change: Partial<CardContent>) {
+    editor.edit((c) => ({ ...c, ...change }));
+  }
+
+  function editVersion(change: Partial<CardVersion>) {
+    editor.edit((c) => ({ ...c, versions: { ...c.versions, [language]: { ...version, ...c.versions[language], ...change } } }));
+  }
+
+  if (!item || !card) {
+    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening card…</p>;
+  }
+
+  return (
+    <div className="card-editor" onKeyDown={saveOnShortcut}>
+      <div className="card-column">
+        <article className={card.isTip ? 'card-sheet is-tip' : 'card-sheet'} lang={language}>
+          <header className="card-head">
+            <p className="card-place">
+              <label htmlFor="card-folder">In</label>
+              <FolderSelect id="card-folder" folders={folders} value={card.folder} onChange={(folder) => edit({ folder })} />
+            </p>
+            <label className="visually-hidden" htmlFor="card-title">
+              Title
+            </label>
+            <input
+              id="card-title"
+              className="card-title"
+              value={version.title}
+              placeholder="Card title"
+              onChange={(e) => editVersion({ title: e.target.value })}
+            />
+            <Keywords keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
+            <button
+              type="button"
+              role="switch"
+              aria-checked={card.isTip}
+              className="tip-switch"
+              onClick={() => edit({ isTip: !card.isTip })}
+            >
+              <span className="tip-knob" aria-hidden="true" />
+              Show as a Tip
+              <span className="tip-explain">
+                {card.isTip ? 'Shown on its own while the Assistant loads' : 'Only used by the Assistant'}
+              </span>
+            </button>
+          </header>
+          <BodyEditor key={revision} markdown={version.body} onChange={(body) => editVersion({ body })} />
+        </article>
+        <div className="card-actions">
+          <button type="button" className="primary" disabled={!dirty || status?.kind === 'saving'} onClick={save}>
+            Save card
+          </button>
+          <button type="button" className="danger" onClick={() => editor.remove(`Delete the card "${version.title || id}"?`)}>
+            Delete card
+          </button>
+          <span className={`save-status ${status?.kind ?? ''}`} role="status">
+            {status?.text ?? (dirty ? 'Unsaved changes' : '')}
+          </span>
+        </div>
+      </div>
+      <HistoryPanel
+        id={id}
+        version={item.version}
+        folderName={folderName}
+        dirty={dirty}
+        onRestored={editor.restored}
+      />
+    </div>
+  );
+}
+
+/** Keywords and synonyms the Assistant matches questions against. Enter or comma adds one. */
+function Keywords({ keywords, onChange }: { keywords: string[]; onChange: (keywords: string[]) => void }) {
+  const [typed, setTyped] = useState('');
+  const input = useRef<HTMLInputElement>(null);
+
+  function add() {
+    const word = typed.trim();
+    if (word && !keywords.includes(word)) onChange([...keywords, word]);
+    setTyped('');
+  }
+
+  function onKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      add();
+    } else if (e.key === 'Backspace' && typed === '' && keywords.length > 0) {
+      onChange(keywords.slice(0, -1));
+    }
+  }
+
+  return (
+    <div className="keywords" onClick={() => input.current?.focus()}>
+      <label htmlFor="card-keywords">Keywords and synonyms</label>
+      <ul>
+        {keywords.map((word) => (
+          <li key={word}>
+            {word}
+            <button
+              type="button"
+              aria-label={`Remove keyword ${word}`}
+              onClick={() => onChange(keywords.filter((k) => k !== word))}
+            >
+              ×
+            </button>
+          </li>
+        ))}
+        <li className="keywords-input">
+          <input
+            id="card-keywords"
+            ref={input}
+            value={typed}
+            placeholder={keywords.length === 0 ? 'e.g. blackout, power cut' : 'Add another'}
+            onChange={(e) => setTyped(e.target.value)}
+            onKeyDown={onKeyDown}
+            onBlur={add}
+          />
+        </li>
+      </ul>
+    </div>
+  );
+}

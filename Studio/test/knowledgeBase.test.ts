@@ -12,6 +12,7 @@ import {
   diffVersions,
   FolderIntoItselfError,
   FolderNotEmptyError,
+  ItemChangedError,
   ItemExistsError,
   itemHistory,
   loadItem,
@@ -219,6 +220,22 @@ describe('differences between versions', () => {
   });
 });
 
+describe('saving', () => {
+  it('refuses a save made from a version someone else has since saved over', async () => {
+    const jana = await author('Jana');
+    const petr = await author('Petr');
+    const id = await addItem(jana, { type: 'card', folder: null, language: 'en', title: 'Water' });
+    const opened = await loadItem(jana, id);
+    await saveItem(petr, id, { ...(await loadCard(petr, id)), isTip: true }, opened.version);
+
+    await expect(saveItem(jana, id, { ...(opened.content as CardContent), images: [] }, opened.version)).rejects.toThrow(
+      ItemChangedError,
+    );
+    expect(await loadCard(jana, id)).toMatchObject({ isTip: true });
+    expect((await loadItem(jana, id)).version).toBe(2);
+  });
+});
+
 describe('restoring', () => {
   it('an older version becomes the newest one, and the restore is itself in history', async () => {
     const jana = await author();
@@ -235,6 +252,21 @@ describe('restoring', () => {
       [1, 'create', undefined],
     ]);
   });
+
+  it('a folder restored into a folder that now sits inside it lands directly under Knowledge Cards', async () => {
+    const jana = await author();
+    const a = await addItem(jana, { type: 'folder', name: 'A', parent: null });
+    const b = await addItem(jana, { type: 'folder', name: 'B', parent: null });
+    await moveItem(jana, a, b);
+    await moveItem(jana, a, null);
+    await moveItem(jana, b, a);
+
+    await restoreVersion(jana, a, 2);
+
+    expect((await loadKnowledgeBase(jana)).cards).toEqual([
+      { kind: 'folder', id: a, name: 'A', children: [{ kind: 'folder', id: b, name: 'B', children: [] }] },
+    ]);
+  });
 });
 
 describe('deleting', () => {
@@ -247,7 +279,7 @@ describe('deleting', () => {
     expect((await loadKnowledgeBase(jana)).cards).toEqual([]);
     expect(await snapshotCards(jana)).toEqual([]);
     expect(await deletedItems(jana)).toEqual([
-      { id, label: 'Water', type: 'card', deletedBy: 'Jana Nováková', deletedAt: expect.any(Date) },
+      { id, label: 'Water', type: 'card', version: 2, deletedBy: 'Jana Nováková', deletedAt: expect.any(Date) },
     ]);
     expect((await itemHistory(jana, id))[0]).toMatchObject({ version: 2, action: 'delete', author: 'Jana Nováková' });
 
