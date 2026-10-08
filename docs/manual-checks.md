@@ -89,9 +89,9 @@ Partly run 2026-10-08 on the A55, build `1.0.20-dev`. To avoid downloading 2.9 G
 
 Build and install `dev` from `Android/src`: `./gradlew :app:installDevDebug`. The bundled sample Knowledge Base has two Tips: drinking water and the emergency kit.
 
-Not run yet: the A55 was locked when the build was installed.
+Partly run 2026-10-08 on the A55, build `1.0.20-dev`. The A55 has 8 GB of RAM, so the Tips reader needs an emulator. Unticked items were not run.
 
-- [ ] **Tips while the model loads.** Close the app from recent apps and open it again. Expected: under "the model is loading", a Tip with its title and text; after 12 s it fades to the other Tip.
+- [x] **Tips while the model loads.** Close the app from recent apps and open it again. Expected: under "the model is loading", a Tip with its title and text; after 12 s it fades to the other Tip. (The emergency-kit Tip showed in Czech. Gemma-4-E2B-it loaded in under 12 s, so the fade to the next Tip was not seen.)
 - [ ] **Tips reader on a weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB) and no model downloaded. Expected: instead of Preparation, "Tips and guides" with a search field and every Knowledge Card, the Tips first and marked "Tip".
 - [ ] **Search.** Type `voda`, then `pitna voda` (no diacritics), then a word that is in no card. Expected: the drinking water card; the same card; "Nothing found".
 - [ ] **A card with images.** Open the first-aid card. Expected: the whole card with the recovery-position image and its description.
