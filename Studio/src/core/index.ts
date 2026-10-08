@@ -3,3 +3,4 @@ export * from './studio';
 export * from './access';
 export * from './knowledgeBase';
 export * from './diff';
+export * from './presence';

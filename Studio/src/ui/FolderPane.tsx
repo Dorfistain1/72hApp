@@ -42,6 +42,8 @@ export function FolderPane({
       onSaved();
     } catch (e) {
       setStatus({ kind: 'error', text: (e as Error).message });
+      // Shows what someone else saved, if that is why it failed.
+      void load().catch(() => {});
     }
   }
 

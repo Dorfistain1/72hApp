@@ -19,6 +19,7 @@ import {
   loadKnowledgeBase,
   moveItem,
   renameFolder,
+  resolveConflict,
   restoreVersion,
   saveItem,
   signUp,
@@ -233,6 +234,88 @@ describe('saving', () => {
     );
     expect(await loadCard(jana, id)).toMatchObject({ isTip: true });
     expect((await loadItem(jana, id)).version).toBe(2);
+  });
+});
+
+describe('a save conflict', () => {
+  /** Jana and Petr open the same card; Petr saves first, so Jana's save conflicts. */
+  async function conflict() {
+    const jana = await author('Jana');
+    const petr = await author('Petr');
+    const id = await addItem(jana, { type: 'card', folder: null, language: 'en', title: 'Water' });
+    const opened = await loadItem(jana, id);
+    const theirs = { ...(await loadCard(petr, id)), isTip: true };
+    await saveItem(petr, id, theirs, opened.version);
+    const mine = { ...(opened.content as CardContent), images: ['bottle'] };
+    const error = await saveItem(jana, id, mine, opened.version).catch((e: unknown) => e);
+    if (!(error instanceof ItemChangedError)) throw new Error('expected a conflict');
+    return { jana, petr, id, mine, theirs, conflict: error.conflict };
+  }
+
+  it('shows what the other Author saved, who saved it, and what was not saved', async () => {
+    const { mine, theirs, conflict: c } = await conflict();
+
+    expect(c.mine).toEqual(mine);
+    expect(c.theirs).toMatchObject({ content: theirs, version: 2, deleted: false, author: 'Petr Nováková' });
+    expect(diffVersions(c.theirs.content, c.mine)).toEqual([
+      { field: 'Tip', lines: [{ kind: 'removed', text: 'yes' }, { kind: 'added', text: 'no' }] },
+      { field: 'Images', lines: [{ kind: 'added', text: 'bottle' }] },
+    ]);
+  });
+
+  it('keep mine saves my version over theirs, which stays in history', async () => {
+    const { jana, id, mine, theirs, conflict: c } = await conflict();
+
+    const saved = await resolveConflict(jana, c, { keep: 'mine' });
+
+    expect(saved).toMatchObject({ content: mine, version: 3 });
+    expect(await loadCard(jana, id)).toEqual(mine);
+    expect((await itemHistory(jana, id))[1].content).toEqual(theirs);
+  });
+
+  it('keep theirs drops my changes and saves nothing', async () => {
+    const { jana, id, theirs, conflict: c } = await conflict();
+
+    const kept = await resolveConflict(jana, c, { keep: 'theirs' });
+
+    expect(kept).toMatchObject({ content: theirs, version: 2 });
+    expect((await loadItem(jana, id)).version).toBe(2);
+  });
+
+  it('a version combined by hand is saved over theirs', async () => {
+    const { jana, id, mine, conflict: c } = await conflict();
+    const combined = { ...mine, isTip: true };
+
+    await resolveConflict(jana, c, { combined });
+
+    expect(await loadItem(jana, id)).toMatchObject({ content: combined, version: 3 });
+  });
+
+  it('when the other Author deleted the item, keep mine brings it back', async () => {
+    const jana = await author('Jana');
+    const petr = await author('Petr');
+    const id = await addItem(jana, { type: 'card', folder: null, language: 'en', title: 'Water' });
+    const opened = await loadItem(jana, id);
+    await deleteItem(petr, id);
+    const mine = { ...(opened.content as CardContent), isTip: true };
+
+    const error = await saveItem(jana, id, mine, opened.version).catch((e: unknown) => e);
+    const c = (error as ItemChangedError).conflict;
+    expect(c.theirs).toMatchObject({ deleted: true, author: 'Petr Nováková' });
+
+    await resolveConflict(jana, c, { keep: 'mine' });
+    expect(await loadItem(jana, id)).toMatchObject({ content: mine, deleted: false, version: 3 });
+    expect((await loadKnowledgeBase(jana)).cards.map((n) => n.id)).toEqual([id]);
+  });
+
+  it('conflicts again when yet another save came in while choosing', async () => {
+    const { jana, petr, id, conflict: c } = await conflict();
+    await saveItem(petr, id, { ...(await loadCard(petr, id)), images: ['tap'] });
+
+    const error = await resolveConflict(jana, c, { keep: 'mine' }).catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(ItemChangedError);
+    expect((error as ItemChangedError).conflict.theirs).toMatchObject({ version: 3, content: { images: ['tap'] } });
   });
 });
 

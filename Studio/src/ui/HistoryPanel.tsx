@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { diffVersions, itemHistory, restoreVersion, type HistoryEntry } from '../core';
 import { studio } from '../firebase';
+import { DiffView } from './DiffView';
 import { when } from './format';
 
 const ACTIONS: Record<HistoryEntry['action'], string> = {
@@ -111,21 +112,5 @@ function Changes({
   if (!older) return <p className="hint">First version.</p>;
   const changes = diffVersions(older.content, entry.content, folderName);
   if (changes.length === 0) return <p className="hint">No changes to the content.</p>;
-  return (
-    <>
-      {changes.map((change) => (
-        <div key={change.field} className="diff">
-          <h3>{change.field}</h3>
-          <div className="diff-lines">
-            {change.lines.map((line, n) => (
-              <div key={n} className={`diff-${line.kind}`}>
-                <span className="visually-hidden">{line.kind === 'same' ? '' : `${line.kind}: `}</span>
-                {line.text || ' '}
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
-    </>
-  );
+  return <DiffView changes={changes} />;
 }
