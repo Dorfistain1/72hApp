@@ -63,7 +63,15 @@ import kotlinx.coroutines.withContext
 
 private const val TAG = "AGDownloadWorker"
 
+/** How many times a download is tried before it fails; each retry resumes the partial file. */
+private const val MAX_DOWNLOAD_ATTEMPTS = 5
+
 data class UrlAndFileName(val url: String, val fileName: String)
+
+/** The server answered a download with an error status. */
+private class HttpStatusException(code: Int) : IOException("HTTP error code: $code")
+
+private const val HTTP_RANGE_NOT_SATISFIABLE = 416
 
 private const val FOREGROUND_NOTIFICATION_CHANNEL_ID = "model_download_channel_foreground"
 private var channelCreated = false
@@ -134,16 +142,27 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
           val bytesReadSizeBuffer: MutableList<Long> = mutableListOf()
           val bytesReadLatencyBuffer: MutableList<Long> = mutableListOf()
           for (file in allFiles) {
-            val url = URL(file.url)
-
-            val connection = url.openConnection() as HttpURLConnection
-
             // Prepare output file's dir.
             val outputDir =
               File(modelsDir, listOf(modelDir, version).joinToString(separator = File.separator))
             if (!outputDir.exists()) {
               outputDir.mkdirs()
             }
+
+            // A file finished by an earlier attempt of this download is not fetched again.
+            val finishedFile = File(outputDir, file.fileName)
+            if (
+              finishedFile.exists() &&
+                !File(outputDir, "${file.fileName}.$TMP_FILE_EXT").exists()
+            ) {
+              Log.d(TAG, "File '${file.fileName}' already downloaded")
+              downloadedBytes += finishedFile.length()
+              continue
+            }
+
+            val url = URL(file.url)
+
+            val connection = url.openConnection() as HttpURLConnection
 
             // Read the tmp file and see if it is partially downloaded.
             val outputTmpFile =
@@ -165,10 +184,18 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
             connection.connect()
             Log.d(TAG, "response code: ${connection.responseCode}")
 
+            val resumed = connection.responseCode == HttpURLConnection.HTTP_PARTIAL
             if (
-              connection.responseCode == HttpURLConnection.HTTP_OK ||
-                connection.responseCode == HttpURLConnection.HTTP_PARTIAL
+              outputFileBytes > 0 &&
+                connection.responseCode == HTTP_RANGE_NOT_SATISFIABLE
             ) {
+              // The partial file is already complete; only its renaming was interrupted.
+              connection.disconnect()
+              downloadedBytes += outputFileBytes
+              outputTmpFile.renameTo(finishedFile)
+              continue
+            }
+            if (connection.responseCode == HttpURLConnection.HTTP_OK || resumed) {
               val contentRange = connection.getHeaderField("Content-Range")
 
               if (contentRange != null) {
@@ -188,11 +215,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
                 Log.d(TAG, "Download starts from beginning.")
               }
             } else {
-              throw IOException("HTTP error code: ${connection.responseCode}")
+              throw HttpStatusException(connection.responseCode)
             }
 
             val inputStream = connection.inputStream
-            val outputStream = FileOutputStream(outputTmpFile, true /* append */)
+            // Without a resumed range the server sends the whole file: start the file again.
+            val outputStream = FileOutputStream(outputTmpFile, resumed /* append */)
 
             val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
             var bytesRead: Int
@@ -339,6 +367,12 @@ class DownloadWorker(context: Context, params: WorkerParameters) :
           Result.success()
         } catch (e: IOException) {
           Log.e(TAG, e.message, e)
+          // A dropped connection: WorkManager runs the download again once the phone is online,
+          // and it resumes from the partly downloaded file.
+          // An HTTP error (e.g. a moved file) does not go away by retrying.
+          if (e !is HttpStatusException && runAttemptCount < MAX_DOWNLOAD_ATTEMPTS - 1) {
+            return@withContext Result.retry()
+          }
           Result.failure(
             Data.Builder().putString(KEY_MODEL_DOWNLOAD_ERROR_MESSAGE, e.message).build()
           )

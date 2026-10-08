@@ -21,6 +21,7 @@ import android.util.Log
 import cz.app72h.asistent.common.isPixel10
 import cz.app72h.asistent.common.isPixelDevice
 import com.google.gson.Gson
+import cz.app72h.asistent.core.Tier
 import com.google.gson.annotations.SerializedName
 
 private const val TAG = "AGModelAllowlist"
@@ -55,6 +56,8 @@ data class AllowedModel(
   val disabled: Boolean? = null,
   val capabilities: List<ModelCapability>? = null,
   val minDeviceMemoryInGb: Int? = null,
+  /** [Tier.id] of the tier the model serves: "skills" or "card_search". */
+  val tier: String? = null,
   val bestForTaskTypes: List<String>? = null,
   val localModelFilePathOverride: String? = null,
   val url: String? = null,
@@ -182,6 +185,7 @@ data class AllowedModel(
       name = name,
       info = finalDescription,
       minDeviceMemoryInGb = minDeviceMemoryInGb,
+      tier = Tier.fromId(tier),
       configs = configs,
       showRunAgainButton = showRunAgainButton,
       learnMoreUrl = learnMoreUrl,

@@ -13,9 +13,11 @@ Both download without a login. If no `url` is set, the app builds `https://huggi
 
 ## Rules
 
-- **CPU first.** The first entry in `defaultConfig.accelerators` is the default. Every model lists `"cpu,gpu"`, because Gemma-4 on the GPU of the Exynos test phone (Samsung A55) produces garbage. Choosing the accelerator per device is issue #10.
+- **CPU first.** The first entry in `defaultConfig.accelerators` is the default. Every model lists `"cpu,gpu"`, because Gemma-4 on the GPU of the Exynos test phone (Samsung A55) produces garbage. The accelerator is not yet chosen per device.
 - **Text chat only.** `taskTypes` is `["llm_chat"]`. Image and audio support are not enabled.
 - **No gated models.** A model that needs a Hugging Face account can't be used, because the app has no login.
+- **Every model has a `tier`.** `"skills"` (answers with the Skill engine) or `"card_search"` (answers with card search). Preparation picks the model of the strongest tier the phone's RAM allows (8 GB or more: `skills`, 6–8 GB: `card_search`, below 6 GB: Tips only, nothing downloaded) that fits in free storage. A model without a tier is never picked by Preparation, only from "Advanced".
+- **The size shown includes the embedding model.** Preparation shows and checks free space for `sizeInBytes` plus every `extraDataFiles` entry.
 
 ## Changing or self-hosting a model
 

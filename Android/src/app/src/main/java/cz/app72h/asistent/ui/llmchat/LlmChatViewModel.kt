@@ -181,7 +181,7 @@ open class LlmChatViewModelBase(
           sessionId = currentSessionId,
         )
       val assistant: Assistant =
-        when (developerOptions.engine()) {
+        when (developerOptions.engine(default = model.tier?.engine ?: AnswerEngine.DEFAULT)) {
           AnswerEngine.CARD_SEARCH -> {
             // Starts preparing the card search if it is not ready, e.g. after the embedding
             // model finished downloading.

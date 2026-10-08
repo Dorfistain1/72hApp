@@ -135,6 +135,17 @@ enum class AppText(val key: String) {
   A11Y_DOWNLOAD_COMPLETED("a11y.downloadCompleted"),
   A11Y_ZOOM_IN("a11y.zoomIn"),
   A11Y_ZOOM_OUT("a11y.zoomOut"),
+  PREPARATION_TITLE("preparation.title"),
+  PREPARATION_INTRO("preparation.intro"),
+  PREPARATION_SIZE("preparation.size"),
+  PREPARATION_WIFI("preparation.wifi"),
+  PREPARATION_NOT_ENOUGH_SPACE("preparation.notEnoughSpace"),
+  PREPARATION_FAILED("preparation.failed"),
+  PREPARATION_TIPS_ONLY("preparation.tipsOnly"),
+  PREPARATION_NOTICE("preparation.notice"),
+  PREPARATION_ADVANCED("preparation.advanced"),
+  PREPARATION_MODEL_ITEM("preparation.modelItem"),
+  PREPARATION_RECOMMENDED("preparation.recommended"),
 }
 
 /** The app's wording in the Citizen's language; provided at the root of the UI. */

@@ -68,3 +68,16 @@ Notes from the run:
 - Follow-up "A co dal?" made Gemma load `sample-first-aid` again; the answer repeated the CPR steps.
 - Qwen2.5-1.5B-Instruct with Skills never calls the tool: every answer is the no-information text (Guesses off). No crash.
 - Guess with Gemma ("Jak upect chleba?", Guesses on) was shown in the Guess box but off-topic and with odd Czech, as in #5.
+
+## #10 Preparation and tiers
+
+Build and install `dev` from `Android/src`: `./gradlew :app:installDevDebug`. Start each check from a state with no chat model downloaded: delete the models in the chat's model picker, or clear the app's storage (Settings → Apps → 72h Asistent dev → Storage → Clear storage). The A55 has 8 GB of RAM, so it gets the Skills tier.
+
+- [ ] **Preparation on first launch.** Open the app with no model downloaded. Expected: the Preparation screen, not the chat: a title asking to prepare the app while online, the download size (about 2.9 GB for Gemma-4-E2B-it with the embedding model), a Wi-Fi recommendation, one Download button, and the notice that the Assistant does not replace 112 and can be wrong.
+- [ ] **Advanced.** Tap "Advanced: choose another model". Expected: both models listed with size and RAM needed; Gemma-4-E2B-it selected and marked as recommended. Select Qwen2.5-1.5B-Instruct. Expected: the size above changes to about 1.9 GB.
+- [ ] **Download survives leaving the app.** Tap Download, then go to the home screen for a minute. Expected: a download notification with progress; back in the app the progress bar has moved on.
+- [ ] **Resume after losing the connection.** During the download, switch on airplane mode for 30 s, then off. Expected: the download continues from where it stopped (the percentage does not go back to 0) without tapping anything.
+- [ ] **Resume after closing the app.** During the download, swipe the app away from recent apps and open it again. Expected: the Preparation screen shows the same download continuing.
+- [ ] **Done.** When the download finishes. Expected: the chat opens with the downloaded model. A question in Czech is answered (Gemma-4-E2B-it uses the Skill engine; logcat `AGLoadSkillTool` shows the `load_skill` call).
+- [ ] **Not enough space.** Check `adb shell df /sdcard`; temporarily fill storage so less than the download size plus 512 MB is free (e.g. `adb shell dd if=/dev/zero of=/sdcard/Download/fill bs=1m count=<MB>`), then tap Download. Expected: the download does not start, and a message says how much to free. Delete the file (`adb shell rm /sdcard/Download/fill`), come back to the app and tap Download. Expected: it starts.
+- [ ] **Weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB). Expected: the Preparation screen says the phone will use offline guides without AI and shows no Download button and no size; "Advanced" still lists the models.

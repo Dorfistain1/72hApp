@@ -17,6 +17,7 @@
 package cz.app72h.asistent.data
 
 import android.content.Context
+import cz.app72h.asistent.core.Tier
 import cz.app72h.asistent.common.getModelStorageDir
 import java.io.File
 import kotlin.time.Duration
@@ -104,6 +105,9 @@ data class Model(
    * model screen.
    */
   val minDeviceMemoryInGb: Int? = null,
+
+  /** The tier this model serves in Preparation; it decides the answer engine. Null if unknown. */
+  val tier: Tier? = null,
 
   /**
    * Download and storage metadata for the model files.

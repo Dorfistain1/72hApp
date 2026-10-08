@@ -30,8 +30,10 @@ import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.Observer
+import androidx.work.Constraints
 import androidx.work.Data
 import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
 import androidx.work.WorkInfo
@@ -80,6 +82,9 @@ interface DownloadRepository {
 }
 
 private const val EXTRA_DATA_SUFFIX = "_extra_data"
+
+/** A download waits for a connection, and a retried one resumes when the phone is back online. */
+private val NEEDS_NETWORK = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
 
 /**
  * Repository for managing model downloads using WorkManager.
@@ -141,6 +146,7 @@ class DefaultDownloadRepository(
     val downloadWorkRequest =
       OneTimeWorkRequestBuilder<DownloadWorker>()
         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        .setConstraints(NEEDS_NETWORK)
         .setInputData(inputData)
         .addTag("$MODEL_NAME_TAG:${model.name}")
         .addTag("$TASK_ID_TAG:${task?.id ?: ""}")
@@ -191,6 +197,7 @@ class DefaultDownloadRepository(
     val downloadWorkRequest =
       OneTimeWorkRequestBuilder<DownloadWorker>()
         .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+        .setConstraints(NEEDS_NETWORK)
         .setInputData(inputData)
         .addTag("$MODEL_NAME_TAG:${model.name}$EXTRA_DATA_SUFFIX")
         .addTag("$TASK_ID_TAG:${task?.id ?: ""}")

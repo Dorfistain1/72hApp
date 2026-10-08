@@ -112,6 +112,34 @@ class DeveloperOptionsTest {
   }
 
   @Test
+  fun theProdBuildAnswersWithTheEngineOfTheModelsTier() {
+    val store = InMemoryStore(DeveloperChoice(engineId = AnswerEngine.CARD_SEARCH.id))
+
+    assertEquals(
+      AnswerEngine.SKILLS,
+      DeveloperOptions(Flavour.PROD, store).engine(default = Tier.SKILLS.engine!!),
+    )
+  }
+
+  @Test
+  fun withoutAChoiceTheDevBuildAnswersWithTheEngineOfTheModelsTier() {
+    assertEquals(
+      AnswerEngine.SKILLS,
+      DeveloperOptions(Flavour.DEV, InMemoryStore()).engine(default = AnswerEngine.SKILLS),
+    )
+  }
+
+  @Test
+  fun theEngineChosenInTheDevBuildWinsOverTheModelsTier() {
+    val store = InMemoryStore(DeveloperChoice(engineId = AnswerEngine.CARD_SEARCH.id))
+
+    assertEquals(
+      AnswerEngine.CARD_SEARCH,
+      DeveloperOptions(Flavour.DEV, store).engine(default = AnswerEngine.SKILLS),
+    )
+  }
+
+  @Test
   fun choosingTheEngineKeepsTheChosenModel() {
     val options = DeveloperOptions(Flavour.DEV, InMemoryStore())
     options.chooseModel("Qwen2.5-1.5B-Instruct")

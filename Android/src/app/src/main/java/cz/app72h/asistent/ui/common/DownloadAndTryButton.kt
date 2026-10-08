@@ -93,6 +93,8 @@ fun DownloadAndTryButton(
   modifierWhenExpanded: Modifier = Modifier,
   compact: Boolean = false,
   canShowTryIt: Boolean = true,
+  /** Checked before a download starts, e.g. for free storage; false keeps it from starting. */
+  canStartDownload: () -> Boolean = { true },
   downloadButtonBackgroundColor: Color = MaterialTheme.colorScheme.surfaceContainer,
   mainDispatcher: CoroutineDispatcher = Dispatchers.Main,
 ) {
@@ -127,14 +129,16 @@ fun DownloadAndTryButton(
 
   val handleClickButton = {
     if (needToDownloadFirst) {
-      downloadStarted = true
-      checkNotificationPermissionAndStartDownload(
-        context = context,
-        launcher = permissionLauncher,
-        modelManagerViewModel = modelManagerViewModel,
-        task = task,
-        model = model,
-      )
+      if (canStartDownload()) {
+        downloadStarted = true
+        checkNotificationPermissionAndStartDownload(
+          context = context,
+          launcher = permissionLauncher,
+          modelManagerViewModel = modelManagerViewModel,
+          task = task,
+          model = model,
+        )
+      }
     }
     // No need to download. Directly open the model.
     else {

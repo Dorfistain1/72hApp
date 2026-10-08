@@ -115,7 +115,8 @@ fun ModelDownloadStatusInfoPanel(
   }
 }
 
-private fun calculateDownloadProgress(downloadStatus: ModelDownloadStatus?): Float {
+/** Download progress from 0 to 1; 0 while the size is not known. */
+fun calculateDownloadProgress(downloadStatus: ModelDownloadStatus?): Float {
   val receivedBytes = downloadStatus?.receivedBytes ?: 0L
   val totalBytes = downloadStatus?.totalBytes ?: 0L
   if (totalBytes == 0L) return 0f

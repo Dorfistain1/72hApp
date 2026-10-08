@@ -226,6 +226,12 @@ constructor(
     model: Model,
     includeExtraDataFiles: Boolean = isDownloadOptionalComponentsEnabled(model.name),
   ) {
+    // A failed or interrupted download resumes from its partial files instead of starting over.
+    val previousStatus = uiState.value.modelDownloadStatus[model.name]?.status
+    val resume =
+      previousStatus == ModelDownloadStatusType.FAILED ||
+        previousStatus == ModelDownloadStatusType.PARTIALLY_DOWNLOADED
+
     // Update status.
     setDownloadStatus(
       curModel = model,
@@ -233,10 +239,12 @@ constructor(
     )
 
     // Delete the model files first.
-    deleteModel(
-      model = model,
-      preserveOptionalComponentsState = true,
-    )
+    if (!resume) {
+      deleteModel(
+        model = model,
+        preserveOptionalComponentsState = true,
+      )
+    }
 
     val family = getModelFamily(model)
     val isExtraDataAlreadyDownloaded =
@@ -834,13 +842,14 @@ constructor(
       return false
     }
 
-    // A model is partially downloaded when the tmp file exists.
-    val tmpFilePath =
-      model.getPath(
-        context = context,
-        fileName = "${model.downloadInfo.downloadFileName}.$TMP_FILE_EXT",
-      )
-    return File(tmpFilePath).exists()
+    // A model is partially downloaded when the tmp file of the model, or of a file downloaded
+    // with it (the embedding model), exists: the app was closed during its download.
+    val fileNames =
+      listOf(model.downloadInfo.downloadFileName) +
+        model.downloadInfo.extraDataFiles.map { it.downloadFileName }
+    return fileNames.any {
+      File(model.getPath(context = context, fileName = "$it.$TMP_FILE_EXT")).exists()
+    }
   }
 
   private fun createEmptyUiState(): ModelManagerUiState {

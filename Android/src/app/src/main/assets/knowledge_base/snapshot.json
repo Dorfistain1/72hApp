@@ -449,6 +449,50 @@
       "cs": "Oddálit",
       "en": "Zoom out"
     },
+    "preparation.title": {
+      "cs": "Připravte aplikaci, dokud máte internet",
+      "en": "Prepare the app while you have internet"
+    },
+    "preparation.intro": {
+      "cs": "Aplikace si teď stáhne asistenta do telefonu. Potom bude fungovat i bez internetu, například při výpadku proudu.",
+      "en": "The app now downloads its assistant to your phone. Afterwards it works without internet, for example during a blackout."
+    },
+    "preparation.size": {
+      "cs": "Velikost stahování: {size}",
+      "en": "Download size: {size}"
+    },
+    "preparation.wifi": {
+      "cs": "Stahování je velké, doporučujeme připojit se k Wi-Fi.",
+      "en": "The download is large, so we recommend Wi-Fi."
+    },
+    "preparation.notEnoughSpace": {
+      "cs": "V telefonu není dost volného místa. Uvolněte {size} a zkuste to znovu.",
+      "en": "There is not enough free storage on your phone. Free up {size} and try again."
+    },
+    "preparation.failed": {
+      "cs": "Stahování se nepodařilo. Zkontrolujte připojení k internetu a zkuste to znovu.",
+      "en": "The download failed. Check your internet connection and try again."
+    },
+    "preparation.tipsOnly": {
+      "cs": "Váš telefon nemá dost paměti pro asistenta s umělou inteligencí. Aplikace vám místo něj nabídne offline návody bez AI. Nic se nemusí stahovat.",
+      "en": "Your phone does not have enough memory for the AI assistant. The app will give you offline guides without AI instead. Nothing needs to be downloaded."
+    },
+    "preparation.notice": {
+      "cs": "Asistent nenahrazuje tísňovou linku 112 a může se mýlit. Když jde o život, volejte 112.",
+      "en": "The assistant does not replace the emergency number 112 and can be wrong. If a life is in danger, call 112."
+    },
+    "preparation.advanced": {
+      "cs": "Pokročilé: vybrat jiný model",
+      "en": "Advanced: choose another model"
+    },
+    "preparation.modelItem": {
+      "cs": "{size} · pro telefony s {ram} GB paměti a více",
+      "en": "{size} · for phones with {ram} GB of memory or more"
+    },
+    "preparation.recommended": {
+      "cs": "Doporučeno pro váš telefon",
+      "en": "Recommended for your phone"
+    },
     "modelPicker.title": {
       "cs": "Modely: {task}",
       "en": "{task} models"

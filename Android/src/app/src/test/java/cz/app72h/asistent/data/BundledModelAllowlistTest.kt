@@ -16,6 +16,10 @@
 
 package cz.app72h.asistent.data
 
+import cz.app72h.asistent.core.Device
+import cz.app72h.asistent.core.PreparationPlan
+import cz.app72h.asistent.core.Tier
+import cz.app72h.asistent.core.planPreparation
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -74,5 +78,48 @@ class BundledModelAllowlistTest {
     for (model in models) {
       assertTrue(model.name, model.llmProfile != null)
     }
+  }
+
+  @Test
+  fun gemmaServesTheSkillsTierAndQwenTheCardSearchTier() {
+    assertEquals(
+      mapOf("Gemma-4-E2B-it" to Tier.SKILLS, "Qwen2.5-1.5B-Instruct" to Tier.CARD_SEARCH),
+      models.associate { it.name to it.tier },
+    )
+  }
+
+  @Test
+  fun preparationPicksTheModelOfThePhonesTier() {
+    val candidates = models.mapNotNull { it.preparationModel() }
+    fun modelFor(ramGb: Int) =
+      planPreparation(Device(ramGb = ramGb, freeStorageBytes = Long.MAX_VALUE / 2), candidates)
+        .model
+        ?.name
+
+    assertEquals("Gemma-4-E2B-it", modelFor(8))
+    assertEquals("Qwen2.5-1.5B-Instruct", modelFor(6))
+    assertEquals(null, modelFor(4))
+  }
+
+  @Test
+  fun theDownloadSizeIncludesTheEmbeddingModel() {
+    for (model in models) {
+      val embedding = model.downloadInfo.extraDataFiles.single().sizeInBytes
+      assertEquals(
+        model.name,
+        model.downloadInfo.sizeInBytes + embedding,
+        model.preparationModel()!!.downloadBytes,
+      )
+    }
+  }
+
+  @Test
+  fun aWeakPhoneIsPlannedForTipsOnly() {
+    val candidates = models.mapNotNull { it.preparationModel() }
+
+    assertEquals(
+      PreparationPlan.TipsOnly,
+      planPreparation(Device(ramGb = 4, freeStorageBytes = Long.MAX_VALUE / 2), candidates),
+    )
   }
 }

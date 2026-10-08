@@ -26,7 +26,7 @@ enum class AnswerEngine(val id: String) {
   SKILLS("skills");
 
   companion object {
-    /** The engine Citizens get, and the team gets until it chooses another. */
+    /** The engine for a model whose [Tier] is not known. */
     val DEFAULT = CARD_SEARCH
 
     fun fromId(id: String?): AnswerEngine? = entries.firstOrNull { it.id == id }
@@ -52,10 +52,13 @@ class DeveloperOptions(private val flavour: Flavour, private val store: Develope
   val offeredEngines: List<AnswerEngine> =
     if (flavour.hasDeveloperScreen) AnswerEngine.entries.toList() else emptyList()
 
-  /** The engine that answers the Citizen's questions. */
-  fun engine(): AnswerEngine {
-    if (!flavour.hasDeveloperScreen) return AnswerEngine.DEFAULT
-    return AnswerEngine.fromId(store.read().engineId) ?: AnswerEngine.DEFAULT
+  /**
+   * The engine that answers the Citizen's questions: the one chosen on the developer screen, else
+   * [default], the engine of the chat model's [Tier].
+   */
+  fun engine(default: AnswerEngine = AnswerEngine.DEFAULT): AnswerEngine {
+    if (!flavour.hasDeveloperScreen) return default
+    return AnswerEngine.fromId(store.read().engineId) ?: default
   }
 
   fun chooseEngine(engine: AnswerEngine) {

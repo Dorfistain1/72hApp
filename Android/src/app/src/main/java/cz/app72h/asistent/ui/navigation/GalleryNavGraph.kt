@@ -44,6 +44,7 @@ import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.pickStartModel
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.preparation.PreparationScreen
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 
@@ -87,6 +88,15 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
   }
 
   val chatTask = modelManagerViewModel.getCustomTaskByTaskId(id = BuiltInTaskId.LLM_CHAT)
+  // Preparation until a chat model is on the phone.
+  val prepared =
+    chatTask?.task?.models?.any {
+      uiState.modelDownloadStatus[it.name]?.status == ModelDownloadStatusType.SUCCEEDED
+    } ?: true
+  if (!prepared) {
+    PreparationScreen(task = chatTask!!.task, modelManagerViewModel = modelManagerViewModel)
+    return
+  }
   // The model chosen on the developer screen (dev build only), read once rather than on every
   // download progress update.
   val developerModel =
