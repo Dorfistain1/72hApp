@@ -97,3 +97,17 @@ Partly run 2026-10-08 on the A55, build `1.0.20-dev`. The A55 has 8 GB of RAM, s
 - [ ] **A card with images.** Open the first-aid card. Expected: the whole card with the recovery-position image and its description.
 - [ ] **Offline.** Switch on airplane mode and repeat the search and opening a card. Expected: everything works.
 - [ ] **Advanced.** Tap "Advanced" at the bottom of the reader. Expected: Preparation's model list. Tap "Advanced" again to close it. Expected: back in the reader.
+
+## #12 Crisis essentials
+
+Build and install `dev` from `Android/src`: `./gradlew :app:installDevDebug`. A chat model downloaded, unless an item says otherwise.
+
+Partly run 2026-10-08 on the A55, build `1.0.20-dev`. Unticked items were not run.
+
+- [x] **Emergency numbers in the chat.** In the chat, tap the red phone icon at the top left (where the back arrow was). Expected: a screen "Tísňová čísla" with 112, 150, 155 and 158, each with what it is for. Works in airplane mode and while the model is loading. (Airplane mode and loading not tried.)
+- [x] **Dialling.** Tap 155. Expected: the phone's dialer opens with 155 filled in; nothing is called until the Citizen presses call.
+- [ ] **Emergency numbers before Preparation.** With no model downloaded, open the app. Expected: a red "Tísňová čísla" button at the top of Preparation; it stays visible while the screen scrolls. The same in the Tips reader (emulator with 4 GB of RAM).
+- [x] **Last conversation comes back.** Ask a question and wait for the answer. Force-stop the app (Settings → Apps → 72h Asistent dev → Force stop) and open it again. Expected: the question and answer are back, with their "Source" chips. A follow-up question continues from them. (Follow-up not tried.)
+- [x] **New conversation.** Tap the new-conversation icon at the top right. Expected: the chat is empty. Force-stop and reopen. Expected: still empty; the old conversation does not come back.
+- [ ] **Model unloads when idle.** Ask a question, then leave the app open without asking for 5 minutes. Expected: `adb logcat -s AGLlmChatScreen` shows `Unloading '…' after 300 s idle`. Ask again. Expected: the answer comes after the model loads again (a few seconds longer than usual), without an error. (The unload was seen twice, at 300 s; asking again was not run: the A55 locked itself.)
+- [x] **Low battery.** Unplug and simulate a low battery: `adb shell dumpsys battery unplug` then `adb shell dumpsys battery set level 15`. Expected: above the question field, a warning that the battery is at 15 % with power-saving advice; it can be closed. `adb shell dumpsys battery set level 50` makes it disappear (not confirmed: the warning was gone after `reset`). Restore with `adb shell dumpsys battery reset`.

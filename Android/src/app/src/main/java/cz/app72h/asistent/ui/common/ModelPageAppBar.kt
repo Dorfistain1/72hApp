@@ -24,8 +24,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
@@ -60,6 +59,7 @@ import cz.app72h.asistent.data.convertValueToTargetType
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAPS
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAP_GAP_MS
 import cz.app72h.asistent.ui.developer.developerScreen
+import cz.app72h.asistent.ui.emergency.EmergencyNumbersIconButton
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.text.AppText
@@ -71,7 +71,6 @@ fun ModelPageAppBar(
   task: Task,
   model: Model,
   modelManagerViewModel: ModelManagerViewModel,
-  onBackClicked: () -> Unit,
   onModelSelected: (prev: Model, cur: Model) -> Unit,
   inProgress: Boolean,
   modelPreparing: Boolean,
@@ -84,8 +83,8 @@ fun ModelPageAppBar(
   allowEditingSystemPrompt: Boolean = false,
   curSystemPrompt: String = "",
   onSystemPromptChanged: (String) -> Unit = {},
-  shouldShowHistoryButton: Boolean = false,
-  onHistoryClicked: (Model) -> Unit = {},
+  /** Shows the "New conversation" button when set. */
+  onNewConversationClicked: (() -> Unit)? = null,
   shouldShowAnswerSettingsButton: Boolean = false,
 ) {
   var showConfigDialog by remember { mutableStateOf(false) }
@@ -153,23 +152,15 @@ fun ModelPageAppBar(
       }
     },
     modifier = modifier,
-    // The back button.
-    navigationIcon = {
-      val enableBackButton = !isModelInitializing && !inProgress
-      IconButton(onClick = onBackClicked, enabled = enableBackButton) {
-        Icon(
-          imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-          contentDescription = appText(AppText.A11Y_BACK),
-        )
-      }
-    },
+    // The emergency numbers, always there. (The system back gesture still leaves the app.)
+    navigationIcon = { EmergencyNumbersIconButton() },
     // The config button for the model (if existed).
     actions = {
       val downloadSucceeded = curDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED
       val showConfigButton = model.configs.isNotEmpty() && downloadSucceeded
       Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
         var configButtonOffset = 0.dp
-        if (showConfigButton && shouldShowHistoryButton) {
+        if (showConfigButton && onNewConversationClicked != null) {
           configButtonOffset = (-40).dp
         }
         if (showConfigButton) {
@@ -188,17 +179,17 @@ fun ModelPageAppBar(
             )
           }
         }
-        if (downloadSucceeded && shouldShowHistoryButton) {
-          val enableHistoryButton =
-            !isModelInitializing && !modelPreparing && !inProgress && isModelInitialized
+        if (downloadSucceeded && onNewConversationClicked != null) {
+          // Not tied to the model being loaded: it may have been unloaded while idle.
+          val enableNewConversationButton = !isModelInitializing && !modelPreparing && !inProgress
           IconButton(
-            onClick = { onHistoryClicked(model) },
-            enabled = enableHistoryButton,
-            modifier = Modifier.alpha(if (!enableHistoryButton) 0.5f else 1f),
+            onClick = onNewConversationClicked,
+            enabled = enableNewConversationButton,
+            modifier = Modifier.alpha(if (!enableNewConversationButton) 0.5f else 1f),
           ) {
             Icon(
-              imageVector = Icons.Rounded.History,
-              contentDescription = appText(AppText.A11Y_CHAT_HISTORY),
+              imageVector = Icons.Rounded.AddComment,
+              contentDescription = appText(AppText.CHAT_NEW_CONVERSATION),
               tint = MaterialTheme.colorScheme.onSurface,
               modifier = Modifier.size(20.dp),
             )

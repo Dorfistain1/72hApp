@@ -60,6 +60,7 @@ import cz.app72h.asistent.data.readDevice
 import cz.app72h.asistent.ui.common.DownloadAndTryButton
 import cz.app72h.asistent.ui.common.humanReadableSize
 import cz.app72h.asistent.ui.common.chat.calculateDownloadProgress
+import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
@@ -97,79 +98,90 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
   }
 
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-    Column(
-      modifier =
-        Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-      verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-      Text(appText(AppText.PREPARATION_TITLE), style = MaterialTheme.typography.headlineSmall)
+    Column(modifier = Modifier.safeDrawingPadding()) {
+      // Above the scrolling content, so it never scrolls away.
+      EmergencyNumbersButton(
+        modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp)
+      )
+      Column(
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+      ) {
+        Text(appText(AppText.PREPARATION_TITLE), style = MaterialTheme.typography.headlineSmall)
 
-      if (plan is PreparationPlan.TipsOnly && model == null) {
-        Text(appText(AppText.PREPARATION_TIPS_ONLY), style = MaterialTheme.typography.bodyLarge)
-      } else if (model != null) {
-        Text(appText(AppText.PREPARATION_INTRO), style = MaterialTheme.typography.bodyLarge)
-        val status = uiState.modelDownloadStatus[model.name]
-        val downloading = status?.status == ModelDownloadStatusType.IN_PROGRESS
-        // A resumed download only needs room for what is still missing.
-        val spaceToFree =
-          missingSpace(model.downloadBytes - (status?.receivedBytes ?: 0L), device.freeStorageBytes)
-        Text(
-          appText(AppText.PREPARATION_SIZE, "size" to model.downloadBytes.humanReadableSize()),
-          style = MaterialTheme.typography.bodyLarge,
-          fontWeight = FontWeight.SemiBold,
-        )
-        Text(appText(AppText.PREPARATION_WIFI), style = MaterialTheme.typography.bodyMedium)
-        DownloadAndTryButton(
-          task = task,
-          model = model,
-          enabled = true,
-          downloadStatus = status?.status,
-          downloadProgress = calculateDownloadProgress(status),
-          modelManagerViewModel = modelManagerViewModel,
-          onClicked = {},
-          canShowTryIt = false,
-          modifierWhenExpanded = Modifier.fillMaxWidth(),
-          canStartDownload = {
-            // Read again at the tap: the storage may have changed since the screen was shown.
-            device = readDevice(context)
+        if (plan is PreparationPlan.TipsOnly && model == null) {
+          Text(appText(AppText.PREPARATION_TIPS_ONLY), style = MaterialTheme.typography.bodyLarge)
+        } else if (model != null) {
+          Text(appText(AppText.PREPARATION_INTRO), style = MaterialTheme.typography.bodyLarge)
+          val status = uiState.modelDownloadStatus[model.name]
+          val downloading = status?.status == ModelDownloadStatusType.IN_PROGRESS
+          // A resumed download only needs room for what is still missing.
+          val spaceToFree =
             missingSpace(
               model.downloadBytes - (status?.receivedBytes ?: 0L),
               device.freeStorageBytes,
-            ) == 0L
-          },
-        )
-        if (!downloading && spaceToFree > 0L) {
-          ErrorText(
-            appText(AppText.PREPARATION_NOT_ENOUGH_SPACE, "size" to spaceToFree.humanReadableSize())
-          )
-        } else if (status?.status == ModelDownloadStatusType.FAILED) {
-          ErrorText(appText(AppText.PREPARATION_FAILED))
-        } else if (downloading) {
+            )
           Text(
-            appText(AppText.DOWNLOAD_BACKGROUND_NOTICE),
-            style = MaterialTheme.typography.bodyMedium,
+            appText(AppText.PREPARATION_SIZE, "size" to model.downloadBytes.humanReadableSize()),
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = FontWeight.SemiBold,
           )
+          Text(appText(AppText.PREPARATION_WIFI), style = MaterialTheme.typography.bodyMedium)
+          DownloadAndTryButton(
+            task = task,
+            model = model,
+            enabled = true,
+            downloadStatus = status?.status,
+            downloadProgress = calculateDownloadProgress(status),
+            modelManagerViewModel = modelManagerViewModel,
+            onClicked = {},
+            canShowTryIt = false,
+            modifierWhenExpanded = Modifier.fillMaxWidth(),
+            canStartDownload = {
+              // Read again at the tap: the storage may have changed since the screen was shown.
+              device = readDevice(context)
+              missingSpace(
+                model.downloadBytes - (status?.receivedBytes ?: 0L),
+                device.freeStorageBytes,
+              ) == 0L
+            },
+          )
+          if (!downloading && spaceToFree > 0L) {
+            ErrorText(
+              appText(
+                AppText.PREPARATION_NOT_ENOUGH_SPACE,
+                "size" to spaceToFree.humanReadableSize(),
+              )
+            )
+          } else if (status?.status == ModelDownloadStatusType.FAILED) {
+            ErrorText(appText(AppText.PREPARATION_FAILED))
+          } else if (downloading) {
+            Text(
+              appText(AppText.DOWNLOAD_BACKGROUND_NOTICE),
+              style = MaterialTheme.typography.bodyMedium,
+            )
+          }
         }
-      }
 
-      Text(
-        appText(AppText.PREPARATION_NOTICE),
-        style = MaterialTheme.typography.bodyMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-      )
+        Text(
+          appText(AppText.PREPARATION_NOTICE),
+          style = MaterialTheme.typography.bodyMedium,
+          color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-      TextButton(onClick = { showAdvanced = !showAdvanced }) {
-        Text(appText(AppText.PREPARATION_ADVANCED))
-      }
-      if (showAdvanced) {
-        for (candidate in models) {
-          ModelChoice(
-            model = candidate,
-            selected = candidate.name == model?.name,
-            recommended = candidate.name == recommended?.name,
-            enabled = inProgress == null,
-            onClick = { chosenName = candidate.name },
-          )
+        TextButton(onClick = { showAdvanced = !showAdvanced }) {
+          Text(appText(AppText.PREPARATION_ADVANCED))
+        }
+        if (showAdvanced) {
+          for (candidate in models) {
+            ModelChoice(
+              model = candidate,
+              selected = candidate.name == model?.name,
+              recommended = candidate.name == recommended?.name,
+              enabled = inProgress == null,
+              onClick = { chosenName = candidate.name },
+            )
+          }
         }
       }
     }

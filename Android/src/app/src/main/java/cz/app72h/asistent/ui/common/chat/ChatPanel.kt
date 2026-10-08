@@ -92,6 +92,7 @@ import cz.app72h.asistent.data.Config
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.common.ErrorDialog
+import cz.app72h.asistent.ui.common.LowBatteryWarning
 import cz.app72h.asistent.ui.common.RotationalLoader
 import cz.app72h.asistent.ui.common.ScrollToBottomButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
@@ -578,6 +579,8 @@ fun ChatPanel(
           },
         )
       }
+
+      LowBatteryWarning(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp))
 
       MessageInputText(
         task = task,

@@ -524,6 +524,38 @@
     "tips.noResults": {
       "cs": "Nic nenalezeno. Zkuste jiné slovo.",
       "en": "Nothing found. Try another word."
+    },
+    "emergency.title": {
+      "cs": "Tísňová čísla",
+      "en": "Emergency numbers"
+    },
+    "emergency.intro": {
+      "cs": "Klepnutím na číslo ho vytočíte. Tísňová volání jsou zdarma.",
+      "en": "Tap a number to dial it. Emergency calls are free."
+    },
+    "emergency.n112": {
+      "cs": "Jednotné evropské číslo tísňového volání",
+      "en": "Single European emergency number"
+    },
+    "emergency.n150": {
+      "cs": "Hasiči",
+      "en": "Fire brigade"
+    },
+    "emergency.n155": {
+      "cs": "Zdravotnická záchranná služba",
+      "en": "Ambulance"
+    },
+    "emergency.n158": {
+      "cs": "Policie",
+      "en": "Police"
+    },
+    "chat.newConversation": {
+      "cs": "Nová konverzace",
+      "en": "New conversation"
+    },
+    "battery.low": {
+      "cs": "Baterie je skoro vybitá ({percent} %). Šetřete ji: ztlumte jas obrazovky, ptejte se jen na to nejnutnější, nechte zapnuté zkracování odpovědí a zapněte úsporný režim telefonu.",
+      "en": "The battery is almost empty ({percent} %). Save it: dim the screen, ask only what you need, keep answer shortening on and switch on the phone's power saving mode."
     }
   },
   "images": [

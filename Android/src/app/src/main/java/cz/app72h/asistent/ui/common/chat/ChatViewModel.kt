@@ -27,15 +27,11 @@ import cz.app72h.asistent.common.processLlmResponse
 import cz.app72h.asistent.data.Config
 import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.proto.ChatSessionProto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -109,13 +105,6 @@ abstract class ChatViewModel(
     compactionJob?.cancel()
     compactionJob = null
   }
-
-  val historySessions: StateFlow<List<ChatSessionProto>> =
-    llmSessionManager.chatSessions.stateIn(
-      scope = viewModelScope,
-      started = SharingStarted.WhileSubscribed(5000),
-      initialValue = emptyList(),
-    )
 
   fun addMessage(model: Model, message: ChatMessage) {
     _uiState.update { state ->

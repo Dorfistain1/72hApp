@@ -152,6 +152,14 @@ enum class AppText(val key: String) {
   TIPS_SEARCH("tips.search"),
   TIPS_TIP("tips.tip"),
   TIPS_NO_RESULTS("tips.noResults"),
+  EMERGENCY_TITLE("emergency.title"),
+  EMERGENCY_INTRO("emergency.intro"),
+  EMERGENCY_N112("emergency.n112"),
+  EMERGENCY_N150("emergency.n150"),
+  EMERGENCY_N155("emergency.n155"),
+  EMERGENCY_N158("emergency.n158"),
+  CHAT_NEW_CONVERSATION("chat.newConversation"),
+  BATTERY_LOW("battery.low"),
 }
 
 /** The app's wording in the Citizen's language; provided at the root of the UI. */

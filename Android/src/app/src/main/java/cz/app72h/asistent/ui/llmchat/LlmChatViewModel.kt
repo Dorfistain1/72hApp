@@ -41,7 +41,6 @@ import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.SystemPromptRepository
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.data.awaitInitialization
-import cz.app72h.asistent.proto.ChatSessionProto
 import cz.app72h.asistent.runtime.AgentExecutorLlmRuntime
 import cz.app72h.asistent.tools.ToolAction
 import cz.app72h.asistent.ui.common.chat.ChatMessageAnswer
@@ -55,7 +54,6 @@ import cz.app72h.asistent.ui.common.chat.ChatMessageWarning
 import cz.app72h.asistent.ui.common.chat.ChatSide
 import cz.app72h.asistent.ui.common.chat.ChatViewModel
 import cz.app72h.asistent.ui.common.chat.ContextCompactionStatus
-import cz.app72h.asistent.ui.common.chat.convertToLitertMessage
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import com.google.ai.edge.litertlm.ExperimentalApi
 import com.google.ai.edge.litertlm.Message
@@ -65,9 +63,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val TAG = "AGLlmChatViewModel"
@@ -91,6 +89,8 @@ open class LlmChatViewModelBase(
   private var currentTaskId: String = ""
   // Active session transition job to ensure transitions (restore, new session, reset) do not race.
   private var sessionTransitionJob: Job? = null
+  // Whether the last conversation was restored already; see restoreLastConversation.
+  private var lastConversationRestored = false
 
   /**
    * Sets the system prompt in the UI.
@@ -171,6 +171,10 @@ open class LlmChatViewModelBase(
           .mapNotNull { it.toTurn() }
           .dropLast(1)
       addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
+      // After an idle unload the chat screen loads the model again; the answer waits for it.
+      model.initStatusFlow.first {
+        it is Model.InitializationStatus.Initialized || it is Model.InitializationStatus.Failed
+      }
 
       val knowledgeBase = knowledgeBaseRepository.knowledgeBase
       val llm =
@@ -339,76 +343,39 @@ open class LlmChatViewModelBase(
   }
 
   /**
-   * Restores a saved chat session from persistent storage into the UI state and model runtime.
-   *
-   * @param session The protobuf representation of the session to restore.
-   * @param task The task associated with this session.
-   * @param model The active model to restore into.
-   * @param systemInstruction Optional system instruction prompt to apply.
-   * @param onDone Callback invoked when restoration is complete.
+   * Shows the Citizen's last saved conversation again, e.g. after Android killed the app. Done
+   * once, when the chat opens, and only into an empty chat. The runtime needs no restoring: the
+   * Assistant is given the conversation with each question.
    */
-  open fun restoreSession(
-    session: ChatSessionProto,
-    task: Task,
-    model: Model,
-    systemInstruction: String? = null,
-    onDone: () -> Unit = {},
-  ) {
-    currentTaskId = task.id
-    sessionTransitionJob?.cancel()
-    sessionTransitionJob =
-      viewModelScope.launch(Dispatchers.Default) {
-        setIsResettingSession(true)
-        stopResponse(model = model)
-
-        try {
-          val messages = ChatMessageMapper.deserializeProtoMessages(session.messagesList)
-          ensureActive()
-
-          currentSessionId = session.sessionId
+  fun restoreLastConversation(model: Model, taskId: String) {
+    if (lastConversationRestored) return
+    lastConversationRestored = true
+    viewModelScope.launch(Dispatchers.Default) {
+      try {
+        val last = llmSessionManager.listSessions(taskId).firstOrNull() ?: return@launch
+        val messages = ChatMessageMapper.deserializeProtoMessages(last.messagesList)
+        if (uiState.value.messagesByModel[model.name].isNullOrEmpty()) {
+          currentSessionId = last.sessionId
           setRestoredMessages(model = model, messages = messages)
-
-          val litertMessages = messages.mapNotNull { convertToLitertMessage(it) }
-          executeResetSession(
-            task = task,
-            model = model,
-            systemInstruction = systemInstruction ?: _uiSystemPrompt.value.ifEmpty { null },
-            initialMessages = litertMessages,
-            clearHistory = false,
-            onDone = onDone,
-          )
-        } catch (e: CancellationException) {
-          throw e
-        } catch (e: Exception) {
-          Log.e(TAG, "Failed to restore session: ${e.message}", e)
-          setIsResettingSession(false)
         }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        Log.e(TAG, "Failed to restore the last conversation: ${e.message}", e)
       }
+    }
   }
 
   /**
-   * Starts a new empty chat session, resetting both UI state and model runtime.
-   *
-   * @param task The task associated with the new session.
-   * @param model The active model for the new session.
-   * @param systemInstruction Optional system instruction prompt to apply.
-   * @param onDone Callback invoked when creation is complete.
+   * Starts a new conversation: clears the chat and deletes the saved conversations, since only the
+   * last one is kept on the phone.
    */
-  open fun startNewSession(
-    task: Task,
-    model: Model,
-    systemInstruction: String? = null,
-    onDone: () -> Unit = {},
-  ) {
-    currentTaskId = task.id
-    resetSession(
-      task = task,
-      model = model,
-      systemInstruction = systemInstruction ?: _uiSystemPrompt.value.ifEmpty { null },
-      initialMessages = emptyList(),
-      clearHistory = true,
-      onDone = onDone,
-    )
+  fun startNewConversation(model: Model) {
+    sessionTransitionJob?.cancel()
+    stopResponse(model = model)
+    clearAllMessages(model = model)
+    currentSessionId = generateSessionId()
+    clearAllSessions()
   }
 
   fun runAgain(

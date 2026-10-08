@@ -16,35 +16,36 @@
 
 package cz.app72h.asistent.ui.llmchat
 
-import androidx.hilt.navigation.compose.hiltViewModel
 import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import cz.app72h.asistent.agent.sessions.generateSessionId
+import androidx.hilt.navigation.compose.hiltViewModel
 import cz.app72h.asistent.data.BuiltInTaskId
+import cz.app72h.asistent.data.EMPTY_MODEL
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.ui.common.chat.ChatMessage
-import cz.app72h.asistent.ui.common.chat.ChatMessageMapper
 import cz.app72h.asistent.ui.common.chat.ChatMessageText
 import cz.app72h.asistent.ui.common.chat.ChatView
 import cz.app72h.asistent.ui.common.chat.SendMessageTrigger
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 private const val TAG = "AGLlmChatScreen"
+
+/** How long the model stays loaded without a question before it is unloaded. */
+private const val MODEL_IDLE_UNLOAD_MS = 5 * 60 * 1000L
 
 @Composable
 fun LlmChatScreen(
@@ -54,7 +55,6 @@ fun LlmChatScreen(
   taskId: String = BuiltInTaskId.LLM_CHAT,
   onFirstToken: (Model) -> Unit = {},
   onGenerateResponseDone: (Model) -> Unit = {},
-  onResetSessionClickedOverride: ((Task, Model, List<ChatMessage>, Boolean) -> Unit)? = null,
   composableBelowMessageList: @Composable (Model) -> Unit = {},
   viewModel: LlmChatViewModel = hiltViewModel(),
   allowEditingSystemPrompt: Boolean = false,
@@ -71,7 +71,6 @@ fun LlmChatScreen(
     modifier = modifier,
     onFirstToken = onFirstToken,
     onGenerateResponseDone = onGenerateResponseDone,
-    onResetSessionClickedOverride = onResetSessionClickedOverride,
     composableBelowMessageList = composableBelowMessageList,
     allowEditingSystemPrompt = allowEditingSystemPrompt,
     curSystemPrompt = curSystemPrompt,
@@ -90,7 +89,6 @@ fun ChatViewWrapper(
   modifier: Modifier = Modifier,
   onFirstToken: (Model) -> Unit = {},
   onGenerateResponseDone: (Model) -> Unit = {},
-  onResetSessionClickedOverride: ((Task, Model, List<ChatMessage>, Boolean) -> Unit)? = null,
   composableBelowMessageList: @Composable (Model) -> Unit = {},
   emptyStateComposable: @Composable (Model) -> Unit = {},
   allowEditingSystemPrompt: Boolean = false,
@@ -100,8 +98,36 @@ fun ChatViewWrapper(
 ) {
   val context = LocalContext.current
   val task = modelManagerViewModel.getTaskById(id = taskId)!!
+  val uiState by viewModel.uiState.collectAsState()
+  val selectedModel = modelManagerViewModel.uiState.collectAsState().value.selectedModel
+  val initStatus by selectedModel.initStatusFlow.collectAsState()
+
+  // The last conversation comes back when the chat opens, e.g. after Android killed the app: once
+  // the start model is selected, so it lands in that model's chat.
+  LaunchedEffect(selectedModel.name) {
+    if (selectedModel.name != EMPTY_MODEL.name) {
+      viewModel.restoreLastConversation(model = selectedModel, taskId = taskId)
+    }
+  }
+
+  // An idle model is unloaded to save battery; the next question loads it again (onSendMessage).
+  // The model counts as loaded until the unload finishes, so a question meanwhile waits for it.
   val scope = rememberCoroutineScope()
-  var sessionRestoreJob by remember { mutableStateOf<Job?>(null) }
+  var unloading by remember { mutableStateOf(false) }
+  val loaded = initStatus is Model.InitializationStatus.Initialized
+  LaunchedEffect(selectedModel.name, loaded, uiState.inProgress) {
+    if (loaded && !uiState.inProgress) {
+      delay(MODEL_IDLE_UNLOAD_MS)
+      Log.d(TAG, "Unloading '${selectedModel.name}' after ${MODEL_IDLE_UNLOAD_MS / 1000} s idle")
+      unloading = true
+      modelManagerViewModel.cleanupModel(
+        context = context,
+        task = task,
+        model = selectedModel,
+        onDone = { unloading = false },
+      )
+    }
+  }
 
   CompositionLocalProvider(
     LocalKnowledgeBaseRepository provides viewModel.knowledgeBaseRepository
@@ -124,21 +150,26 @@ fun ChatViewWrapper(
           }
         }
         if (text.isNotEmpty() && chatMessageText != null) {
-          viewModel.generateResponse(
-            model = model,
-            input = text,
-            onFirstToken = onFirstToken,
-            onDone = { onGenerateResponseDone(model) },
-            onError = { errorMessage ->
-              viewModel.handleError(
-                context = context,
-                task = task,
-                model = model,
-                errorMessage = errorMessage,
-                modelManagerViewModel = modelManagerViewModel,
-              )
-            },
-          )
+          scope.launch {
+            // Loads the model again if it was unloaded while idle; does nothing when it is loaded.
+            snapshotFlow { unloading }.first { !it }
+            modelManagerViewModel.initializeModel(context = context, task = task, model = model)
+            viewModel.generateResponse(
+              model = model,
+              input = text,
+              onFirstToken = onFirstToken,
+              onDone = { onGenerateResponseDone(model) },
+              onError = { errorMessage ->
+                viewModel.handleError(
+                  context = context,
+                  task = task,
+                  model = model,
+                  errorMessage = errorMessage,
+                  modelManagerViewModel = modelManagerViewModel,
+                )
+              },
+            )
+          }
         }
       },
       onRunAgainClicked = { model, message ->
@@ -158,59 +189,8 @@ fun ChatViewWrapper(
           )
         }
       },
-      onRestoreSessionClicked = { session ->
-        sessionRestoreJob?.cancel()
-        val selectedModel = modelManagerViewModel.uiState.value.selectedModel
-        if (onResetSessionClickedOverride != null) {
-          viewModel.stopResponse(model = selectedModel)
-          viewModel.setIsResettingSession(true)
-          sessionRestoreJob = scope.launch {
-            try {
-              val messages = ChatMessageMapper.deserializeProtoMessages(session.messagesList)
-              ensureActive()
-              viewModel.currentSessionId = session.sessionId
-              viewModel.setRestoredMessages(model = selectedModel, messages = messages)
-              onResetSessionClickedOverride(
-                task,
-                selectedModel,
-                messages,
-                /* clearHistory= */ false,
-              )
-            } catch (e: CancellationException) {
-              throw e
-            } catch (e: Exception) {
-              Log.e(TAG, "Failed to restore session: ${e.message}", e)
-            } finally {
-              if (coroutineContext.isActive) {
-                viewModel.setIsResettingSession(false)
-              }
-            }
-          }
-        } else {
-          viewModel.restoreSession(
-            session = session,
-            task = task,
-            model = selectedModel,
-            systemInstruction = curSystemPrompt,
-          )
-        }
-      },
       onNewChatClicked = {
-        sessionRestoreJob?.cancel()
-        val selectedModel = modelManagerViewModel.uiState.value.selectedModel
-        if (onResetSessionClickedOverride != null) {
-          viewModel.stopResponse(model = selectedModel)
-          viewModel.setIsResettingSession(false)
-          viewModel.currentSessionId = generateSessionId()
-          viewModel.clearAllMessages(model = selectedModel)
-          onResetSessionClickedOverride(task, selectedModel, emptyList(), /* clearHistory= */ true)
-        } else {
-          viewModel.startNewSession(
-            task = task,
-            model = selectedModel,
-            systemInstruction = curSystemPrompt,
-          )
-        }
+        viewModel.startNewConversation(model = modelManagerViewModel.uiState.value.selectedModel)
       },
       showStopButtonInInputWhenInProgress = true,
       onStopButtonClicked = { model -> viewModel.stopResponse(model = model) },

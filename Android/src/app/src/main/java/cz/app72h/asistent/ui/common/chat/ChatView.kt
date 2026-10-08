@@ -43,19 +43,14 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalDrawerSheet
-import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -69,9 +64,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -81,7 +74,6 @@ import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.proto.ChatSessionProto
 import cz.app72h.asistent.ui.common.ModelPageAppBar
 import cz.app72h.asistent.ui.common.copyBitmapToClipboard
 import cz.app72h.asistent.ui.common.saveBitmapToMediaStore
@@ -114,9 +106,7 @@ fun ChatView(
   onRunAgainClicked: (Model, ChatMessage) -> Unit,
   navigateUp: () -> Unit,
   modifier: Modifier = Modifier,
-  /** Callback triggered when a saved chat session is selected from history to be restored. */
-  onRestoreSessionClicked: (ChatSessionProto) -> Unit = {},
-  /** Callback triggered when the user requests to start a new chat session. */
+  /** Callback triggered when the Citizen starts a new conversation. */
   onNewChatClicked: () -> Unit = {},
   onStopButtonClicked: (Model) -> Unit = {},
   showStopButtonInInputWhenInProgress: Boolean = false,
@@ -136,12 +126,6 @@ fun ChatView(
   var allImageViewerImages by remember { mutableStateOf<List<Bitmap>>(listOf()) }
   var showImageViewer by remember { mutableStateOf(false) }
   val snackbarHostState = remember { SnackbarHostState() }
-
-  // Chat history drawer.
-  val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
-  val allHistorySessions by viewModel.historySessions.collectAsState()
-  val historySessions =
-    remember(allHistorySessions, task.id) { allHistorySessions.filter { it.taskId == task.id } }
 
   val context = LocalContext.current
 
@@ -190,304 +174,241 @@ fun ChatView(
   // Handle system's edge swipe.
   BackHandler {
     val isModelInitializing = selectedModel.initializing
-    if (drawerState.isOpen) {
-      scope.launch { drawerState.close() }
-    } else if (!isModelInitializing && !uiState.inProgress) {
+    if (!isModelInitializing && !uiState.inProgress) {
       handleNavigateUp()
     }
   }
 
-  val systemLayoutDirection = LocalLayoutDirection.current
-  CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-    ModalNavigationDrawer(
-      drawerState = drawerState,
-      drawerContent = {
-        CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
-          ModalDrawerSheet {
-            ChatHistorySideSheetContent(
-              history = historySessions,
-              onHistoryItemClicked = { sessionId ->
-                val session = historySessions.firstOrNull { it.sessionId == sessionId }
-                if (session != null) {
-                  Log.d(
-                    TAG,
-                    "Analytics: chat_history, action=load_past_chat, capability_name=${task.id}, model_id=${selectedModel.name}, model_version=${selectedModel.downloadInfo.version}",
-                  )
-
-                  onRestoreSessionClicked(session)
-                }
-                scope.launch { drawerState.close() }
-              },
-              onHistoryItemDeleted = { sessionId ->
-                val wasActiveSession = (sessionId == viewModel.currentSessionId)
-                viewModel.deleteSession(sessionId, context)
-                if (wasActiveSession) {
-                  onNewChatClicked()
-                }
-              },
-              onHistoryItemsDeleteAll = {
-                viewModel.clearAllSessions(context)
-                onNewChatClicked()
-                scope.launch { drawerState.close() }
-              },
-              onNewChatClicked = {
-                Log.d(
-                  TAG,
-                  "Analytics: chat_history, action=click_new_chat, capability_name=${task.id}, model_id=${selectedModel.name}, model_version=${selectedModel.downloadInfo.version}",
-                )
-
-                onNewChatClicked()
-                scope.launch { drawerState.close() }
-              },
-              onDismissed = { scope.launch { drawerState.close() } },
+  Scaffold(
+    modifier = modifier,
+    snackbarHost = { SnackbarHost(snackbarHostState) },
+    topBar = {
+      ModelPageAppBar(
+        task = task,
+        model = selectedModel,
+        modelManagerViewModel = modelManagerViewModel,
+        inProgress = uiState.inProgress,
+        modelPreparing = uiState.preparing,
+        onNewConversationClicked = onNewChatClicked,
+        shouldShowAnswerSettingsButton = true,
+        onConfigChanged = { old, new ->
+          if (Config.isContextCompactEnabled()) {
+            val newAutoCompact = new[ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT.label] as? Boolean
+            if (newAutoCompact != null) {
+              viewModel.setAutoCompact(selectedModel, newAutoCompact)
+            }
+          }
+          viewModel.addConfigChangedMessage(
+            oldConfigValues = old,
+            newConfigValues = new,
+            model = selectedModel,
+          )
+        },
+        onModelSelected = { prevModel, curModel ->
+          if (prevModel.name != curModel.name) {
+            modelManagerViewModel.cleanupModel(
+              context = context,
+              task = task,
+              model = prevModel,
             )
           }
+          modelManagerViewModel.selectModel(model = curModel)
+        },
+        allowEditingSystemPrompt = allowEditingSystemPrompt,
+        curSystemPrompt = curSystemPrompt,
+        onSystemPromptChanged = onSystemPromptChanged,
+      )
+    },
+  ) { innerPadding ->
+    Box {
+      val curModelDownloadStatus = modelManagerUiState.modelDownloadStatus[selectedModel.name]
+
+      composableBelowMessageList(selectedModel)
+
+      Column(
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+      ) {
+        AnimatedContent(
+          targetState = curModelDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED
+        ) { targetState ->
+          when (targetState) {
+            // Main UI when model is downloaded.
+            true ->
+              ChatPanel(
+                modelManagerViewModel = modelManagerViewModel,
+                task = task,
+                selectedModel = selectedModel,
+                viewModel = viewModel,
+                innerPadding = innerPadding,
+                navigateUp = navigateUp,
+                onSendMessage = { model, messages -> onSendMessage(model, messages) },
+                onRunAgainClicked = onRunAgainClicked,
+                onStopButtonClicked = { onStopButtonClicked(selectedModel) },
+                onImageSelected = { bitmaps, selectedBitmapIndex ->
+                  selectedImageIndex = selectedBitmapIndex
+                  allImageViewerImages = bitmaps
+                  showImageViewer = true
+                },
+                modifier = Modifier.weight(1f),
+                showStopButtonInInputWhenInProgress = showStopButtonInInputWhenInProgress,
+                emptyStateComposable = emptyStateComposable,
+                onNewChatClicked = onNewChatClicked,
+              )
+            // Model download
+            false ->
+              ModelDownloadStatusInfoPanel(
+                model = selectedModel,
+                task = task,
+                modelManagerViewModel = modelManagerViewModel,
+              )
+          }
         }
-      },
-      gesturesEnabled = drawerState.isOpen,
-    ) {
-      CompositionLocalProvider(LocalLayoutDirection provides systemLayoutDirection) {
-        Scaffold(
-          modifier = modifier,
-          snackbarHost = { SnackbarHost(snackbarHostState) },
-          topBar = {
-            ModelPageAppBar(
-              task = task,
-              model = selectedModel,
-              modelManagerViewModel = modelManagerViewModel,
-              inProgress = uiState.inProgress,
-              modelPreparing = uiState.preparing,
-              shouldShowHistoryButton = true,
-              shouldShowAnswerSettingsButton = true,
-              onConfigChanged = { old, new ->
-                if (Config.isContextCompactEnabled()) {
-                  val newAutoCompact = new[ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT.label] as? Boolean
-                  if (newAutoCompact != null) {
-                    viewModel.setAutoCompact(selectedModel, newAutoCompact)
-                  }
-                }
-                viewModel.addConfigChangedMessage(
-                  oldConfigValues = old,
-                  newConfigValues = new,
-                  model = selectedModel,
-                )
-              },
-              onBackClicked = { handleNavigateUp() },
-              onModelSelected = { prevModel, curModel ->
-                if (prevModel.name != curModel.name) {
-                  modelManagerViewModel.cleanupModel(
-                    context = context,
-                    task = task,
-                    model = prevModel,
-                  )
-                }
-                modelManagerViewModel.selectModel(model = curModel)
-              },
-              allowEditingSystemPrompt = allowEditingSystemPrompt,
-              curSystemPrompt = curSystemPrompt,
-              onSystemPromptChanged = onSystemPromptChanged,
-              onHistoryClicked = {
-                Log.d(
-                  TAG,
-                  "Analytics: chat_history, action=click_history_tab, capability_name=${task.id}, model_id=${selectedModel.name}, model_version=${selectedModel.downloadInfo.version}",
-                )
-                scope.launch { drawerState.open() }
-              },
+      }
+
+      // Image viewer.
+      if (showImageViewer) {
+        Dialog(
+          onDismissRequest = { showImageViewer = false },
+          properties = DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+          val dialogSnackbarHostState = remember { SnackbarHostState() }
+          val pagerState =
+            rememberPagerState(
+              pageCount = { allImageViewerImages.size },
+              initialPage = selectedImageIndex,
             )
-          },
-        ) { innerPadding ->
-          Box {
-            val curModelDownloadStatus = modelManagerUiState.modelDownloadStatus[selectedModel.name]
+          val scrollEnabled = remember { mutableStateOf(true) }
+          Box(modifier = Modifier.fillMaxSize()) {
+            HorizontalPager(
+              state = pagerState,
+              userScrollEnabled = scrollEnabled.value,
+              modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.95f)),
+            ) { page ->
+              allImageViewerImages[page].let { image ->
+                ZoomableImage(
+                  bitmap = image.asImageBitmap(),
+                  pagerState = pagerState,
+                  modifier = Modifier.fillMaxSize(),
+                )
+              }
+            }
 
-            composableBelowMessageList(selectedModel)
+            val curBitmap = allImageViewerImages.getOrNull(pagerState.currentPage)
 
-            Column(
-              modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
+            // Top item: ArrowBack (top left).
+            Row(
+              modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(16.dp),
+              horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-              AnimatedContent(
-                targetState = curModelDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED
-              ) { targetState ->
-                when (targetState) {
-                  // Main UI when model is downloaded.
-                  true ->
-                    ChatPanel(
-                      modelManagerViewModel = modelManagerViewModel,
-                      task = task,
-                      selectedModel = selectedModel,
-                      viewModel = viewModel,
-                      innerPadding = innerPadding,
-                      navigateUp = navigateUp,
-                      onSendMessage = { model, messages -> onSendMessage(model, messages) },
-                      onRunAgainClicked = onRunAgainClicked,
-                      onStopButtonClicked = { onStopButtonClicked(selectedModel) },
-                      onImageSelected = { bitmaps, selectedBitmapIndex ->
-                        selectedImageIndex = selectedBitmapIndex
-                        allImageViewerImages = bitmaps
-                        showImageViewer = true
-                      },
-                      modifier = Modifier.weight(1f),
-                      showStopButtonInInputWhenInProgress = showStopButtonInInputWhenInProgress,
-                      emptyStateComposable = emptyStateComposable,
-                      onNewChatClicked = onNewChatClicked,
-                    )
-                  // Model download
-                  false ->
-                    ModelDownloadStatusInfoPanel(
-                      model = selectedModel,
-                      task = task,
-                      modelManagerViewModel = modelManagerViewModel,
-                    )
-                }
+              IconButton(onClick = { showImageViewer = false }) {
+                Icon(
+                  Icons.AutoMirrored.Rounded.ArrowBack,
+                  contentDescription = appText(AppText.COMMON_CLOSE),
+                  tint = Color.White,
+                )
               }
             }
 
-            // Image viewer.
-            if (showImageViewer) {
-              Dialog(
-                onDismissRequest = { showImageViewer = false },
-                properties = DialogProperties(usePlatformDefaultWidth = false),
+            // Bottom items: Share, Copy, Save.
+            val copySuccessMsg = appText(AppText.CHAT_COPIED_TO_CLIPBOARD)
+            val saveSuccessMsg = appText(AppText.CHAT_SAVED_TO_ALBUM)
+            val saveFailedMsg = appText(AppText.CHAT_SAVE_TO_ALBUM_FAILED)
+            Row(
+              modifier =
+                Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 24.dp),
+              horizontalArrangement = Arrangement.SpaceEvenly,
+            ) {
+              // Share button
+              IconButton(
+                onClick = {
+                  curBitmap?.let { bitmap -> scope.launch { context.shareBitmap(bitmap) } }
+                },
+                modifier = Modifier.size(64.dp),
               ) {
-                val dialogSnackbarHostState = remember { SnackbarHostState() }
-                val pagerState =
-                  rememberPagerState(
-                    pageCount = { allImageViewerImages.size },
-                    initialPage = selectedImageIndex,
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                  Icon(
+                    Icons.Rounded.Share,
+                    contentDescription = appText(AppText.COMMON_SHARE),
+                    tint = Color.White,
                   )
-                val scrollEnabled = remember { mutableStateOf(true) }
-                Box(modifier = Modifier.fillMaxSize()) {
-                  HorizontalPager(
-                    state = pagerState,
-                    userScrollEnabled = scrollEnabled.value,
-                    modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.95f)),
-                  ) { page ->
-                    allImageViewerImages[page].let { image ->
-                      ZoomableImage(
-                        bitmap = image.asImageBitmap(),
-                        pagerState = pagerState,
-                        modifier = Modifier.fillMaxSize(),
-                      )
+                  Spacer(modifier = Modifier.height(4.dp))
+                  Text(
+                    text = appText(AppText.COMMON_SHARE),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                  )
+                }
+              }
+
+              // Copy button
+              IconButton(
+                onClick = {
+                  curBitmap?.let { bitmap ->
+                    scope.launch {
+                      context.copyBitmapToClipboard(bitmap)
+                      dialogSnackbarHostState.showSnackbar(copySuccessMsg)
                     }
                   }
+                },
+                modifier = Modifier.size(64.dp),
+              ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                  Icon(
+                    Icons.Rounded.ContentCopy,
+                    contentDescription = appText(AppText.COMMON_COPY),
+                    tint = Color.White,
+                  )
+                  Spacer(modifier = Modifier.height(4.dp))
+                  Text(
+                    text = appText(AppText.COMMON_COPY),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                  )
+                }
+              }
 
-                  val curBitmap = allImageViewerImages.getOrNull(pagerState.currentPage)
-
-                  // Top item: ArrowBack (top left).
-                  Row(
-                    modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter).padding(16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                  ) {
-                    IconButton(onClick = { showImageViewer = false }) {
-                      Icon(
-                        Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = appText(AppText.COMMON_CLOSE),
-                        tint = Color.White,
-                      )
-                    }
-                  }
-
-                  // Bottom items: Share, Copy, Save.
-                  val copySuccessMsg = appText(AppText.CHAT_COPIED_TO_CLIPBOARD)
-                  val saveSuccessMsg = appText(AppText.CHAT_SAVED_TO_ALBUM)
-                  val saveFailedMsg = appText(AppText.CHAT_SAVE_TO_ALBUM_FAILED)
-                  Row(
-                    modifier =
-                      Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(bottom = 24.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                  ) {
-                    // Share button
-                    IconButton(
-                      onClick = {
-                        curBitmap?.let { bitmap -> scope.launch { context.shareBitmap(bitmap) } }
-                      },
-                      modifier = Modifier.size(64.dp),
-                    ) {
-                      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                          Icons.Rounded.Share,
-                          contentDescription = appText(AppText.COMMON_SHARE),
-                          tint = Color.White,
+              // Save button
+              IconButton(
+                onClick = {
+                  curBitmap?.let { bitmap ->
+                    scope.launch {
+                      val success =
+                        context.saveBitmapToMediaStore(
+                          bitmap,
+                          "chat_image_${System.currentTimeMillis()}.png",
                         )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                          text = appText(AppText.COMMON_SHARE),
-                          color = Color.White,
-                          fontSize = 12.sp,
-                          textAlign = TextAlign.Center,
-                        )
-                      }
-                    }
-
-                    // Copy button
-                    IconButton(
-                      onClick = {
-                        curBitmap?.let { bitmap ->
-                          scope.launch {
-                            context.copyBitmapToClipboard(bitmap)
-                            dialogSnackbarHostState.showSnackbar(copySuccessMsg)
-                          }
-                        }
-                      },
-                      modifier = Modifier.size(64.dp),
-                    ) {
-                      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                          Icons.Rounded.ContentCopy,
-                          contentDescription = appText(AppText.COMMON_COPY),
-                          tint = Color.White,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                          text = appText(AppText.COMMON_COPY),
-                          color = Color.White,
-                          fontSize = 12.sp,
-                          textAlign = TextAlign.Center,
-                        )
-                      }
-                    }
-
-                    // Save button
-                    IconButton(
-                      onClick = {
-                        curBitmap?.let { bitmap ->
-                          scope.launch {
-                            val success =
-                              context.saveBitmapToMediaStore(
-                                bitmap,
-                                "chat_image_${System.currentTimeMillis()}.png",
-                              )
-                            if (success) {
-                              dialogSnackbarHostState.showSnackbar(saveSuccessMsg)
-                            } else {
-                              dialogSnackbarHostState.showSnackbar(saveFailedMsg)
-                            }
-                          }
-                        }
-                      },
-                      modifier = Modifier.size(64.dp),
-                    ) {
-                      Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                          Icons.Rounded.Download,
-                          contentDescription = appText(AppText.COMMON_SAVE),
-                          tint = Color.White,
-                        )
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                          text = appText(AppText.COMMON_SAVE),
-                          color = Color.White,
-                          fontSize = 12.sp,
-                          textAlign = TextAlign.Center,
-                        )
+                      if (success) {
+                        dialogSnackbarHostState.showSnackbar(saveSuccessMsg)
+                      } else {
+                        dialogSnackbarHostState.showSnackbar(saveFailedMsg)
                       }
                     }
                   }
-                  SnackbarHost(
-                    hostState = dialogSnackbarHostState,
-                    modifier = Modifier.align(Alignment.BottomCenter),
+                },
+                modifier = Modifier.size(64.dp),
+              ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                  Icon(
+                    Icons.Rounded.Download,
+                    contentDescription = appText(AppText.COMMON_SAVE),
+                    tint = Color.White,
+                  )
+                  Spacer(modifier = Modifier.height(4.dp))
+                  Text(
+                    text = appText(AppText.COMMON_SAVE),
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
                   )
                 }
               }
             }
+            SnackbarHost(
+              hostState = dialogSnackbarHostState,
+              modifier = Modifier.align(Alignment.BottomCenter),
+            )
           }
         }
       }

@@ -49,7 +49,9 @@ import androidx.compose.ui.unit.dp
 import cz.app72h.asistent.core.CardVersion
 import cz.app72h.asistent.core.KnowledgeCard
 import cz.app72h.asistent.core.tipsReaderCards
+import cz.app72h.asistent.ui.common.LowBatteryWarning
 import cz.app72h.asistent.ui.common.MarkdownText
+import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
 import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardDialog
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.text.AppText
@@ -77,34 +79,46 @@ fun TipsReaderScreen(onAdvancedClicked: () -> Unit) {
   var openCardId by rememberSaveable { mutableStateOf<String?>(null) }
 
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
-    LazyColumn(
-      modifier = Modifier.safeDrawingPadding(),
-      contentPadding = PaddingValues(24.dp),
-      verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-      item { Text(appText(AppText.TIPS_TITLE), style = MaterialTheme.typography.headlineSmall) }
-      item { Text(appText(AppText.TIPS_INTRO), style = MaterialTheme.typography.bodyLarge) }
-      item {
-        OutlinedTextField(
-          value = query,
-          onValueChange = { query = it },
-          placeholder = { Text(appText(AppText.TIPS_SEARCH)) },
-          leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-          singleLine = true,
-          modifier = Modifier.fillMaxWidth(),
-        )
+    Column(modifier = Modifier.safeDrawingPadding()) {
+      // Above the list, so it never scrolls away.
+      Column(
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        EmergencyNumbersButton(modifier = Modifier.fillMaxWidth())
+        LowBatteryWarning(modifier = Modifier.fillMaxWidth())
       }
-      if (cards.isEmpty()) {
-        item { Text(appText(AppText.TIPS_NO_RESULTS), style = MaterialTheme.typography.bodyLarge) }
-      }
-      items(cards, key = { it.id }) { card ->
-        CardItem(
-          card = card,
-          version = kb.cardVersion(card, language).value,
-          onClick = { openCardId = card.id })
-      }
-      item {
-        TextButton(onClick = onAdvancedClicked) { Text(appText(AppText.PREPARATION_ADVANCED)) }
+      LazyColumn(
+        modifier = Modifier.weight(1f),
+        contentPadding = PaddingValues(24.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+      ) {
+        item { Text(appText(AppText.TIPS_TITLE), style = MaterialTheme.typography.headlineSmall) }
+        item { Text(appText(AppText.TIPS_INTRO), style = MaterialTheme.typography.bodyLarge) }
+        item {
+          OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            placeholder = { Text(appText(AppText.TIPS_SEARCH)) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+          )
+        }
+        if (cards.isEmpty()) {
+          item {
+            Text(appText(AppText.TIPS_NO_RESULTS), style = MaterialTheme.typography.bodyLarge)
+          }
+        }
+        items(cards, key = { it.id }) { card ->
+          CardItem(
+            card = card,
+            version = kb.cardVersion(card, language).value,
+            onClick = { openCardId = card.id })
+        }
+        item {
+          TextButton(onClick = onAdvancedClicked) { Text(appText(AppText.PREPARATION_ADVANCED)) }
+        }
       }
     }
   }

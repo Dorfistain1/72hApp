@@ -19,7 +19,9 @@ package cz.app72h.asistent.ui.navigation
 import android.app.Activity
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -43,6 +45,7 @@ import cz.app72h.asistent.customtasks.common.CustomTaskDataForBuiltinTask
 import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.pickStartModel
 import cz.app72h.asistent.data.readDevice
+import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.preparation.PreparationScreen
 import cz.app72h.asistent.ui.text.AppText
@@ -132,11 +135,13 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
 /** Shown when the bundled model list could not be loaded, so the screen is never left blank. */
 @Composable
 private fun ModelListError(details: String) {
-  Box(modifier = Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+  Box(modifier = Modifier.fillMaxSize().safeDrawingPadding().padding(32.dp)) {
+    EmergencyNumbersButton(modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter))
     Text(
       text = appText(AppText.APP_MODEL_LIST_LOAD_FAILED, "details" to details),
       style = MaterialTheme.typography.bodyLarge,
       textAlign = TextAlign.Center,
+      modifier = Modifier.align(Alignment.Center),
     )
   }
 }
