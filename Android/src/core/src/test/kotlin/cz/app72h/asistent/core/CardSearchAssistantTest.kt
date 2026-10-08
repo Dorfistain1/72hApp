@@ -396,7 +396,11 @@ fun cardSearchAssistant(knowledgeBase: KnowledgeBase, llm: LlmRuntime) =
 class FakeLlm(private val reply: List<String>) : LlmRuntime {
   val prompts = mutableListOf<LlmPrompt>()
 
-  override suspend fun generate(prompt: LlmPrompt, onText: (String) -> Unit): String {
+  override suspend fun generate(
+    prompt: LlmPrompt,
+    onSkillLoaded: (Skill) -> Unit,
+    onText: (String) -> Unit,
+  ): String {
     prompts += prompt
     reply.forEach(onText)
     return reply.joinToString("")

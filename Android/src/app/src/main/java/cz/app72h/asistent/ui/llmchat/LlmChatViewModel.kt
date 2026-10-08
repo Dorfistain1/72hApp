@@ -31,6 +31,7 @@ import cz.app72h.asistent.core.AnswerSettings
 import cz.app72h.asistent.core.Assistant
 import cz.app72h.asistent.core.CardSearchAssistant
 import cz.app72h.asistent.core.DeveloperOptions
+import cz.app72h.asistent.core.SkillAssistant
 import cz.app72h.asistent.core.Speaker
 import cz.app72h.asistent.core.Turn
 import cz.app72h.asistent.data.CardSearchRepository
@@ -171,9 +172,6 @@ open class LlmChatViewModelBase(
           .dropLast(1)
       addMessage(model = model, message = ChatMessageLoading(accelerator = accelerator))
 
-      // Starts preparing the card search if it is not ready, e.g. after the embedding model
-      // finished downloading.
-      cardSearchRepository.prepare(model)
       val knowledgeBase = knowledgeBaseRepository.knowledgeBase
       val llm =
         AgentExecutorLlmRuntime(
@@ -184,12 +182,17 @@ open class LlmChatViewModelBase(
         )
       val assistant: Assistant =
         when (developerOptions.engine()) {
-          AnswerEngine.CARD_SEARCH ->
+          AnswerEngine.CARD_SEARCH -> {
+            // Starts preparing the card search if it is not ready, e.g. after the embedding
+            // model finished downloading.
+            cardSearchRepository.prepare(model)
             CardSearchAssistant(
               knowledgeBase = knowledgeBase,
               search = cardSearchRepository.cardSearch(knowledgeBase),
               llm = llm,
             )
+          }
+          AnswerEngine.SKILLS -> SkillAssistant(knowledgeBase = knowledgeBase, llm = llm)
         }
       val settings =
         AnswerSettings(

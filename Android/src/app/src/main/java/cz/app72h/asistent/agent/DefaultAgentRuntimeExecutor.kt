@@ -23,10 +23,12 @@ import cz.app72h.asistent.agent.sessions.SessionConfig
 import cz.app72h.asistent.agent.sessions.generateSessionId
 import cz.app72h.asistent.runtime.runtimeHelper
 import cz.app72h.asistent.skills.SkillsProvider
+import cz.app72h.asistent.tools.ToolDefinition
 import cz.app72h.asistent.tools.ToolDispatcher
 import cz.app72h.asistent.tools.ToolExecutionContext
 import cz.app72h.asistent.tools.ToolsProvider
 import com.google.ai.edge.litertlm.Contents
+import com.google.ai.edge.litertlm.tool
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.channels.ProducerScope
 import kotlinx.coroutines.channels.awaitClose
@@ -62,6 +64,8 @@ open class DefaultAgentRuntimeExecutor(
   private data class ActiveSession(
     val sessionConfig: SessionConfig,
     val toolExecutionContext: ToolExecutionContext,
+    /** The session's own [AgentRuntimeConfig.tools], besides the executor's. */
+    val sessionTools: List<ToolDefinition>,
   )
 
   /** Atomic reference to the active session. */
@@ -82,20 +86,25 @@ open class DefaultAgentRuntimeExecutor(
     val executionContext =
       ToolExecutionContext(taskId = config.taskId, actionChannel = config.actionChannel)
 
+    val tools = toolsProvider.getAvailableTools() + config.tools
     val sessionConfig =
       SessionConfig(
         model = config.model,
         taskId = config.taskId,
         systemInstruction = effectiveSystemInstruction,
-        tools = toolsProvider.getLiteRtToolProviders(),
+        tools = tools.map { tool(it) },
       )
 
     activeSession.set(
-      ActiveSession(sessionConfig = sessionConfig, toolExecutionContext = executionContext)
+      ActiveSession(
+        sessionConfig = sessionConfig,
+        toolExecutionContext = executionContext,
+        sessionTools = config.tools,
+      )
     )
 
     toolDispatcher.setupExecutionContext(
-      tools = toolsProvider.getAvailableTools(),
+      tools = tools,
       context = executionContext,
     )
 
@@ -105,7 +114,7 @@ open class DefaultAgentRuntimeExecutor(
       taskId = config.taskId,
       onDone = onDone,
       systemInstruction = effectiveSystemInstruction,
-      tools = toolsProvider.getLiteRtToolProviders(),
+      tools = sessionConfig.tools,
       enableConversationConstrainedDecoding = config.enableConversationConstrainedDecoding,
     )
 
@@ -132,7 +141,7 @@ open class DefaultAgentRuntimeExecutor(
     val curModel = session.sessionConfig.model
 
     toolDispatcher.setupExecutionContext(
-      tools = toolsProvider.getAvailableTools(),
+      tools = toolsProvider.getAvailableTools() + session.sessionTools,
       context = session.toolExecutionContext,
     )
 
@@ -239,20 +248,25 @@ open class DefaultAgentRuntimeExecutor(
 
     val effectiveSystemInstruction =
       if (!config.systemInstruction.isNullOrEmpty()) Contents.of(config.systemInstruction) else null
+    val tools = toolsProvider.getAvailableTools() + config.tools
     val sessionConfig =
       SessionConfig(
         model = config.model,
         taskId = config.taskId,
         systemInstruction = effectiveSystemInstruction,
-        tools = toolsProvider.getLiteRtToolProviders(),
+        tools = tools.map { tool(it) },
       )
 
     activeSession.set(
-      ActiveSession(sessionConfig = sessionConfig, toolExecutionContext = executionContext)
+      ActiveSession(
+        sessionConfig = sessionConfig,
+        toolExecutionContext = executionContext,
+        sessionTools = config.tools,
+      )
     )
 
     toolDispatcher.setupExecutionContext(
-      tools = toolsProvider.getAvailableTools(),
+      tools = tools,
       context = executionContext,
     )
 
