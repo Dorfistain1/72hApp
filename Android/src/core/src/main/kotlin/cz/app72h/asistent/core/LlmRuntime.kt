@@ -24,8 +24,16 @@ interface LlmRuntime {
   /**
    * Generates the model's reply to [prompt], starting from a fresh conversation each time.
    * [onText] receives the reply piece by piece; the whole reply is returned at the end.
+   *
+   * While it replies, the model may load any of [LlmPrompt.skills] through function calling
+   * ([LOAD_SKILL_TOOL_NAME]); each Skill it loads is passed to [onSkillLoaded] and its
+   * instructions go back to the model. A name the prompt does not offer loads nothing.
    */
-  suspend fun generate(prompt: LlmPrompt, onText: (String) -> Unit): String
+  suspend fun generate(
+    prompt: LlmPrompt,
+    onSkillLoaded: (Skill) -> Unit = {},
+    onText: (String) -> Unit,
+  ): String
 }
 
 data class LlmPrompt(
@@ -36,4 +44,18 @@ data class LlmPrompt(
   val message: String,
   /** The runtime stops the reply after this many tokens; null for no limit. */
   val maxOutputTokens: Int? = null,
+  /** The Skills the model may load while it replies; none for a model without function calling. */
+  val skills: List<Skill> = emptyList(),
 )
+
+/**
+ * A Knowledge Card as an Edge Gallery Skill. The prompt lists only [name] and [description]; the
+ * model loads the [instructions] through function calling when the question needs them.
+ */
+data class Skill(val name: String, val description: String, val instructions: String)
+
+/**
+ * The function the model calls to load a Skill, with the Skill's name as its one argument. The
+ * Android layer's `LoadSkillTool` provides it under this name.
+ */
+const val LOAD_SKILL_TOOL_NAME = "load_skill"

@@ -18,6 +18,7 @@ package cz.app72h.asistent.agent
 
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.tools.ToolAction
+import cz.app72h.asistent.tools.ToolDefinition
 import com.google.ai.edge.litertlm.Message
 import kotlinx.coroutines.channels.SendChannel
 
@@ -34,6 +35,8 @@ import kotlinx.coroutines.channels.SendChannel
  * @property systemInstruction System instructions formatted as a prompt prefix for the conversation
  *   turn.
  * @property initialMessages Messages used to seed or reinitialize conversation history upon reset.
+ * @property tools Tools for this conversation only, offered to the model besides the executor's
+ *   own.
  */
 data class AgentRuntimeConfig(
   val model: Model,
@@ -43,4 +46,5 @@ data class AgentRuntimeConfig(
   val enableConversationConstrainedDecoding: Boolean = false,
   val systemInstruction: String? = null,
   val initialMessages: List<Message> = listOf(),
+  val tools: List<ToolDefinition> = listOf(),
 )

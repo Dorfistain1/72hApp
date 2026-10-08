@@ -22,6 +22,7 @@
   <string name="developer_screen_engine" translatable="false">Answer engine</string>
   <string name="developer_screen_model" translatable="false">Model</string>
   <string name="developer_screen_engine_card_search" translatable="false">Card search</string>
+  <string name="developer_screen_engine_skills" translatable="false">Skills (function calling)</string>
   <string name="developer_screen_downloaded" translatable="false">downloaded</string>
   <string name="developer_screen_not_downloaded" translatable="false">not downloaded</string>
   <string name="developer_screen_build" translatable="false">Build: %1$s</string>

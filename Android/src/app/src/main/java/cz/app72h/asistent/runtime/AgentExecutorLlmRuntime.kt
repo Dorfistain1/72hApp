@@ -23,8 +23,11 @@ import cz.app72h.asistent.agent.AgentRuntimeConfig
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.core.LlmPrompt
 import cz.app72h.asistent.core.LlmRuntime
+import cz.app72h.asistent.core.Skill
 import cz.app72h.asistent.core.Speaker
 import cz.app72h.asistent.data.Model
+import cz.app72h.asistent.skills.PromptSkillsProvider
+import cz.app72h.asistent.tools.LoadSkillTool
 import com.google.ai.edge.litertlm.Message
 
 class LlmGenerationException(message: String) : Exception(message)
@@ -37,6 +40,8 @@ class LlmGenerationException(message: String) : Exception(message)
  * If generation is interrupted ([AgentRuntimeExecutor.interrupt]), the text generated so far is
  * returned. That is also how [LlmPrompt.maxOutputTokens] is enforced: LiteRT-LM streams about one
  * token per piece, so generation is interrupted after that many pieces.
+ *
+ * A prompt's Skills are offered through Edge Gallery's [LoadSkillTool] for that conversation only.
  */
 class AgentExecutorLlmRuntime(
   private val executor: AgentRuntimeExecutor,
@@ -44,7 +49,15 @@ class AgentExecutorLlmRuntime(
   private val taskId: String,
   private val sessionId: String,
 ) : LlmRuntime {
-  override suspend fun generate(prompt: LlmPrompt, onText: (String) -> Unit): String {
+  override suspend fun generate(
+    prompt: LlmPrompt,
+    onSkillLoaded: (Skill) -> Unit,
+    onText: (String) -> Unit,
+  ): String {
+    // LiteRT-LM calls the tool itself and gives its result back to the model.
+    val tools =
+      if (prompt.skills.isEmpty()) emptyList()
+      else listOf(LoadSkillTool(PromptSkillsProvider(prompt.skills, onSkillLoaded)))
     executor.resetSession(
       AgentRuntimeConfig(
         model = model,
@@ -58,6 +71,7 @@ class AgentExecutorLlmRuntime(
               Speaker.ASSISTANT -> Message.model(it.text)
             }
           },
+        tools = tools,
       )
     )
     val reply = StringBuilder()

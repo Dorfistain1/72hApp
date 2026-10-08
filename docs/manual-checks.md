@@ -20,3 +20,40 @@ All passed 2026-10-08 on the A55, builds `1.0.20-dev` and `1.0.20`. The phone ca
 - [x] **Model choice survives a restart.** After choosing Qwen2.5-1.5B-Instruct on the developer screen, force-stop `dev` (Settings → Apps → 72h Asistent dev → Force stop) and open it again. Expected: the chat opens with Qwen2.5-1.5B-Instruct, even if Gemma-4-E2B-it is also downloaded; reopening the developer screen shows it selected.
 - [x] **The model chip still works.** In `dev`, pick the other model with the model chip. Expected: the chat switches to it, as in `prod`. (Only the developer screen's choice is remembered across restarts.)
 - [x] **prod chooses as before.** In `prod`, with both models downloaded, force-stop and reopen. Expected: the chat opens with the first downloaded model in the list (Gemma-4-E2B-it), whatever was chosen in `dev`.
+
+## #7 Skill engine
+
+Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Gemma-4-E2B-it and Qwen2.5-1.5B-Instruct downloaded, Guesses off, answer shortening on, phone language Czech, unless an item says otherwise. Engine and model are chosen on the developer screen (7 quick taps on the chat title). Watch the Skill calls with `adb logcat -s AGLoadSkillTool`: each call logs `load skill. Skill content:` followed by the card it loaded.
+
+Not yet run.
+
+### Behaviour
+
+- [ ] **Skills on the developer screen.** Open the developer screen. Expected: "Answer engine" lists "Card search" and "Skills (function calling)". Select "Skills (function calling)", force-stop `dev` and reopen. Expected: the developer screen still shows Skills selected.
+- [ ] **Answer from a Skill.** Engine Skills, model Gemma-4-E2B-it. Ask "Nejde proud, co mam delat?". Expected: logcat shows one `load_skill` call for `sample-blackout`; the answer follows the blackout card, in Czech, with a "Source" chip for it and no Guess warning.
+- [ ] **Images come from the loaded card.** Ask "Soused omdlel a nereaguje, co mam delat?". Expected: `sample-first-aid` is loaded; the recovery-position image is shown under the answer.
+- [ ] **Follow-up.** Right after the previous answer, ask "A co dal?". Expected: the model loads a Skill again (logcat) and answers from it with a "Source" chip, or replies "K tomu nemám informace." Never an unmarked answer without a source.
+- [ ] **No Skill, Guesses off.** Ask "Jak upect chleba?". Expected: no `load_skill` call; the answer is exactly "K tomu nemám informace." with no source and no Guess warning; no other text flashes up first.
+- [ ] **No Skill, Guesses on.** Switch Guesses on in settings and ask "Jak upect chleba?" again. Expected: an answer inside the Guess warning box, no source chip. Switch Guesses off again.
+- [ ] **Answer language.** Switch the phone language to English (the app follows it until a language picker exists) and ask "The water stopped running, what should I drink?". Expected: `sample-drinking-water` is loaded and the answer is in English. Switch back to Czech.
+- [ ] **Any model.** Engine Skills, model Qwen2.5-1.5B-Instruct. Ask "Nejde proud, co mam delat?". Expected: no crash; either a Skill is loaded and the answer has a source, or (no function calling) the answer is "K tomu nemám informace."
+
+### Comparing the engines
+
+Same model (Gemma-4-E2B-it), same five questions, a new conversation per question, phone unplugged, screen on. Latency: from tapping send to the first word, and to the last word. Battery: `adb shell dumpsys battery | grep "Charge counter"` (µAh) before and after the five questions; the difference is the charge used.
+
+Questions: "Nejde proud, co mam delat?", "Soused omdlel a nereaguje, co mam delat?", "Kolik vody potrebujeme na den?", "Co si mam sbalit, kdyz musime odejit?", "Jak upect chleba?".
+
+- [ ] **Answer quality.** For each question and engine, note: right card(s), answer faithful to the card, length. Record which engine answered better.
+- [ ] **Skill calls.** For the Skill engine, note per question which Skills were loaded (logcat), and whether the choice was right.
+- [ ] **Latency.** Record first-word and full-answer times per question and engine.
+- [ ] **Battery.** Record the charge used for the five questions per engine.
+
+| Question | Card search: card / quality / first word / full | Skills: loaded / quality / first word / full |
+| --- | --- | --- |
+| Nejde proud… | | |
+| Soused omdlel… | | |
+| Kolik vody… | | |
+| Co si mam sbalit… | | |
+| Jak upect chleba? | | |
+| **Charge used (µAh)** | | |
