@@ -43,6 +43,7 @@ enum class AppText(val key: String) {
   MODEL_PICKER_TITLE("modelPicker.title"),
   CHAT_INITIALIZING_TITLE("chat.initializingTitle"),
   CHAT_INITIALIZING_CONTENT("chat.initializingContent"),
+  CHAT_LOADING_TIP("chat.loadingTip"),
   CHAT_INPUT_PLACEHOLDER("chat.inputPlaceholder"),
   CHAT_QUESTION_PLACEHOLDER("chat.questionPlaceholder"),
   CHAT_YOU("chat.you"),
@@ -146,6 +147,11 @@ enum class AppText(val key: String) {
   PREPARATION_ADVANCED("preparation.advanced"),
   PREPARATION_MODEL_ITEM("preparation.modelItem"),
   PREPARATION_RECOMMENDED("preparation.recommended"),
+  TIPS_TITLE("tips.title"),
+  TIPS_INTRO("tips.intro"),
+  TIPS_SEARCH("tips.search"),
+  TIPS_TIP("tips.tip"),
+  TIPS_NO_RESULTS("tips.noResults"),
 }
 
 /** The app's wording in the Citizen's language; provided at the root of the UI. */

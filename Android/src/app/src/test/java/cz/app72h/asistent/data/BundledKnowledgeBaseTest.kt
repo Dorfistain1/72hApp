@@ -57,8 +57,9 @@ class BundledKnowledgeBaseTest {
   }
 
   @Test
-  fun theEmergencyKitIsTheOnlyTip() {
-    assertEquals(listOf("sample-emergency-kit"), kb.tips.map { it.id })
+  fun drinkingWaterAndTheEmergencyKitAreTips() {
+    // Two, so the loading screen visibly rotates its Tips.
+    assertEquals(listOf("sample-drinking-water", "sample-emergency-kit"), kb.tips.map { it.id })
   }
 
   @Test

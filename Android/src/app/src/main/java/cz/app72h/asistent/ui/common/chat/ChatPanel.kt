@@ -96,6 +96,7 @@ import cz.app72h.asistent.ui.common.RotationalLoader
 import cz.app72h.asistent.ui.common.ScrollToBottomButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.text.AppText
+import cz.app72h.asistent.ui.tips.LoadingTips
 import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
 import kotlinx.coroutines.android.awaitFrame
@@ -489,7 +490,10 @@ fun ChatPanel(
           ) {
             Box(modifier = Modifier.background(MaterialTheme.colorScheme.surface).fillMaxSize()) {
               Column(
-                modifier = Modifier.align(Alignment.Center),
+                modifier =
+                  Modifier.align(Alignment.Center)
+                    .verticalScroll(rememberScrollState())
+                    .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp),
               ) {
@@ -508,6 +512,7 @@ fun ChatPanel(
                   color = MaterialTheme.colorScheme.onSurfaceVariant,
                   textAlign = TextAlign.Center,
                 )
+                LoadingTips(modifier = Modifier.fillMaxWidth().padding(top = 24.dp))
               }
             }
           }

@@ -162,7 +162,7 @@ internal fun embeddedTexts(version: CardVersion): List<String> {
 internal fun keywordTexts(version: CardVersion): List<String> =
   version.keywords.flatMap { listOf(it, withoutDiacritics(it)) }.distinct()
 
-private fun withoutDiacritics(text: String): String =
+internal fun withoutDiacritics(text: String): String =
   Normalizer.normalize(text, Normalizer.Form.NFD).replace(DIACRITICS, "")
 
 private val DIACRITICS = Regex("\\p{Mn}+")

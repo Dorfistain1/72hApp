@@ -63,12 +63,12 @@ import cz.app72h.asistent.ui.common.chat.calculateDownloadProgress
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
+import cz.app72h.asistent.ui.tips.TipsReaderScreen
 
 /**
  * Preparation: shown until a chat model is on the phone. The phone's RAM and free storage pick the
  * model ([planPreparation]); one Download button fetches it with the embedding model. Weak phones
- * are told they will get Tips instead of the Assistant. "Advanced" lets the Citizen pick another
- * model.
+ * get the Tips reader instead of the Assistant. "Advanced" lets the Citizen pick another model.
  */
 @Composable
 fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) {
@@ -89,6 +89,12 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
   val inProgress = models.firstOrNull(uiState::isDownloadUnderway)
   val model = models.firstOrNull { it.name == chosenName } ?: inProgress ?: recommended
   var showAdvanced by rememberSaveable { mutableStateOf(false) }
+  // A Tips-only phone reads Tips instead. "Advanced" there still offers the models; closing it goes
+  // back to the Tips unless a download is under way.
+  if (plan is PreparationPlan.TipsOnly && !showAdvanced && inProgress == null) {
+    TipsReaderScreen(onAdvancedClicked = { showAdvanced = true })
+    return
+  }
 
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     Column(

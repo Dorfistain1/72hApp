@@ -84,3 +84,16 @@ Partly run 2026-10-08 on the A55, build `1.0.20-dev`. To avoid downloading 2.9 G
 - [x] **The chat opens with the best downloaded model.** In `dev`, with Gemma-4-E2B-it chosen on the developer screen, move its folder out of `files/` and reopen the app. Expected: the chat opens on Qwen2.5-1.5B-Instruct. Move it back and reopen. Expected: the chat opens on Gemma-4-E2B-it. A question in Czech is answered (Gemma-4-E2B-it uses the Skill engine; logcat `AGLoadSkillTool` shows the `load_skill` call).
 - [ ] **Not enough space.** Check `adb shell df /sdcard`; temporarily fill storage so less than the download size plus 512 MB is free (e.g. `adb shell dd if=/dev/zero of=/sdcard/Download/fill bs=1m count=<MB>`), then tap Download. Expected: the download does not start, and a message says how much to free. Delete the file (`adb shell rm /sdcard/Download/fill`), come back to the app and tap Download. Expected: it starts.
 - [ ] **Weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB). Expected: the Preparation screen says the phone will use offline guides without AI and shows no Download button and no size; "Advanced" still lists the models.
+
+## #11 Tips
+
+Build and install `dev` from `Android/src`: `./gradlew :app:installDevDebug`. The bundled sample Knowledge Base has two Tips: drinking water and the emergency kit.
+
+Not run yet: the A55 was locked when the build was installed.
+
+- [ ] **Tips while the model loads.** Close the app from recent apps and open it again. Expected: under "the model is loading", a Tip with its title and text; after 12 s it fades to the other Tip.
+- [ ] **Tips reader on a weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB) and no model downloaded. Expected: instead of Preparation, "Tips and guides" with a search field and every Knowledge Card, the Tips first and marked "Tip".
+- [ ] **Search.** Type `voda`, then `pitna voda` (no diacritics), then a word that is in no card. Expected: the drinking water card; the same card; "Nothing found".
+- [ ] **A card with images.** Open the first-aid card. Expected: the whole card with the recovery-position image and its description.
+- [ ] **Offline.** Switch on airplane mode and repeat the search and opening a card. Expected: everything works.
+- [ ] **Advanced.** Tap "Advanced" at the bottom of the reader. Expected: Preparation's model list. Tap "Advanced" again to close it. Expected: back in the reader.

@@ -48,6 +48,7 @@ import androidx.core.animation.doOnEnd
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
 import cz.app72h.asistent.data.KnowledgeBaseRepository
+import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.text.LocalAppTexts
 import cz.app72h.asistent.ui.theme.GalleryTheme
@@ -81,7 +82,10 @@ class MainActivity : ComponentActivity() {
       setContent {
         val appTexts by repository.appTexts.collectAsState()
         GalleryTheme {
-          CompositionLocalProvider(LocalAppTexts provides appTexts) {
+          CompositionLocalProvider(
+            LocalAppTexts provides appTexts,
+            LocalKnowledgeBaseRepository provides repository,
+          ) {
             Surface(modifier = Modifier.fillMaxSize()) {
               GalleryApp(modelManagerViewModel = modelManagerViewModel)
   

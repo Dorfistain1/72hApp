@@ -500,6 +500,30 @@
     "logs.clearFilter": {
       "cs": "Vymazat filtr",
       "en": "Clear filter"
+    },
+    "chat.loadingTip": {
+      "cs": "Tip, než se asistent připraví",
+      "en": "A tip while the assistant gets ready"
+    },
+    "tips.title": {
+      "cs": "Tipy a návody",
+      "en": "Tips and guides"
+    },
+    "tips.intro": {
+      "cs": "Váš telefon nemá dost paměti pro asistenta. Tady najdete tipy a návody, které fungují bez internetu.",
+      "en": "Your phone does not have enough memory for the assistant. Here are tips and guides that work without internet."
+    },
+    "tips.search": {
+      "cs": "Hledat",
+      "en": "Search"
+    },
+    "tips.tip": {
+      "cs": "Tip",
+      "en": "Tip"
+    },
+    "tips.noResults": {
+      "cs": "Nic nenalezeno. Zkuste jiné slovo.",
+      "en": "Nothing found. Try another word."
     }
   },
   "images": [
@@ -553,7 +577,7 @@
       "folder": [
         "Water"
       ],
-      "isTip": false,
+      "isTip": true,
       "images": [],
       "versions": {
         "cs": {
