@@ -95,6 +95,17 @@ data class ModelManagerUiState(
   fun getExtraDataDownloadStatus(modelName: String): ModelDownloadStatus? {
     return extraDataDownloadStatus[modelName]
   }
+
+  /** Whether the model is fully on the phone, with every file downloaded with it. */
+  fun isDownloaded(model: Model): Boolean =
+    modelDownloadStatus[model.name]?.status == ModelDownloadStatusType.SUCCEEDED
+
+  /** Whether the model's download is running, or was interrupted and resumes. */
+  fun isDownloadUnderway(model: Model): Boolean =
+    modelDownloadStatus[model.name]?.status.let {
+      it == ModelDownloadStatusType.IN_PROGRESS ||
+        it == ModelDownloadStatusType.PARTIALLY_DOWNLOADED
+    }
 }
 
 /**

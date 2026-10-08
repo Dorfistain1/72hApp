@@ -474,8 +474,8 @@
       "en": "The download failed. Check your internet connection and try again."
     },
     "preparation.tipsOnly": {
-      "cs": "Váš telefon nemá dost paměti pro asistenta s umělou inteligencí. Aplikace vám místo něj nabídne offline návody bez AI. Nic se nemusí stahovat.",
-      "en": "Your phone does not have enough memory for the AI assistant. The app will give you offline guides without AI instead. Nothing needs to be downloaded."
+      "cs": "Váš telefon nemá dost paměti pro asistenta. Aplikace vám místo něj nabídne tipy a návody, které fungují bez internetu. Nic se nemusí stahovat.",
+      "en": "Your phone does not have enough memory for the assistant. Instead, the app gives you tips and guides that work without internet. Nothing needs to be downloaded."
     },
     "preparation.notice": {
       "cs": "Asistent nenahrazuje tísňovou linku 112 a může se mýlit. Když jde o život, volejte 112.",

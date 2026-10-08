@@ -71,3 +71,7 @@ _Avoid_: Admin, maintainer
 **Preparation**:
 The one-time setup the Citizen does while still online and before any Crisis: installing the app and downloading the model to the phone.
 _Avoid_: Onboarding, setup, installation
+
+**Tier**:
+What the Citizen's phone can run, decided by its RAM during Preparation: the Assistant with Skills, the Assistant with card search, or Tips only (no Assistant, nothing downloaded).
+_Avoid_: Level, mode, device class

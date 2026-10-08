@@ -18,7 +18,8 @@ package cz.app72h.asistent.core
 
 /**
  * How much the phone can do, decided by its RAM: the Assistant with Skills, the Assistant with
- * card search, or Tips only (no AI). [id] is how a model's tier is written in the model list.
+ * card search, or Tips only (no Assistant). [id] is how a model's tier is written in the model
+ * list.
  */
 enum class Tier(val id: String, val minRamGb: Int, val engine: AnswerEngine?) {
   SKILLS("skills", minRamGb = 8, AnswerEngine.SKILLS),
@@ -51,7 +52,7 @@ sealed interface PreparationPlan {
       get() = model.tier
   }
 
-  /** The phone is too weak for the Assistant: it uses the offline guides, and downloads nothing. */
+  /** The phone is too weak for the Assistant: it shows Tips only, and downloads nothing. */
   data object TipsOnly : PreparationPlan {
     override val tier = Tier.TIPS_ONLY
     override val model: PreparationModel? = null

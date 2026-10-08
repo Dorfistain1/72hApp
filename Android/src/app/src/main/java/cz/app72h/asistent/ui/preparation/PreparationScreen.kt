@@ -67,7 +67,7 @@ import cz.app72h.asistent.ui.text.appText
 /**
  * Preparation: shown until a chat model is on the phone. The phone's RAM and free storage pick the
  * model ([planPreparation]); one Download button fetches it with the embedding model. Weak phones
- * are told they will use the offline guides without AI. "Advanced" lets the Citizen pick another
+ * are told they will get Tips instead of the Assistant. "Advanced" lets the Citizen pick another
  * model.
  */
 @Composable
@@ -86,12 +86,7 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
   val recommended = models.firstOrNull { it.name == plan.model?.name }
   var chosenName by rememberSaveable { mutableStateOf<String?>(null) }
   // A download already under way (e.g. resumed after the app was closed) stays the one shown.
-  val inProgress =
-    models.firstOrNull {
-      val status = uiState.modelDownloadStatus[it.name]?.status
-      status == ModelDownloadStatusType.IN_PROGRESS ||
-        status == ModelDownloadStatusType.PARTIALLY_DOWNLOADED
-    }
+  val inProgress = models.firstOrNull(uiState::isDownloadUnderway)
   val model = models.firstOrNull { it.name == chosenName } ?: inProgress ?: recommended
   var showAdvanced by rememberSaveable { mutableStateOf(false) }
 

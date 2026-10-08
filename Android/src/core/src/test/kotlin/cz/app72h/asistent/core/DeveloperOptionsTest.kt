@@ -117,7 +117,7 @@ class DeveloperOptionsTest {
 
     assertEquals(
       AnswerEngine.SKILLS,
-      DeveloperOptions(Flavour.PROD, store).engine(default = Tier.SKILLS.engine!!),
+      DeveloperOptions(Flavour.PROD, store).engine(default = AnswerEngine.SKILLS),
     )
   }
 

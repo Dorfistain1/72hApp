@@ -185,7 +185,10 @@ data class AllowedModel(
       name = name,
       info = finalDescription,
       minDeviceMemoryInGb = minDeviceMemoryInGb,
-      tier = Tier.fromId(tier),
+      tier =
+        Tier.fromId(tier).also {
+          if (it == null) Log.w(TAG, "Model '$name' has no known tier ('$tier'): not in Preparation")
+        },
       configs = configs,
       showRunAgainButton = showRunAgainButton,
       learnMoreUrl = learnMoreUrl,
