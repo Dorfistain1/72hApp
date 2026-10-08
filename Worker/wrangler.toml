@@ -1,0 +1,14 @@
+# The Image Worker (see README.md). Deploy: npm run deploy
+name = "72h-images"
+main = "src/worker.ts"
+compatibility_date = "2026-10-01"
+
+[vars]
+# The Studio's Firebase project id (the real one, never a demo- project).
+PROJECT_ID = "REPLACE-with-firebase-project-id"
+# The bucket's public address: its r2.dev URL or a custom domain.
+PUBLIC_URL = "https://REPLACE-with-public-bucket-url"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "72h-images"

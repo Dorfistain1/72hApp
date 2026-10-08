@@ -8,6 +8,7 @@ const TYPES: Record<DeletedItem['type'], string> = {
   card: 'Knowledge Card',
   appText: 'App Text',
   assistantInstructions: 'Assistant Instructions',
+  image: 'Image',
 };
 
 /** Deleted items, most recently deleted first; each can be brought back. */

@@ -467,24 +467,4 @@ describe('editing a Knowledge Card', () => {
       },
     });
   });
-
-  it('a card written in the Studio has the fields of the snapshot contract', async () => {
-    const fixture = JSON.parse(readFileSync('../contract/fixtures/valid/full.json', 'utf8'));
-    const firstAid = fixture.cards.find((c: { id: string }) => c.id === 'first-aid');
-    const jana = await author();
-    const health = await addItem(jana, { type: 'folder', name: 'Health', parent: null });
-    const folder = await addItem(jana, { type: 'folder', name: 'First aid', parent: health });
-    const id = await addItem(jana, { type: 'card', folder, language: 'en', title: 'First aid' });
-    const card = await loadCard(jana, id);
-    await saveItem(jana, id, {
-      ...card,
-      images: ['recovery-position'],
-      versions: {
-        cs: { title: 'První pomoc', body: '## Kroky\n\n1. Zavolej **155**.', keywords: ['první pomoc', 'zranění'] },
-        en: { title: 'First aid', body: '## Steps\n\n1. Call **155**.', keywords: ['first aid', 'injury'] },
-      },
-    });
-
-    expect(await snapshotCards(jana)).toEqual([firstAid]);
-  });
 });

@@ -16,4 +16,7 @@ const app = initializeApp(
       },
 );
 
-export const studio = connectStudio(app, { emulators: useEmulators });
+// In dev, Vite serves a local Image Worker (vite.config.ts); otherwise the deployed one (../Worker).
+const imageWorker = useEmulators ? `${window.location.origin}/image-worker` : import.meta.env.VITE_IMAGE_WORKER_URL;
+
+export const studio = connectStudio(app, { emulators: useEmulators, imageWorker });

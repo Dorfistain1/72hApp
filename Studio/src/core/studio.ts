@@ -6,6 +6,8 @@ import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase
 export interface Studio {
   auth: Auth;
   db: Firestore;
+  /** The Image Worker's address, e.g. `https://images-worker.example.org`; images cannot be uploaded without it. */
+  imageWorker?: string;
 }
 
 export const EMULATOR_HOST = '127.0.0.1';
@@ -13,12 +15,12 @@ export const AUTH_EMULATOR_PORT = 9099;
 export const FIRESTORE_EMULATOR_PORT = 8080;
 
 /** Connects the core to a Firebase app; with `emulators`, to the local Auth and Firestore emulators. */
-export function connectStudio(app: FirebaseApp, options: { emulators?: boolean } = {}): Studio {
+export function connectStudio(app: FirebaseApp, options: { emulators?: boolean; imageWorker?: string } = {}): Studio {
   const auth = getAuth(app);
   const db = getFirestore(app);
   if (options.emulators) {
     connectAuthEmulator(auth, `http://${EMULATOR_HOST}:${AUTH_EMULATOR_PORT}`, { disableWarnings: true });
     connectFirestoreEmulator(db, EMULATOR_HOST, FIRESTORE_EMULATOR_PORT);
   }
-  return { auth, db };
+  return { auth, db, imageWorker: options.imageWorker };
 }

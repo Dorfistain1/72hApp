@@ -54,7 +54,20 @@ export interface AppTextContent {
   texts: Record<Language, string>;
 }
 
-export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent;
+/** An image in the Images section, stored by the Image Worker; any number of cards may show it. */
+export interface ImageContent {
+  type: 'image';
+  /** How the Studio names it, e.g. the uploaded file's name. */
+  name: string;
+  /** Where the image is publicly readable. */
+  url: string;
+  /** SHA-256 of the image file, lowercase hex. */
+  sha256: string;
+  /** What the image shows, per language; the same on every card that shows it. */
+  description: Record<Language, string>;
+}
+
+export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent | ImageContent;
 
 /** The id of the one Assistant Instructions item. Ids with `:` never clash with card ids. */
 export const ASSISTANT_INSTRUCTIONS = 'assistant:instructions';
@@ -72,11 +85,22 @@ export type TreeNode =
   | { kind: 'folder'; id: string; name: string; children: TreeNode[] }
   | { kind: 'card'; id: string; title: string };
 
+/** An image as the Images section lists it. */
+export interface ImageNode {
+  kind: 'image';
+  /** The item's id in the Draft. */
+  id: string;
+  /** The image's id in the snapshot, which cards refer to. */
+  imageId: string;
+  name: string;
+  url: string;
+  description: Record<Language, string>;
+}
+
 /** The Draft as the tree shows it, one entry per fixed section. */
 export interface KnowledgeBaseTree {
   cards: TreeNode[];
-  /** Images arrive with the Images section (#16). */
-  images: never[];
+  images: ImageNode[];
   assistantInstructions: { kind: 'assistantInstructions'; id: typeof ASSISTANT_INSTRUCTIONS };
   appTexts: { kind: 'appText'; id: string; key: string }[];
 }
@@ -159,11 +183,15 @@ export async function addItem(studio: Studio, item: NewItem): Promise<string> {
     versions: { [item.language]: { title: item.title, body: '', keywords: [] } },
   };
   // A card's id is its snapshot id: made from the title once, never reused, even after deletion.
-  const base = slug(item.title);
+  return createWithFreshId(studio, slug(item.title), (id) => id, card);
+}
+
+/** Creates an item under the first free id `base`, `base-2`, `base-3`… (`itemId` maps it to the item's id) and returns that id. */
+async function createWithFreshId(studio: Studio, base: string, itemId: (id: string) => string, content: ItemContent): Promise<string> {
   for (let n = 1; ; n++) {
     const id = n === 1 ? base : `${base}-${n}`;
     try {
-      await save(studio, id, card, 'create');
+      await save(studio, itemId(id), content, 'create');
       return id;
     } catch (error) {
       if (!(error instanceof ItemExistsError)) throw error;
@@ -306,6 +334,10 @@ export async function deleteItem(studio: Studio, id: string): Promise<void> {
     );
     if (inside) throw new FolderNotEmptyError();
   }
+  if (content.type === 'image') {
+    const usedBy = await imageUsage(studio, imageIdOf(id));
+    if (usedBy.length > 0) throw new ImageInUseError(usedBy.map((c) => c.title));
+  }
   await save(studio, id, content, 'delete', { deleted: true });
 }
 
@@ -351,6 +383,8 @@ export function itemLabel(id: string, content: ItemContent): string {
       return content.key;
     case 'assistantInstructions':
       return 'Assistant Instructions';
+    case 'image':
+      return content.name;
   }
 }
 
@@ -410,9 +444,16 @@ export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTr
   const appTexts = live
     .flatMap((i) => (i.content.type === 'appText' ? [{ kind: 'appText' as const, id: i.id, key: i.content.key }] : []))
     .sort((a, b) => a.key.localeCompare(b.key));
+  const images = live
+    .flatMap((i) =>
+      i.content.type === 'image'
+        ? [{ kind: 'image' as const, id: i.id, imageId: imageIdOf(i.id), name: i.content.name, url: i.content.url, description: i.content.description }]
+        : [],
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   return {
     cards: children(live, null),
-    images: [],
+    images,
     assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
     appTexts,
   };
@@ -438,11 +479,108 @@ export async function snapshotCards(studio: Studio): Promise<SnapshotCard[]> {
     const f = folder === null ? undefined : folders.get(folder);
     return f ? [...path(f.parent), f.name] : [];
   };
+  // A card restored to a version from before one of its images was deleted shows only the images still there.
+  const images = new Set(live.flatMap((i) => (i.content.type === 'image' ? [imageIdOf(i.id)] : [])));
   return live.flatMap((i) => {
     const c = i.content;
     if (c.type !== 'card') return [];
-    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images, versions: c.versions }];
+    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images.filter((m) => images.has(m)), versions: c.versions }];
   });
+}
+
+/** An image in the snapshot contract's image manifest (`contract/snapshot.md`). */
+export interface SnapshotImage {
+  id: string;
+  url: string;
+  sha256: string;
+  description: Record<Language, string>;
+}
+
+/** The Draft's images as the snapshot contract's image manifest lists them. */
+export async function snapshotImages(studio: Studio): Promise<SnapshotImage[]> {
+  return (await liveItems(studio)).flatMap((i) => {
+    const c = i.content;
+    return c.type === 'image' ? [{ id: imageIdOf(i.id), url: c.url, sha256: c.sha256, description: c.description }] : [];
+  });
+}
+
+const IMAGE_PREFIX = 'image:';
+
+/** The Draft item holding the image with this snapshot id. The prefix keeps image ids apart from card ids. */
+export function imageItemId(imageId: string): string {
+  return `${IMAGE_PREFIX}${imageId}`;
+}
+
+/** The snapshot id of the image an item of the Draft holds. */
+export function imageIdOf(itemId: string): string {
+  return itemId.slice(IMAGE_PREFIX.length);
+}
+
+/** The Image Worker refused the upload, or could not be reached. */
+export class ImageUploadError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'ImageUploadError';
+  }
+}
+
+/** An image still shown by cards cannot be deleted. */
+export class ImageInUseError extends Error {
+  constructor(readonly cards: string[]) {
+    super(`This image is still shown by ${cards.map((c) => `"${c}"`).join(', ')}. Remove it from those cards first.`);
+    this.name = 'ImageInUseError';
+  }
+}
+
+/**
+ * Uploads an image file through the Image Worker and adds it to the Images section; returns its image id.
+ * `fileName` names it, e.g. `Recovery position.png`. The same picture already in the Draft is reused, not added twice.
+ */
+export async function uploadImage(studio: Studio, file: Blob, fileName: string): Promise<string> {
+  const token = await studio.auth.currentUser?.getIdToken();
+  if (!token) throw new ImageUploadError('Sign in to the Studio to upload images.');
+  if (!studio.imageWorker) throw new ImageUploadError('No Image Worker is set up for this Studio.');
+  let response: Response;
+  try {
+    response = await fetch(`${studio.imageWorker.replace(/\/+$/, '')}/images`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': file.type || 'application/octet-stream' },
+      body: file,
+    });
+  } catch {
+    throw new ImageUploadError('The image could not be uploaded. Check the internet connection and try again.');
+  }
+  const answer = (await response.json().catch(() => ({}))) as { url?: string; sha256?: string; error?: string };
+  if (!response.ok || !answer.url || !answer.sha256) {
+    throw new ImageUploadError(answer.error ?? `The image could not be uploaded (error ${response.status}).`);
+  }
+  // A deleted image of the same picture comes back, so the Draft never holds one picture twice.
+  const same = (await getDocs(items(studio))).docs
+    .map((d) => toItem(d.id, d.data()))
+    .find((i) => i.content.type === 'image' && i.content.sha256 === answer.sha256);
+  if (same?.deleted) await restoreVersion(studio, same.id, same.version);
+  if (same) return imageIdOf(same.id);
+  const name = fileName.replace(/\.[^.]*$/, '').trim() || 'image';
+  const image: ImageContent = { type: 'image', name, url: answer.url, sha256: answer.sha256, description: {} };
+  // Like a card's, an image's id is made from its name once and never reused.
+  return createWithFreshId(studio, slug(name, 'image'), imageItemId, image);
+}
+
+/** Sets what an image shows in one language, for every card showing it; empty text removes that language. */
+export async function describeImage(studio: Studio, imageId: string, language: Language, description: string): Promise<void> {
+  const id = imageItemId(imageId);
+  const { content, version } = await loadItem(studio, id);
+  if (content.type !== 'image') throw new Error(`"${id}" is not an image.`);
+  const { [language]: _replaced, ...others } = content.description;
+  const text = description.trim();
+  await save(studio, id, { ...content, description: text ? { ...others, [language]: text } : others }, 'save', { openedVersion: version });
+}
+
+/** The cards showing an image, by title. */
+export async function imageUsage(studio: Studio, imageId: string): Promise<{ id: string; title: string }[]> {
+  return (await liveItems(studio))
+    .flatMap((i) => (i.content.type === 'card' && i.content.images.includes(imageId) ? [{ id: i.id, title: cardTitle(i.content) ?? i.id }] : []))
+    .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
 }
 
 /** Whether `folder` is the folder `id` or lies somewhere inside it. */
@@ -489,15 +627,15 @@ function toItem(id: string, data: DocumentData): Item {
   return { id, content: data.content as ItemContent, version: data.version, deleted: data.deleted === true };
 }
 
-/** A card id the snapshot contract accepts: lowercase letters, digits, single hyphens. */
-function slug(title: string): string {
+/** An id the snapshot contract accepts for a card or an image: lowercase letters, digits, single hyphens. */
+function slug(title: string, empty = 'card'): string {
   const s = title
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '');
-  return s || 'card';
+  return s || empty;
 }
 
 function randomId(): string {

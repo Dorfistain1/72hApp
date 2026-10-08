@@ -1,6 +1,7 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import type { CardContent, CardVersion, ItemContent } from '../core';
+import type { CardContent, CardVersion, ImageNode, ItemContent } from '../core';
 import { BodyEditor } from './BodyEditor';
+import { CardImages } from './CardImages';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
@@ -15,21 +16,26 @@ function needsTitle(card: CardContent): string | null {
   return Object.values(card.versions).some((v) => v.title.trim() === '') ? 'Give the card a title before saving.' : null;
 }
 
-/** A Knowledge Card: header form (title, keywords, Tip) above the body editor, its history beside them. */
+/** A Knowledge Card: header form (title, keywords, Tip, images) above the body editor, its history beside them. */
 export function CardEditor({
   id,
   folders,
   folderName,
+  images,
   onSaved,
   onDeleted,
   onDirtyChange,
+  onImagesChanged,
 }: {
   id: string;
   folders: FolderOption[];
   folderName: (id: string) => string | undefined;
+  /** The Images section, to attach from; null until it has loaded. */
+  images: ImageNode[] | null;
   onSaved: () => void;
   onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
+  onImagesChanged: () => Promise<void>;
 }) {
   const editor = useItemEditor({ id, accepts: isCard, validate: needsTitle, onSaved, onDeleted, onDirtyChange });
   const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
@@ -85,6 +91,13 @@ export function CardEditor({
                 {card.isTip ? 'Shown on its own while the Assistant loads' : 'Only used by the Assistant'}
               </span>
             </button>
+            <CardImages
+              attached={card.images}
+              images={images}
+              language={language}
+              onChange={(attached) => edit({ images: attached })}
+              onImagesChanged={onImagesChanged}
+            />
           </header>
           <BodyEditor key={revision} markdown={version.body} onChange={(body) => editVersion({ body })} />
         </article>

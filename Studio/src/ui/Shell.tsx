@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  imageItemId,
   loadKnowledgeBase,
   signOutOfStudio,
   startEditing,
@@ -15,11 +16,13 @@ import { AddItem } from './AddItem';
 import { CardEditor } from './CardEditor';
 import { DeletedPanel } from './DeletedPanel';
 import { FolderPane } from './FolderPane';
+import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
 import { TeamPanel } from './TeamPanel';
 import { TextsEditor } from './TextsEditor';
+import { UploadImage } from './UploadImage';
 
-export type ItemKind = 'folder' | 'card' | 'assistantInstructions' | 'appText';
+export type ItemKind = 'folder' | 'card' | 'assistantInstructions' | 'appText' | 'image';
 
 type Pane =
   | { kind: 'empty' }
@@ -40,16 +43,18 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   /** Closes the open item for the team. */
   const leaveItem = useRef<(() => Promise<void>) | null>(null);
 
-  const reload = useCallback(() => {
-    loadKnowledgeBase(studio)
-      .then((t) => {
-        setTree(t);
-        setTreeError(null);
-      })
-      .catch((e: Error) => setTreeError(e.message));
-  }, []);
+  const reload = useCallback(
+    () =>
+      loadKnowledgeBase(studio)
+        .then((t) => {
+          setTree(t);
+          setTreeError(null);
+        })
+        .catch((e: Error) => setTreeError(e.message)),
+    [],
+  );
 
-  useEffect(reload, [reload]);
+  useEffect(() => void reload(), [reload]);
 
   useEffect(() => watchPresence(studio, setPresence), []);
 
@@ -153,9 +158,23 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <Nodes nodes={tree.cards} selected={selected} editing={editing} onOpen={(type, id) => open({ kind: 'item', type, id })} />
         )}
 
-        <div className="tree-section muted">
+        <div className="tree-section">
           <h2>Images</h2>
+          <UploadImage className="tree-add" label="Upload…" onUploaded={(imageId) => added('image', imageItemId(imageId))} />
         </div>
+        {tree && tree.images.length === 0 && <p className="hint tree-empty">No images yet.</p>}
+        {tree && (
+          <ul>
+            {tree.images.map((i) => (
+              <li key={i.id}>
+                <TreeLink id={i.id} selected={selected} editors={editing(i.id)} onOpen={openItem('image')} className="tree-card tree-image">
+                  <img src={i.url} alt="" />
+                  {i.name}
+                </TreeLink>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <div className="tree-section">
           <h2>Assistant Instructions</h2>
@@ -201,9 +220,21 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             id={pane.id}
             folders={folders}
             folderName={folderName}
+            images={tree?.images ?? null}
             onSaved={reload}
             onDeleted={deleted}
             onDirtyChange={setDirty}
+            onImagesChanged={reload}
+          />
+        )}
+        {pane.kind === 'item' && pane.type === 'image' && (
+          <ImageEditor
+            key={pane.id}
+            id={pane.id}
+            onSaved={reload}
+            onDeleted={deleted}
+            onDirtyChange={setDirty}
+            onOpenCard={(id) => open({ kind: 'item', type: 'card', id })}
           />
         )}
         {pane.kind === 'item' && pane.type === 'folder' && (

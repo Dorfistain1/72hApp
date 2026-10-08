@@ -60,6 +60,12 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
       ];
     case 'assistantInstructions':
       return Object.entries(content.texts).map(([language, text]): [string, string] => [`Text (${language})`, text]);
+    case 'image':
+      return [
+        ['Name', content.name],
+        ['File', content.url],
+        ...Object.entries(content.description).map(([language, text]): [string, string] => [`Description (${language})`, text]),
+      ];
   }
 }
 
