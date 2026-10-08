@@ -263,3 +263,36 @@ describe('who is editing', () => {
     await assertFails(setDoc(doc(as('eva'), 'presence/eva'), { item: 'water', at: serverTimestamp() }));
   });
 });
+
+describe('the Draft for the dev app', () => {
+  beforeEach(seedTeam);
+
+  const DRAFT = 'snapshots/draft';
+  const exported = (uid: string) => ({ snapshot: '{}', hash: 'sha256:1', exportedBy: uid, exportedAt: serverTimestamp() });
+
+  it('a member exports the Draft, and anyone reads it without signing in', async () => {
+    await assertSucceeds(setDoc(doc(as('adam'), DRAFT), exported('adam')));
+    await assertSucceeds(setDoc(doc(as('pavla'), DRAFT), exported('pavla')));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, DRAFT)));
+  });
+
+  it('nobody exports in someone else\'s name, backdates, or adds anything', async () => {
+    const adam = as('adam');
+    await assertFails(setDoc(doc(adam, DRAFT), exported('pavla')));
+    await assertFails(setDoc(doc(adam, DRAFT), { ...exported('adam'), exportedAt: new Date(2000, 0, 1) }));
+    await assertFails(setDoc(doc(adam, DRAFT), { ...exported('adam'), note: 'hi' }));
+    await assertFails(setDoc(doc(adam, DRAFT), { ...exported('adam'), snapshot: 1 }));
+  });
+
+  it('outsiders and removed Authors cannot export, and nobody deletes it', async () => {
+    await seed('members/eva', { ...profile('-'), email: 'eva@example.com', removed: true });
+    await assertFails(setDoc(doc(as('stranger'), DRAFT), exported('stranger')));
+    await assertFails(setDoc(doc(as('eva'), DRAFT), exported('eva')));
+    await assertSucceeds(setDoc(doc(as('adam'), DRAFT), exported('adam')));
+    await assertFails(deleteDoc(doc(as('pavla'), DRAFT)));
+  });
+
+  it('other snapshots are not the Draft\'s to write', async () => {
+    await assertFails(setDoc(doc(as('adam'), 'snapshots/release-1'), exported('adam')));
+  });
+});

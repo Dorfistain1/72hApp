@@ -45,7 +45,7 @@ android {
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
-  // dev: the team's build, with the developer screen (and, with #17, Draft Sync).
+  // dev: the team's build, with the developer screen and Draft Sync.
   // prod: the Citizens' build. Distinct ids and names, so both install side by side.
   flavorDimensions += "audience"
   productFlavors {
@@ -53,8 +53,14 @@ android {
       dimension = "audience"
       applicationIdSuffix = ".dev"
       versionNameSuffix = "-dev"
+      // Sync reads the Draft from the Studio's Firestore document snapshots/draft.
+      buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"${draftSnapshotUrl()}\"")
     }
-    create("prod") { dimension = "audience" }
+    create("prod") {
+      dimension = "audience"
+      // Release Sync comes with #18; until then prod has nowhere to Sync from.
+      buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"\"")
+    }
   }
 
   buildTypes {
@@ -79,6 +85,19 @@ kotlin {
     jvmTarget.set(JvmTarget.JVM_11)
     freeCompilerArgs.addAll("-Xskip-metadata-version-check")
   }
+}
+
+/**
+ * The Studio's Draft snapshot over Firestore's REST interface; empty while no Firebase project is
+ * set. Set `studio.firebaseProjectId` (and, for the local emulators, `studio.firestoreUrl`) in
+ * `gradle.properties` or with `-P`; see `Android/README.md`.
+ */
+fun draftSnapshotUrl(): String {
+  val project = providers.gradleProperty("studio.firebaseProjectId").orNull.orEmpty()
+  if (project.isBlank()) return ""
+  val firestore =
+    providers.gradleProperty("studio.firestoreUrl").orNull ?: "https://firestore.googleapis.com"
+  return "${firestore.trimEnd('/')}/v1/projects/$project/databases/(default)/documents/snapshots/draft"
 }
 
 dependencies {

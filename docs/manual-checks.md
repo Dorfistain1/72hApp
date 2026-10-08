@@ -111,3 +111,23 @@ Partly run 2026-10-08 on the A55, build `1.0.20-dev`. Unticked items were not ru
 - [x] **New conversation.** Tap the new-conversation icon at the top right. Expected: the chat is empty. Force-stop and reopen. Expected: still empty; the old conversation does not come back.
 - [ ] **Model unloads when idle.** Ask a question, then leave the app open without asking for 5 minutes. Expected: `adb logcat -s AGLlmChatScreen` shows `Unloading '…' after 300 s idle`. Ask again. Expected: the answer comes after the model loads again (a few seconds longer than usual), without an error. (The unload was seen twice, at 300 s; asking again was not run: the A55 locked itself.)
 - [x] **Low battery.** Unplug and simulate a low battery: `adb shell dumpsys battery unplug` then `adb shell dumpsys battery set level 15`. Expected: above the question field, a warning that the battery is at 15 % with power-saving advice; it can be closed. `adb shell dumpsys battery set level 50` makes it disappear (not confirmed: the warning was gone after `reset`). Restore with `adb shell dumpsys battery reset`.
+
+## #17 Draft Sync
+
+Run against the Studio on a computer, over `adb reverse`, so no Firebase project is needed:
+
+1. In `Studio/`: `npm run dev`; sign in as the dev Publisher and write the Assistant Instructions.
+2. On the computer: `adb reverse tcp:8080 tcp:8080` (Firestore emulator) and `adb reverse tcp:5173 tcp:5173` (Studio dev server, which serves the images).
+3. In `Android/src`: `./gradlew :app:installDevDebug -Pstudio.firebaseProjectId=demo-72h -Pstudio.firestoreUrl=http://127.0.0.1:8080`.
+
+Not run on the A55 yet.
+
+- [ ] **Built-in first.** In a fresh `dev` install, tap the Sync button (circling arrows) in the chat's top bar. Expected: "This phone has the Knowledge Base built into the app, no Draft yet."
+- [ ] **A change arrives.** In the Studio, edit a card's body and save. Expected: within about two seconds the top bar shows "Dev app: Draft <code>"; Dev app → Test on a phone shows the same code. On the phone tap Sync. Expected: "Synced…", and the dialog shows the same code. Ask a question about the card: the answer follows the new body.
+- [ ] **Nothing new.** Tap Sync again. Expected: "Already up to date."
+- [ ] **Assistant Instructions.** In the Studio, add "Always end with: Stay safe." to the Assistant Instructions; Sync; ask a question. Expected: the answer ends that way.
+- [ ] **Images.** Upload an image in the Studio, attach it to a card; Sync; ask about the card. Expected: the image is shown under the answer.
+- [ ] **Unfinished items stay out.** Add a card with only a title. Expected: Dev app → Test on a phone lists it under "Not on the phone yet"; Sync still works.
+- [ ] **Failure keeps the Knowledge Base.** Stop `npm run dev`, then tap Sync. Expected: "Sync failed, nothing changed: …"; questions are still answered from the Draft synced before.
+- [ ] **Survives a restart.** Force-stop `dev` and reopen. Expected: the Sync dialog still shows the synced Draft's code and time.
+- [ ] **prod has no Sync.** In `prod`, the chat's top bar has no Sync button.

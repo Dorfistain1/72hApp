@@ -1,0 +1,165 @@
+import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
+import { listMembers, memberName } from './access';
+import { ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, liveItems, type Language } from './knowledgeBase';
+import { byCodePoint, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard } from './snapshot';
+import type { Studio } from './studio';
+
+/** The languages every Draft offers, in the language picker's order, until Publishers manage them (#19). */
+export const DRAFT_LANGUAGES: Language[] = ['cs', 'en'];
+
+/** The Fallback Language, until Publishers set it (#19). */
+export const FALLBACK_LANGUAGE: Language = 'en';
+
+/** Firestore keeps at most 1 MiB per document; the snapshot shares it with a few small fields. */
+const MAX_SNAPSHOT_BYTES = 1_000_000;
+
+/** The Draft cannot be exported yet; `problems` say what to fix. */
+export class DraftNotReadyError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`The Draft cannot go to the dev app yet: ${problems.join('; ')}`);
+    this.name = 'DraftNotReadyError';
+  }
+}
+
+/** The Draft in the snapshot contract's format, and what was left out of it because it is not finished. */
+export interface DraftSnapshot {
+  snapshot: Snapshot;
+  /** One line per left-out card version or App Text, e.g. `Card "Zima": no body in cs`. */
+  leftOut: string[];
+}
+
+/**
+ * The current Draft as a snapshot (`contract/snapshot.md`). The Draft may hold work in progress the
+ * contract does not allow, e.g. a card just added with no body yet; that is left out and listed, so
+ * the rest still reaches the dev app. Only empty Assistant Instructions stop the export.
+ */
+export async function draftSnapshot(studio: Studio): Promise<DraftSnapshot> {
+  const live = await liveItems(studio);
+  const leftOut: string[] = [];
+
+  const instructionsItem = live.find((i) => i.id === ASSISTANT_INSTRUCTIONS)?.content;
+  const assistantInstructions = filled(instructionsItem?.type === 'assistantInstructions' ? instructionsItem.texts : {});
+  if (Object.keys(assistantInstructions).length === 0) {
+    throw new DraftNotReadyError(['write the Assistant Instructions in at least one language']);
+  }
+
+  const appTexts: Snapshot['appTexts'] = {};
+  for (const i of live) {
+    if (i.content.type !== 'appText') continue;
+    const texts = filled(i.content.texts);
+    if (Object.keys(texts).length === 0) leftOut.push(`App Text "${i.content.key}": no text in any language`);
+    else appTexts[i.content.key] = texts;
+  }
+
+  const cards = cardsOf(live).flatMap((card) => {
+    const finished = finishedVersions(card, leftOut);
+    return Object.keys(finished).length === 0 ? [] : [{ ...card, versions: finished }];
+  });
+
+  const images = imagesOf(live).map((image) => ({ ...image, description: filled(image.description) }));
+
+  const used = new Set<Language>([
+    ...Object.keys(assistantInstructions),
+    ...Object.values(appTexts).flatMap(Object.keys),
+    ...cards.flatMap((c) => Object.keys(c.versions)),
+    ...images.flatMap((m) => Object.keys(m.description)),
+  ]);
+  const languages = [...DRAFT_LANGUAGES, ...[...used].filter((l) => !DRAFT_LANGUAGES.includes(l)).sort()];
+
+  const unhashed: Omit<Snapshot, 'hash'> = {
+    formatVersion: SNAPSHOT_FORMAT_VERSION,
+    kind: 'draft',
+    languages,
+    fallbackLanguage: FALLBACK_LANGUAGE,
+    assistantInstructions,
+    appTexts: sortedKeys(appTexts),
+    images: images.sort(byId),
+    cards: cards.sort(byId),
+  };
+  // The hash right after the kind, where a reader of the JSON looks for it.
+  const { formatVersion, kind, ...rest } = unhashed;
+  const snapshot: Snapshot = { formatVersion, kind, hash: await snapshotHash(unhashed), ...rest };
+
+  // Whatever else the contract refuses (e.g. an image id from before the rules) is not guessed away.
+  const errors = validateSnapshot(snapshot);
+  if (errors.length > 0) throw new DraftNotReadyError(errors);
+  return { snapshot, leftOut: leftOut.sort() };
+}
+
+/** The outcome of an export. */
+export interface ExportOutcome {
+  hash: string;
+  /** False when the dev app already had this Draft to Sync, so nothing was written. */
+  changed: boolean;
+  leftOut: string[];
+}
+
+/** Writes the current Draft where the dev app Syncs it from, unless it is already there. */
+export async function exportDraft(studio: Studio): Promise<ExportOutcome> {
+  const { snapshot, leftOut } = await draftSnapshot(studio);
+  const ref = draftDoc(studio);
+  const current = await getDoc(ref);
+  if (current.exists() && current.data().hash === snapshot.hash) return { hash: snapshot.hash, changed: false, leftOut };
+  const json = JSON.stringify(snapshot);
+  if (new TextEncoder().encode(json).length > MAX_SNAPSHOT_BYTES) {
+    throw new DraftNotReadyError(['the Draft is larger than the 1 MB a Firestore document holds']);
+  }
+  await setDoc(ref, {
+    snapshot: json,
+    hash: snapshot.hash,
+    exportedBy: studio.auth.currentUser?.uid ?? '',
+    exportedAt: serverTimestamp(),
+  });
+  return { hash: snapshot.hash, changed: true, leftOut };
+}
+
+/** The Draft the dev app can Sync now: as last exported, by whom and when. */
+export interface LastDraftExport {
+  hash: string;
+  /** Name and surname of the team member whose Studio exported it. */
+  author: string;
+  exportedAt: Date;
+}
+
+/** The last exported Draft; null before the first export. */
+export async function lastDraftExport(studio: Studio): Promise<LastDraftExport | null> {
+  const [snapshot, members] = await Promise.all([getDoc(draftDoc(studio)), listMembers(studio)]);
+  if (!snapshot.exists()) return null;
+  const data = snapshot.data();
+  const member = members.find((m) => m.uid === data.exportedBy);
+  return {
+    hash: data.hash,
+    author: member ? memberName(member) : 'Unknown author',
+    exportedAt: (data.exportedAt as Timestamp).toDate(),
+  };
+}
+
+function draftDoc(studio: Studio) {
+  return doc(studio.db, 'snapshots', 'draft');
+}
+
+/** The card's versions the contract accepts; each unfinished one is listed in `leftOut`. */
+function finishedVersions(card: SnapshotCard, leftOut: string[]): SnapshotCard['versions'] {
+  const title = Object.values(card.versions).find((v) => v.title.trim())?.title ?? card.id;
+  const finished: SnapshotCard['versions'] = {};
+  for (const [language, v] of Object.entries(card.versions).sort(([a], [b]) => byCodePoint(a, b))) {
+    if (!v.title.trim()) leftOut.push(`Card "${title}": no title in ${language}`);
+    else if (!v.body.trim()) leftOut.push(`Card "${title}": no body in ${language}`);
+    else finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()) };
+  }
+  if (Object.keys(card.versions).length === 0) leftOut.push(`Card "${title}": no text in any language`);
+  return finished;
+}
+
+/** The texts that are not blank, by language. */
+function filled(texts: Record<Language, string>): Record<Language, string> {
+  return sortedKeys(Object.fromEntries(Object.entries(texts).filter(([, t]) => t.trim())));
+}
+
+function sortedKeys<T>(record: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).sort(([a], [b]) => byCodePoint(a, b)));
+}
+
+function byId(a: { id: string }, b: { id: string }): number {
+  return byCodePoint(a.id, b.id);
+}

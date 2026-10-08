@@ -9,6 +9,8 @@ Validation runs in two passes. First the shape: valid JSON, a supported `formatV
 
 The app's validator is `loadSnapshot` in `Android/src/core` (`cz.app72h.asistent.core`). Its tests run every fixture here: `./gradlew :core:test` from `Android/src`. A new invalid fixture needs an expected error in `SnapshotLoadingTest`, or that test fails.
 
+The Studio's validator is `validateSnapshot` in `Studio/src/core/snapshot.ts`, with the same rules and messages; its tests (`Studio/test/draftExport.test.ts`, `npm test`) run every fixture too. The Studio checks every snapshot it exports with it.
+
 ## Example
 
 ```json
@@ -55,7 +57,7 @@ Every field is required unless marked optional. Unknown fields are errors, so a 
 | `formatVersion` | integer | `1`. The app rejects any other version, checked before anything else. |
 | `kind` | string | `"draft"` or `"release"`. |
 | `releaseNumber` | integer | Release only, `≥ 0`; must be absent or `null` for a Draft. `0` is reserved for the sample Knowledge Base built into the APK before any real Release exists. |
-| `hash` | string | `"sha256:"` + 64 lowercase hex digits. Identifies the content: equal hashes mean equal content, which is how Sync tells whether anything changed. The Studio's export computes it; the app only compares it, never recomputes it. |
+| `hash` | string | `"sha256:"` + 64 lowercase hex digits. Identifies the content: equal hashes mean equal content, which is how Sync tells whether anything changed. The Studio's export computes it (SHA-256 of the snapshot's JSON without `hash`, every object's keys sorted, no spaces); the app only compares it, never recomputes it. The team sees its first 8 hex digits, in the Studio and in the `dev` app. |
 | `languages` | list of strings | At least one, no duplicates. Codes like `cs`, `en`, `uk` (2–3 lowercase letters, optionally `-` and a 2-letter region, e.g. `pt-BR`). The order is the order of the language picker. |
 | `fallbackLanguage` | string | One of `languages`. |
 | `assistantInstructions` | language → string | At least one language. Text must not be empty. |
@@ -105,3 +107,9 @@ In the app this is `resolveLanguage` / `KnowledgeBase.resolve`, which also retur
 ## On the phone
 
 The APK bundles a snapshot at `app/src/main/assets/knowledge_base/snapshot.json` and its images at `knowledge_base/images/<image id>` (no file extension). It holds every App Text the app shows, in cs and en (the keys are `AppText` in the app); an App Text missing from a newer Knowledge Base is taken from it. Until the first real Release, that snapshot holds sample Knowledge Cards, marked `[UKÁZKA]` / `[SAMPLE]` with ids starting `sample-`.
+
+## Where the apps Sync from
+
+Snapshots are Firestore documents in the collection `snapshots`, readable by anyone without signing in. Each has a `hash` field (the snapshot's `hash`) and a `snapshot` field (the snapshot's JSON as text), so Sync first reads only the hash (`?mask.fieldPaths=hash`) and downloads the rest only when it differs.
+
+- `snapshots/draft`: the Draft, which the Studio exports a moment after every change. Only the `dev` app Syncs it. Unfinished items (a card version with no title or body, an App Text with no text) are left out; empty Assistant Instructions stop the export.

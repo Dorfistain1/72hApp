@@ -15,6 +15,7 @@ import { studio } from '../firebase';
 import { AddItem } from './AddItem';
 import { CardEditor } from './CardEditor';
 import { DeletedPanel } from './DeletedPanel';
+import { DevAppPanel, DevAppStatus, useDraftForDevApp } from './DevApp';
 import { FolderPane } from './FolderPane';
 import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
@@ -28,6 +29,7 @@ type Pane =
   | { kind: 'empty' }
   | { kind: 'team' }
   | { kind: 'deleted' }
+  | { kind: 'devApp' }
   | { kind: 'item'; type: ItemKind; id: string };
 
 /** VS Code–like shell: tree on the left, editor pane on the right. */
@@ -38,6 +40,9 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   const [dirty, setDirty] = useState(false);
   const [adding, setAdding] = useState(false);
   const [presence, setPresence] = useState<Presence>(new Map());
+  /** Counts loads of the Draft; each may follow a change, which the dev app should get. */
+  const [changes, setChanges] = useState(0);
+  const draftForDevApp = useDraftForDevApp(changes);
   /** Presence writes in order: an item is announced only once the previous one has been closed. */
   const presenceDone = useRef<Promise<unknown>>(Promise.resolve());
   /** Closes the open item for the team. */
@@ -49,6 +54,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         .then((t) => {
           setTree(t);
           setTreeError(null);
+          setChanges((n) => n + 1);
         })
         .catch((e: Error) => setTreeError(e.message)),
     [],
@@ -123,6 +129,9 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
       <header className="topbar">
         <strong>72h Studio</strong>
         <span className="spacer" />
+        <button aria-current={pane.kind === 'devApp' ? 'page' : undefined} onClick={() => open({ kind: 'devApp' })}>
+          <DevAppStatus draft={draftForDevApp} />
+        </button>
         {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
             Team
@@ -214,6 +223,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         {openId !== null && <EditingNotice editors={editing(openId)} />}
         {pane.kind === 'team' && <TeamPanel me={member} />}
         {pane.kind === 'deleted' && <DeletedPanel onRestored={reload} />}
+        {pane.kind === 'devApp' && <DevAppPanel draft={draftForDevApp} />}
         {pane.kind === 'item' && pane.type === 'card' && (
           <CardEditor
             key={pane.id}

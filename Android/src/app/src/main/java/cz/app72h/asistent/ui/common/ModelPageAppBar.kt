@@ -62,6 +62,7 @@ import cz.app72h.asistent.ui.developer.developerScreen
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersIconButton
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.sync.draftSync
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 
@@ -197,6 +198,8 @@ fun ModelPageAppBar(
         }
       }
       if (knowledgeBaseRepository != null) {
+        // dev only: Sync the Draft.
+        draftSync?.Button(knowledgeBaseRepository)
         IconButton(onClick = { showLanguagePicker = true }) {
           Icon(
             imageVector = Icons.Rounded.Translate,

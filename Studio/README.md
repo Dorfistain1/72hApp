@@ -10,6 +10,12 @@ Firestore on the free Spark plan; no backend, so all access control lives in
 - `firestore.rules` — invite-link sign-up, Author and Publisher roles.
 - `test/` — Seam C tests, run against the Firebase emulators.
 
+A moment after every change the Studio exports the Draft to `snapshots/draft`
+(see `../contract/snapshot.md`), where the `dev` app Syncs it from. The top
+bar's "Dev app" button shows which Draft that is, what was left out as
+unfinished, and the App Distribution link for the `dev` app
+(`VITE_DEV_APP_URL`).
+
 Images are uploaded through the Image Worker (`../Worker`). In dev, Vite
 serves a local one at `/image-worker` that keeps images in memory until the
 dev server stops.
@@ -102,6 +108,7 @@ during day-to-day work. These steps need a human with a Google account.
    VITE_FIREBASE_PROJECT_ID=<project-id>
    VITE_FIREBASE_APP_ID=...
    VITE_IMAGE_WORKER_URL=...   # see ../Worker/README.md
+   VITE_DEV_APP_URL=...        # the dev app's Firebase App Distribution invite link
    ```
 
 5. **Point the CLI at the project** (keep `demo-72h` as the default so the

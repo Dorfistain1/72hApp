@@ -11,6 +11,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
+import type { SnapshotCard, SnapshotImage } from './snapshot';
 import type { Studio } from './studio';
 
 /** A language code from the Knowledge Base's language list, e.g. `cs`. */
@@ -459,19 +460,13 @@ export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTr
   };
 }
 
-/** A Knowledge Card in the snapshot contract's shape (`contract/snapshot.md`). */
-export interface SnapshotCard {
-  id: string;
-  /** Topic folder names, outermost first. */
-  folder: string[];
-  isTip: boolean;
-  images: string[];
-  versions: Record<Language, CardVersion>;
-}
-
 /** The Draft's Knowledge Cards as the snapshot contract lists them. */
 export async function snapshotCards(studio: Studio): Promise<SnapshotCard[]> {
-  const live = await liveItems(studio);
+  return cardsOf(await liveItems(studio));
+}
+
+/** The Knowledge Cards among the Draft's `live` items, as the snapshot contract lists them. */
+export function cardsOf(live: Item[]): SnapshotCard[] {
   const folders = new Map(
     live.flatMap((i) => (i.content.type === 'folder' ? [[i.id, i.content] as const] : [])),
   );
@@ -488,17 +483,14 @@ export async function snapshotCards(studio: Studio): Promise<SnapshotCard[]> {
   });
 }
 
-/** An image in the snapshot contract's image manifest (`contract/snapshot.md`). */
-export interface SnapshotImage {
-  id: string;
-  url: string;
-  sha256: string;
-  description: Record<Language, string>;
-}
-
 /** The Draft's images as the snapshot contract's image manifest lists them. */
 export async function snapshotImages(studio: Studio): Promise<SnapshotImage[]> {
-  return (await liveItems(studio)).flatMap((i) => {
+  return imagesOf(await liveItems(studio));
+}
+
+/** The images among the Draft's `live` items, as the snapshot contract's image manifest lists them. */
+export function imagesOf(live: Item[]): SnapshotImage[] {
+  return live.flatMap((i) => {
     const c = i.content;
     return c.type === 'image' ? [{ id: imageIdOf(i.id), url: c.url, sha256: c.sha256, description: c.description }] : [];
   });
@@ -597,7 +589,8 @@ function withinFolder(live: Item[], folder: string | null, id: string): boolean 
   return false;
 }
 
-async function liveItems(studio: Studio): Promise<Item[]> {
+/** Every item of the Draft, deleted ones left out. */
+export async function liveItems(studio: Studio): Promise<Item[]> {
   const snapshot = await getDocs(items(studio));
   return snapshot.docs.map((d) => toItem(d.id, d.data())).filter((i) => !i.deleted);
 }

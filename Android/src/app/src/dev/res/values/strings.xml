@@ -26,4 +26,13 @@
   <string name="developer_screen_downloaded" translatable="false">downloaded</string>
   <string name="developer_screen_not_downloaded" translatable="false">not downloaded</string>
   <string name="developer_screen_build" translatable="false">Build: %1$s</string>
+  <!-- Draft Sync: dev build only and team-facing, so English and not App Texts. -->
+  <string name="draft_sync_title" translatable="false">Sync the Draft</string>
+  <string name="draft_sync_built_in" translatable="false">This phone has the Knowledge Base built into the app, no Draft yet.</string>
+  <string name="draft_sync_has_draft" translatable="false">This phone has the Draft %1$s, synced %2$s. The Studio shows the same code for its current Draft.</string>
+  <string name="draft_sync_button" translatable="false">Sync</string>
+  <string name="draft_sync_close" translatable="false">Close</string>
+  <string name="draft_sync_up_to_date" translatable="false">Already up to date.</string>
+  <string name="draft_sync_synced" translatable="false">Synced. The next question uses the new Draft.</string>
+  <string name="draft_sync_failed" translatable="false">Sync failed, nothing changed: %1$s</string>
 </resources>

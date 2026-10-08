@@ -20,3 +20,6 @@ const app = initializeApp(
 const imageWorker = useEmulators ? `${window.location.origin}/image-worker` : import.meta.env.VITE_IMAGE_WORKER_URL;
 
 export const studio = connectStudio(app, { emulators: useEmulators, imageWorker });
+
+/** Where Authors get the dev app: its Firebase App Distribution invite link. */
+export const devAppUrl = import.meta.env.VITE_DEV_APP_URL || undefined;
