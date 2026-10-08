@@ -239,3 +239,27 @@ describe('every save of the Draft is recorded in history', () => {
     await assertFails(setDoc(doc(as('adam'), 'draft/other'), { anything: true }));
   });
 });
+
+describe('who is editing', () => {
+  beforeEach(seedTeam);
+
+  it('a member says which item they have open, and the team sees it', async () => {
+    await assertSucceeds(setDoc(doc(as('adam'), 'presence/adam'), { item: 'water', at: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(as('adam'), 'presence/adam'), { item: null, at: serverTimestamp() }));
+    await assertSucceeds(getDocs(collection(as('pavla'), 'presence')));
+  });
+
+  it('nobody speaks for someone else, backdates, or adds anything', async () => {
+    const adam = as('adam');
+    await assertFails(setDoc(doc(adam, 'presence/pavla'), { item: 'water', at: serverTimestamp() }));
+    await assertFails(setDoc(doc(adam, 'presence/adam'), { item: 'water', at: new Date(2000, 0, 1) }));
+    await assertFails(setDoc(doc(adam, 'presence/adam'), { item: 'water', at: serverTimestamp(), note: 'hi' }));
+  });
+
+  it('outsiders and removed Authors neither see nor announce anything', async () => {
+    await seed('members/eva', { ...profile('-'), email: 'eva@example.com', removed: true });
+    await assertFails(getDocs(collection(as('stranger'), 'presence')));
+    await assertFails(setDoc(doc(as('stranger'), 'presence/stranger'), { item: 'water', at: serverTimestamp() }));
+    await assertFails(setDoc(doc(as('eva'), 'presence/eva'), { item: 'water', at: serverTimestamp() }));
+  });
+});

@@ -23,6 +23,11 @@ export interface Member {
   removed: boolean;
 }
 
+/** How a team member is named in the Studio: name and surname. */
+export function memberName(member: Pick<Member, 'name' | 'surname'>): string {
+  return `${member.name} ${member.surname}`;
+}
+
 export interface SignUpForm {
   invite: string;
   name: string;

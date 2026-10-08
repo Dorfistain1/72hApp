@@ -60,6 +60,19 @@ service cloud.firestore {
         && request.resource.data.removed == true;
     }
 
+    // Who is editing what: one document per member, written only by that
+    // member, naming the item they have open (or null) and when they last
+    // said so. The Studio ignores entries not refreshed for a few minutes.
+    match /presence/{uid} {
+      allow read: if isMember();
+      allow create, update: if isMember()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['item', 'at'])
+        && (request.resource.data.item == null || request.resource.data.item is string)
+        && request.resource.data.at == request.time;
+      allow delete: if false;
+    }
+
     // The Draft: one document per item (topic folder, Knowledge Card,
     // Assistant Instructions, App Text). Every save writes the item and a
     // history entry holding the same content, together; items are never

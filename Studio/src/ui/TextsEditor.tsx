@@ -1,5 +1,6 @@
 import type { AppTextContent, AssistantInstructionsContent, ItemContent } from '../core';
 import { EDITING_LANGUAGE } from './CardEditor';
+import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { useItemEditor } from './useItemEditor';
 
@@ -20,7 +21,7 @@ export function TextsEditor({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const editor = useItemEditor({ id, accepts: isTexts, onSaved, onDeleted, onDirtyChange });
-  const { item, content, dirty, status, save, saveOnShortcut } = editor;
+  const { item, content, dirty, status, conflict, combining, save, saveOnShortcut } = editor;
 
   if (!item || !content) {
     return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening…</p>;
@@ -48,8 +49,18 @@ export function TextsEditor({
             }}
           />
         </section>
+        {conflict && (
+          <ConflictPanel
+            conflict={conflict}
+            mine={content}
+            combining={combining}
+            busy={status?.kind === 'saving'}
+            folderName={() => undefined}
+            onResolve={(choice) => void editor.resolve(choice)}
+          />
+        )}
         <div className="card-actions">
-          <button type="button" className="primary" disabled={!dirty || status?.kind === 'saving'} onClick={save}>
+          <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
             Save
           </button>
           {content.type === 'appText' && (

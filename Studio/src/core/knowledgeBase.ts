@@ -10,7 +10,7 @@ import {
   type DocumentData,
   type Timestamp,
 } from 'firebase/firestore';
-import { listMembers } from './access';
+import { listMembers, memberName } from './access';
 import type { Studio } from './studio';
 
 /** A language code from the Knowledge Base's language list, e.g. `cs`. */
@@ -98,10 +98,31 @@ export class ItemExistsError extends Error {
   }
 }
 
+/** The item as someone else saved it after it was opened. */
+export interface TheirVersion {
+  content: ItemContent;
+  version: number;
+  /** Their save deleted the item. */
+  deleted: boolean;
+  /** Name and surname of the team member who saved it. */
+  author: string;
+  authorUid: string;
+  savedAt: Date;
+}
+
+/** A save refused because someone else saved the same item first: both versions, for the Author to choose from. */
+export interface SaveConflict {
+  id: string;
+  /** What the Author tried to save. */
+  mine: ItemContent;
+  /** The item as it is saved now. */
+  theirs: TheirVersion;
+}
+
 /** The item was saved by someone else after it was opened; saving now would overwrite their changes. */
 export class ItemChangedError extends Error {
-  constructor(id: string) {
-    super(`"${id}" was changed by someone else since you opened it. Reopen it to see their changes.`);
+  constructor(readonly conflict: SaveConflict) {
+    super(`${conflict.theirs.author} saved this item in the meantime. Nothing was saved.`);
     this.name = 'ItemChangedError';
   }
 }
@@ -167,11 +188,10 @@ export interface HistoryEntry {
 
 /** Every recorded save of an item, newest first. */
 export async function itemHistory(studio: Studio, id: string): Promise<HistoryEntry[]> {
-  const [snapshot, members] = await Promise.all([
+  const [snapshot, names] = await Promise.all([
     getDocs(query(collection(items(studio), id, 'history'), orderBy('version', 'desc'))),
-    listMembers(studio),
+    memberNames(studio),
   ]);
-  const names = new Map(members.map((m) => [m.uid, `${m.name} ${m.surname}`]));
   return snapshot.docs.map((d) => {
     const data = d.data();
     return {
@@ -206,6 +226,24 @@ export async function saveItem(studio: Studio, id: string, content: ItemContent,
   await save(studio, id, content, 'save', { openedVersion });
 }
 
+/** How the Author settles a save conflict: keep their own version, keep the other one, or a version combined by hand. */
+export type Resolution = { keep: 'mine' } | { keep: 'theirs' } | { combined: ItemContent };
+
+/**
+ * Settles a save conflict and returns the item as it now stands. Keeping theirs saves nothing;
+ * otherwise the chosen content is saved over theirs, which stays in history.
+ * If yet another save came in meanwhile, this conflicts again.
+ */
+export async function resolveConflict(studio: Studio, conflict: SaveConflict, resolution: Resolution): Promise<Item> {
+  const { id, theirs } = conflict;
+  if ('keep' in resolution && resolution.keep === 'theirs') {
+    return { id, content: theirs.content, version: theirs.version, deleted: theirs.deleted };
+  }
+  const content = 'combined' in resolution ? resolution.combined : conflict.mine;
+  await saveItem(studio, id, content, theirs.version);
+  return { id, content, version: theirs.version + 1, deleted: false };
+}
+
 /** A topic folder cannot be moved into itself or into one of its own folders. */
 export class FolderIntoItselfError extends Error {
   constructor() {
@@ -215,19 +253,20 @@ export class FolderIntoItselfError extends Error {
 }
 
 export async function renameFolder(studio: Studio, id: string, name: string): Promise<void> {
-  const { content } = await loadItem(studio, id);
+  const { content, version } = await loadItem(studio, id);
   if (content.type !== 'folder') throw new Error(`"${id}" is not a topic folder.`);
-  await save(studio, id, { ...content, name }, 'save');
+  await save(studio, id, { ...content, name }, 'save', { openedVersion: version });
 }
 
 /** Moves a card or a topic folder into a topic folder; `folder` null: directly under Knowledge Cards. */
 export async function moveItem(studio: Studio, id: string, folder: string | null): Promise<void> {
-  const { content } = await loadItem(studio, id);
+  const { content, version } = await loadItem(studio, id);
+  // A save landing between loading and saving is not overwritten: the move is refused instead.
   if (content.type === 'card') {
-    await save(studio, id, { ...content, folder }, 'save');
+    await save(studio, id, { ...content, folder }, 'save', { openedVersion: version });
   } else if (content.type === 'folder') {
     if (withinFolder(await liveItems(studio), folder, id)) throw new FolderIntoItselfError();
-    await save(studio, id, { ...content, parent: folder }, 'save');
+    await save(studio, id, { ...content, parent: folder }, 'save', { openedVersion: version });
   } else {
     throw new Error(`"${id}" cannot be moved.`);
   }
@@ -283,8 +322,7 @@ export interface DeletedItem {
 
 /** Deleted items, most recently deleted first. */
 export async function deletedItems(studio: Studio): Promise<DeletedItem[]> {
-  const [snapshot, members] = await Promise.all([getDocs(items(studio)), listMembers(studio)]);
-  const names = new Map(members.map((m) => [m.uid, `${m.name} ${m.surname}`]));
+  const [snapshot, names] = await Promise.all([getDocs(items(studio)), memberNames(studio)]);
   return snapshot.docs
     .filter((d) => d.data().deleted === true)
     .map((d) => {
@@ -325,11 +363,12 @@ async function save(
   options: { deleted?: boolean; restoredFrom?: number; openedVersion?: number } = {},
 ): Promise<void> {
   const ref = doc(items(studio), id);
-  await runTransaction(studio.db, async (tx) => {
+  const theirs = await runTransaction(studio.db, async (tx) => {
     const current = await tx.get(ref);
     if (action === 'create' && current.exists()) throw new ItemExistsError(id);
     const stored = current.exists() ? (current.data().version as number) : 0;
-    if (options.openedVersion !== undefined && options.openedVersion !== stored) throw new ItemChangedError(id);
+    // Saved over since it was opened: nothing is written; the caller gets their version.
+    if (options.openedVersion !== undefined && options.openedVersion !== stored) return current.data() ?? null;
     const version = stored + 1;
     const saved = {
       content,
@@ -341,7 +380,28 @@ async function save(
     tx.set(ref, saved);
     const restored = options.restoredFrom === undefined ? {} : { restoredFrom: options.restoredFrom };
     tx.set(doc(ref, 'history', String(version)), { ...saved, action, ...restored });
+    return undefined;
   });
+  if (theirs === undefined) return;
+  if (theirs === null) throw new ItemNotFoundError(id);
+  const names = await memberNames(studio);
+  throw new ItemChangedError({
+    id,
+    mine: content,
+    theirs: {
+      content: theirs.content,
+      version: theirs.version,
+      deleted: theirs.deleted === true,
+      author: names.get(theirs.savedBy) ?? 'Unknown author',
+      authorUid: theirs.savedBy,
+      savedAt: (theirs.savedAt as Timestamp).toDate(),
+    },
+  });
+}
+
+/** Each team member's name and surname, by uid. */
+async function memberNames(studio: Studio): Promise<Map<string, string>> {
+  return new Map((await listMembers(studio)).map((m) => [m.uid, memberName(m)]));
 }
 
 /** The current Draft, arranged as the tree's sections. Deleted items are left out. */

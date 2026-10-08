@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import type { CardContent, CardVersion, ItemContent } from '../core';
 import { BodyEditor } from './BodyEditor';
 import { FolderSelect, type FolderOption } from './FolderSelect';
+import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { useItemEditor } from './useItemEditor';
 
@@ -31,7 +32,7 @@ export function CardEditor({
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const editor = useItemEditor({ id, accepts: isCard, validate: needsTitle, onSaved, onDeleted, onDirtyChange });
-  const { item, content: card, dirty, status, revision, save, saveOnShortcut } = editor;
+  const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
 
   const language = card && !(EDITING_LANGUAGE in card.versions) ? (Object.keys(card.versions)[0] ?? EDITING_LANGUAGE) : EDITING_LANGUAGE;
   const version: CardVersion = card?.versions[language] ?? { title: '', body: '', keywords: [] };
@@ -87,8 +88,18 @@ export function CardEditor({
           </header>
           <BodyEditor key={revision} markdown={version.body} onChange={(body) => editVersion({ body })} />
         </article>
+        {conflict && (
+          <ConflictPanel
+            conflict={conflict}
+            mine={card}
+            combining={combining}
+            busy={status?.kind === 'saving'}
+            folderName={folderName}
+            onResolve={(choice) => void editor.resolve(choice)}
+          />
+        )}
         <div className="card-actions">
-          <button type="button" className="primary" disabled={!dirty || status?.kind === 'saving'} onClick={save}>
+          <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
             Save card
           </button>
           <button type="button" className="danger" onClick={() => editor.remove(`Delete the card "${version.title || id}"?`)}>

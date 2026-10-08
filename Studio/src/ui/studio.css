@@ -923,6 +923,78 @@ button.danger:hover:not(:disabled) {
   color: var(--ink-soft);
 }
 
+/* A save conflict: their version against the Author's, and the choice. */
+.conflict {
+  margin-top: 1rem;
+  padding: 1rem 1.25rem 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--removed);
+}
+
+.conflict h2 {
+  font-size: 1.125rem;
+  margin: 0;
+}
+
+.conflict p {
+  margin: 0.5rem 0;
+}
+
+.conflict-when {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+}
+
+.conflict-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  font-size: 0.875rem;
+}
+
+.conflict-legend > span {
+  padding: 0 0.375rem;
+  border-left: 3px solid;
+}
+
+.conflict-legend > .diff-removed {
+  background: var(--removed-wash);
+  color: var(--removed);
+}
+
+.conflict-legend > .diff-added {
+  background: var(--added-wash);
+  color: var(--added);
+}
+
+.conflict-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+/* Someone else has the open item open. */
+.editing-notice {
+  max-width: 42rem;
+  margin: 0 0 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--blue-wash);
+  border-left: 4px solid var(--blue);
+}
+
+/* In the tree: a dot after an item someone else has open. */
+.tree-editing {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: 0.5rem;
+  border-radius: 50%;
+  background: var(--blue);
+  vertical-align: 0.0625rem;
+}
+
 @media (max-width: 70rem) {
   .card-editor {
     grid-template-columns: minmax(0, 42rem);

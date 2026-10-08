@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { deleteItem, loadItem, saveItem, type Item, type ItemContent } from '../core';
+import {
+  deleteItem,
+  ItemChangedError,
+  loadItem,
+  resolveConflict,
+  saveItem,
+  type Item,
+  type ItemContent,
+  type SaveConflict,
+} from '../core';
 import { studio } from '../firebase';
 
 export type SaveStatus = { kind: 'saving' | 'saved' | 'error'; text: string } | null;
 
 /**
- * Editing one item of the Draft: open it, edit a working copy, save it (refused if someone else saved since),
- * delete it, and reload it after a restore. `revision` changes whenever the working copy is replaced from the
+ * Editing one item of the Draft: open it, edit a working copy, save it, delete it, and reload it after a restore.
+ * A save refused because someone else saved first becomes a `conflict`, settled with `resolve`;
+ * while `combining`, saving settles it with the working copy. `revision` changes whenever the working copy is replaced from the
  * Draft, so editors holding their own state (the body editor) can remount.
  */
 export function useItemEditor<C extends ItemContent>({
@@ -30,6 +40,8 @@ export function useItemEditor<C extends ItemContent>({
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState<SaveStatus>(null);
   const [revision, setRevision] = useState(0);
+  const [conflict, setConflict] = useState<SaveConflict | null>(null);
+  const [combining, setCombining] = useState(false);
   const latest = useRef<C | null>(null);
   const saving = useRef(false);
   latest.current = content;
@@ -40,17 +52,23 @@ export function useItemEditor<C extends ItemContent>({
     return loaded as Item<C>;
   }, [id, accepts]);
 
+  /** Replaces the working copy with the item as saved. */
+  const show = useCallback((loaded: Item<C>) => {
+    setItem(loaded);
+    setContent(loaded.content);
+    setDirty(false);
+    setRevision((r) => r + 1);
+    setConflict(null);
+    setCombining(false);
+  }, []);
+
   const reload = useCallback(async () => {
     try {
-      const loaded = await open();
-      setItem(loaded);
-      setContent(loaded.content);
-      setDirty(false);
-      setRevision((r) => r + 1);
+      show(await open());
     } catch (e) {
       setStatus({ kind: 'error', text: (e as Error).message });
     }
-  }, [open]);
+  }, [open, show]);
 
   useEffect(() => {
     void reload();
@@ -71,30 +89,91 @@ export function useItemEditor<C extends ItemContent>({
     setStatus(null);
   }, []);
 
+  /** A reason not to save the working copy, shown to the Author; null when it may be saved. */
+  const refuse = useCallback(
+    (c: C) => {
+      const problem = validate?.(c) ?? null;
+      if (problem) setStatus({ kind: 'error', text: problem });
+      return problem;
+    },
+    [validate],
+  );
+
+  /** While a conflict is undecided, saving waits for the Author's choice. */
+  const canSave = dirty && status?.kind !== 'saving' && (conflict === null || combining);
+
   const save = useCallback(async () => {
-    if (!item || !content || !dirty || saving.current) return;
-    const problem = validate?.(content);
-    if (problem) {
-      setStatus({ kind: 'error', text: problem });
-      return;
-    }
+    if (!item || !content || !canSave || saving.current || refuse(content)) return;
     saving.current = true;
     setStatus({ kind: 'saving', text: 'Saving…' });
     const sent = content;
     try {
-      await saveItem(studio, id, sent, item.version);
+      if (conflict && combining) await resolveConflict(studio, conflict, { combined: sent });
+      else await saveItem(studio, id, sent, item.version);
       const saved = await open();
       setItem(saved);
       // Edits made while the save ran stay in the working copy, still unsaved.
       if (latest.current === sent) setDirty(false);
+      setConflict(null);
+      setCombining(false);
       setStatus({ kind: 'saved', text: 'Saved' });
       onSaved();
     } catch (e) {
-      setStatus({ kind: 'error', text: `Not saved: ${(e as Error).message}` });
+      showSaveError(e);
     } finally {
       saving.current = false;
     }
-  }, [item, content, dirty, validate, id, open, onSaved]);
+  }, [item, content, canSave, refuse, id, open, onSaved, conflict, combining]);
+
+  /** A refused save: someone else saved first, which opens a conflict. Anything else is an error. */
+  function showSaveError(e: unknown) {
+    if (e instanceof ItemChangedError) {
+      setConflict(e.conflict);
+      setCombining(false);
+      setStatus({ kind: 'error', text: `Not saved: ${e.conflict.theirs.author} saved this after you opened it.` });
+    } else {
+      setStatus({ kind: 'error', text: `Not saved: ${(e as Error).message}` });
+    }
+  }
+
+  /** Settles the conflict: mine saves the working copy over theirs, theirs replaces it, combine lets the Author edit first. */
+  const resolve = useCallback(
+    async (choice: 'mine' | 'theirs' | 'combine') => {
+      if (!conflict || !content || saving.current) return;
+      if (choice === 'mine' && refuse(content)) return;
+      if (choice === 'combine') {
+        setCombining(true);
+        setStatus(null);
+        return;
+      }
+      saving.current = true;
+      setStatus({ kind: 'saving', text: choice === 'mine' ? 'Saving…' : 'Opening their version…' });
+      try {
+        if (choice === 'theirs') {
+          if (conflict.theirs.deleted) {
+            setDirty(false);
+            onDeleted();
+            return;
+          }
+          // Their version, or whatever was saved since.
+          show(await open());
+          setStatus({ kind: 'saved', text: `Showing ${conflict.theirs.author}'s version` });
+        } else {
+          // Edits made since the save was refused are part of mine.
+          await resolveConflict(studio, { ...conflict, mine: content }, { keep: 'mine' });
+          show(await open());
+          setStatus({ kind: 'saved', text: 'Saved your version' });
+        }
+        onSaved();
+      } catch (e) {
+        if (choice === 'mine') showSaveError(e);
+        else setStatus({ kind: 'error', text: (e as Error).message });
+      } finally {
+        saving.current = false;
+      }
+    },
+    [conflict, content, refuse, open, show, onSaved, onDeleted],
+  );
 
   const saveOnShortcut = useCallback(
     (e: KeyboardEvent) => {
@@ -125,5 +204,21 @@ export function useItemEditor<C extends ItemContent>({
     onSaved();
   }, [reload, onSaved]);
 
-  return { item, content, dirty, status, revision, edit, save, saveOnShortcut, remove, restored, reload };
+  return {
+    item,
+    content,
+    dirty,
+    status,
+    revision,
+    conflict,
+    combining,
+    canSave,
+    edit,
+    save,
+    saveOnShortcut,
+    remove,
+    restored,
+    reload,
+    resolve,
+  };
 }
