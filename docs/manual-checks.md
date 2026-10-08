@@ -25,18 +25,18 @@ All passed 2026-10-08 on the A55, builds `1.0.20-dev` and `1.0.20`. The phone ca
 
 Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Gemma-4-E2B-it and Qwen2.5-1.5B-Instruct downloaded, Guesses off, answer shortening on, phone language Czech, unless an item says otherwise. Engine and model are chosen on the developer screen (7 quick taps on the chat title). Watch the Skill calls with `adb logcat -s AGLoadSkillTool`: each call logs `load skill. Skill content:` followed by the card it loaded.
 
-Not yet run.
+Run 2026-10-08 on the A55, build `1.0.20-dev`, Gemma-4-E2B-it on CPU, driven over `adb` (no diacritics in typed questions). All behaviour checks passed. The `prod` app was uninstalled first to free storage; its Gemma file was moved into `dev`.
 
 ### Behaviour
 
-- [ ] **Skills on the developer screen.** Open the developer screen. Expected: "Answer engine" lists "Card search" and "Skills (function calling)". Select "Skills (function calling)", force-stop `dev` and reopen. Expected: the developer screen still shows Skills selected.
-- [ ] **Answer from a Skill.** Engine Skills, model Gemma-4-E2B-it. Ask "Nejde proud, co mam delat?". Expected: logcat shows one `load_skill` call for `sample-blackout`; the answer follows the blackout card, in Czech, with a "Source" chip for it and no Guess warning.
-- [ ] **Images come from the loaded card.** Ask "Soused omdlel a nereaguje, co mam delat?". Expected: `sample-first-aid` is loaded; the recovery-position image is shown under the answer.
-- [ ] **Follow-up.** Right after the previous answer, ask "A co dal?". Expected: the model loads a Skill again (logcat) and answers from it with a "Source" chip, or replies "K tomu nemám informace." Never an unmarked answer without a source.
-- [ ] **No Skill, Guesses off.** Ask "Jak upect chleba?". Expected: no `load_skill` call; the answer is exactly "K tomu nemám informace." with no source and no Guess warning; no other text flashes up first.
-- [ ] **No Skill, Guesses on.** Switch Guesses on in settings and ask "Jak upect chleba?" again. Expected: an answer inside the Guess warning box, no source chip. Switch Guesses off again.
-- [ ] **Answer language.** Switch the phone language to English (the app follows it until a language picker exists) and ask "The water stopped running, what should I drink?". Expected: `sample-drinking-water` is loaded and the answer is in English. Switch back to Czech.
-- [ ] **Any model.** Engine Skills, model Qwen2.5-1.5B-Instruct. Ask "Nejde proud, co mam delat?". Expected: no crash; either a Skill is loaded and the answer has a source, or (no function calling) the answer is "K tomu nemám informace."
+- [x] **Skills on the developer screen.** Open the developer screen. Expected: "Answer engine" lists "Card search" and "Skills (function calling)". Select "Skills (function calling)", force-stop `dev` and reopen. Expected: the developer screen still shows Skills selected.
+- [x] **Answer from a Skill.** Engine Skills, model Gemma-4-E2B-it. Ask "Nejde proud, co mam delat?". Expected: logcat shows one `load_skill` call for `sample-blackout`; the answer follows the blackout card, in Czech, with a "Source" chip for it and no Guess warning.
+- [x] **Images come from the loaded card.** Ask "Soused omdlel a nereaguje, co mam delat?". Expected: `sample-first-aid` is loaded; the recovery-position image is shown under the answer.
+- [x] **Follow-up.** Right after the previous answer, ask "A co dal?". Expected: the model loads a Skill again (logcat) and answers from it with a "Source" chip, or replies "K tomu nemám informace." Never an unmarked answer without a source.
+- [x] **No Skill, Guesses off.** Ask "Jak upect chleba?". Expected: no `load_skill` call; the answer is exactly "K tomu nemám informace." with no source and no Guess warning; no other text flashes up first.
+- [x] **No Skill, Guesses on.** Switch Guesses on in settings and ask "Jak upect chleba?" again. Expected: an answer inside the Guess warning box, no source chip. Switch Guesses off again.
+- [x] **Answer language.** Switch the phone language to English (the app follows it until a language picker exists; `adb shell cmd locale set-app-locales cz.app72h.asistent.dev --locales en-US` does it for the app alone) and ask "The water stopped running, what should I drink?". Expected: `sample-drinking-water` is loaded and the answer is in English. Switch back to Czech.
+- [x] **Any model.** Engine Skills, model Qwen2.5-1.5B-Instruct. Ask "Nejde proud, co mam delat?". Expected: no crash; either a Skill is loaded and the answer has a source, or (no function calling) the answer is "K tomu nemám informace."
 
 ### Comparing the engines
 
@@ -44,16 +44,27 @@ Same model (Gemma-4-E2B-it), same five questions, a new conversation per questio
 
 Questions: "Nejde proud, co mam delat?", "Soused omdlel a nereaguje, co mam delat?", "Kolik vody potrebujeme na den?", "Co si mam sbalit, kdyz musime odejit?", "Jak upect chleba?".
 
-- [ ] **Answer quality.** For each question and engine, note: right card(s), answer faithful to the card, length. Record which engine answered better.
-- [ ] **Skill calls.** For the Skill engine, note per question which Skills were loaded (logcat), and whether the choice was right.
-- [ ] **Latency.** Record first-word and full-answer times per question and engine.
-- [ ] **Battery.** Record the charge used for the five questions per engine.
+- [x] **Answer quality.** For each question and engine, note: right card(s), answer faithful to the card, length. Record which engine answered better.
+- [x] **Skill calls.** For the Skill engine, note per question which Skills were loaded (logcat), and whether the choice was right.
+- [x] **Latency.** Record first-word and full-answer times per question and engine.
+- [x] **Battery.** Record the charge used for the five questions per engine.
 
-| Question | Card search: card / quality / first word / full | Skills: loaded / quality / first word / full |
+| Question | Card search: card / first word / full | Skills: loaded / first word / full |
 | --- | --- | --- |
-| Nejde proud… | | |
-| Soused omdlel… | | |
-| Kolik vody… | | |
-| Co si mam sbalit… | | |
-| Jak upect chleba? | | |
-| **Charge used (µAh)** | | |
+| Nejde proud… | blackout / 10 s / 16 s | `sample-blackout` / 15 s / 22 s |
+| Soused omdlel… | first aid + image / 10 s / – (label scrolled off) | `sample-first-aid` + image / 16 s / 19 s |
+| Kolik vody… | drinking water / 7 s / 5 s* | `sample-drinking-water` / 13 s / 16 s |
+| Co si mam sbalit… | emergency kit / 7 s / 12 s | `sample-emergency-kit` / 13 s / 22 s |
+| Jak upect chleba? | no-information text, model not asked / 3 s / 0.1 s | none, no-information text / 9 s / 6 s |
+| **Charge used** | 50 mAh | 50 mAh |
+
+First-word times are measured by polling the screen (about ±2 s, from tapping send); full times are the app's own latency label, measured from when generation starts (* so it can be lower). The charge counter moves in 5 mAh steps, so the engines cannot be told apart on battery over five questions.
+
+Notes from the run:
+
+- Answer quality was the same: both engines found the right card every time and answered faithfully from it. Card search answers were sometimes a little fuller (first aid listed the steps); Skill answers stayed closer to the card's first sentences.
+- Skills are about 5–6 s slower to the first word: Gemma first generates the `load_skill` call, then the answer.
+- With Guesses off and an off-topic question, card search answers instantly without the model; the Skill engine still runs Gemma (about 6 s) just to find that no Skill fits.
+- Follow-up "A co dal?" made Gemma load `sample-first-aid` again; the answer repeated the CPR steps.
+- Qwen2.5-1.5B-Instruct with Skills never calls the tool: every answer is the no-information text (Guesses off). No crash.
+- Guess with Gemma ("Jak upect chleba?", Guesses on) was shown in the Guess box but off-topic and with odd Czech, as in #5.
