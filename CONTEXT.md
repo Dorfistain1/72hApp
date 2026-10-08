@@ -75,3 +75,7 @@ _Avoid_: Onboarding, setup, installation
 **Tier**:
 What the Citizen's phone can run, decided by its RAM during Preparation: the Assistant with Skills, the Assistant with card search, or Tips only (no Assistant, nothing downloaded).
 _Avoid_: Level, mode, device class
+
+**Citizen Profile**:
+A short free-text description the Citizen writes about their own situation (e.g. job, household, health), shown in the app as "About Me". Kept only on the phone and given to the Assistant so it can choose and order Knowledge Card guidance for that situation; it never adds guidance of its own.
+_Avoid_: Memory, user profile, personal data
