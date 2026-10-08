@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Copyright 2026 The 72hApp Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<resources>
+  <!-- The dev build's launcher label, so it is told apart from the prod build. -->
+  <string name="app_name" translatable="false">72h Asistent dev</string>
+  <!-- Developer screen: dev build only and team-facing, so English and not App Texts. -->
+  <string name="developer_screen_title" translatable="false">Developer screen</string>
+  <string name="developer_screen_engine" translatable="false">Answer engine</string>
+  <string name="developer_screen_model" translatable="false">Model</string>
+  <string name="developer_screen_engine_card_search" translatable="false">Card search</string>
+  <string name="developer_screen_downloaded" translatable="false">downloaded</string>
+  <string name="developer_screen_not_downloaded" translatable="false">not downloaded</string>
+  <string name="developer_screen_build" translatable="false">Build: %1$s</string>
+</resources>

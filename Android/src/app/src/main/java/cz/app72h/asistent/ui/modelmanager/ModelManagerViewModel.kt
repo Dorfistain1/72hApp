@@ -23,6 +23,7 @@ import androidx.lifecycle.viewModelScope
 import cz.app72h.asistent.AppLifecycleProvider
 import cz.app72h.asistent.common.SystemPromptHelper
 import cz.app72h.asistent.common.getModelStorageDir
+import cz.app72h.asistent.core.DeveloperOptions
 import cz.app72h.asistent.customtasks.common.CustomTask
 import cz.app72h.asistent.data.Accelerator
 import cz.app72h.asistent.data.BUNDLED_MODEL_ALLOWLIST_ASSET
@@ -113,6 +114,8 @@ constructor(
   private val customTasks: Set<@JvmSuppressWildcards CustomTask>,
   private val systemPromptRepository: SystemPromptRepository,
   @ApplicationContext private val context: Context,
+  /** The developer screen's engine and model choices (dev build only). */
+  val developerOptions: DeveloperOptions,
 ) :
   ViewModel()
 {
