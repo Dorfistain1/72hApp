@@ -47,7 +47,7 @@ async function author(name = 'Jana'): Promise<Studio> {
     await setDoc(doc(ctx.firestore() as unknown as Firestore, 'invites', invite), { active: true, createdBy: 'console' });
   });
   const studio = browser();
-  await signUp(studio, { invite, name, surname: 'Nováková', email: `${name.toLowerCase()}@example.com`, password: 'secret-123' });
+  await signUp(studio, { invite, name, email: `${name.toLowerCase()}@example.com`, password: 'secret-123' });
   return studio;
 }
 
@@ -206,7 +206,7 @@ describe('exporting the Draft for the dev app', () => {
 
     const last = await lastDraftExport(jana);
 
-    expect(last).toMatchObject({ hash, author: 'Jana Nováková' });
+    expect(last).toMatchObject({ hash, author: 'Jana' });
     expect(last!.exportedAt).toBeInstanceOf(Date);
     expect(shortHash(hash)).toBe(hash.slice('sha256:'.length, 'sha256:'.length + 8));
   });

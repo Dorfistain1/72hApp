@@ -5,9 +5,9 @@ compatibility_date = "2026-10-01"
 
 [vars]
 # The Studio's Firebase project id (the real one, never a demo- project).
-PROJECT_ID = "REPLACE-with-firebase-project-id"
+PROJECT_ID = "happ-7b628"
 # The bucket's public address: its r2.dev URL or a custom domain.
-PUBLIC_URL = "https://REPLACE-with-public-bucket-url"
+PUBLIC_URL = "https://pub-e7be581bcb084e5fa482e11c00ca64df.r2.dev"
 
 [[r2_buckets]]
 binding = "IMAGES"

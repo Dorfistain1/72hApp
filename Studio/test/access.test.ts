@@ -65,12 +65,11 @@ describe('invite-link sign-up', () => {
     const member = await signUp(browser(), {
       invite: token,
       name: 'Jana',
-      surname: 'Nováková',
       email: 'jana@example.com',
       password: 'secret-123',
     });
 
-    expect(member).toMatchObject({ name: 'Jana', surname: 'Nováková', email: 'jana@example.com', role: 'author' });
+    expect(member).toMatchObject({ name: 'Jana', email: 'jana@example.com', role: 'author' });
   });
 
   it('a deactivated link refuses sign-up and leaves no account behind', async () => {
@@ -100,7 +99,6 @@ async function publisher(): Promise<Studio> {
   const pavla = await signUp(studio, {
     invite: await seedInvite(true),
     name: 'Pavla',
-    surname: 'Svobodová',
     email: 'pavla@example.com',
     password: 'secret-123',
   });
@@ -160,5 +158,5 @@ describe('sign-in', () => {
 });
 
 function jana(invite: string): SignUpForm {
-  return { invite, name: 'Jana', surname: 'Nováková', email: 'jana@example.com', password: 'secret-123' };
+  return { invite, name: 'Jana', email: 'jana@example.com', password: 'secret-123' };
 }

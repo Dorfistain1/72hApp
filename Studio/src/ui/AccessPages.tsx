@@ -54,7 +54,6 @@ export function JoinPage({ invite, onJoined }: { invite: string; onJoined: (m: M
         await signUp(studio, {
           invite,
           name: String(form.get('name')),
-          surname: String(form.get('surname')),
           email: String(form.get('email')),
           password: String(form.get('password')),
         }),
@@ -74,10 +73,7 @@ export function JoinPage({ invite, onJoined }: { invite: string; onJoined: (m: M
     <form className="access" onSubmit={submit}>
       <h1>Join the 72h Studio</h1>
       <label>
-        Name <input name="name" autoComplete="given-name" required />
-      </label>
-      <label>
-        Surname <input name="surname" autoComplete="family-name" required />
+        Name or nickname <input name="name" autoComplete="nickname" required />
       </label>
       <label>
         Email <input name="email" type="email" autoComplete="email" required />

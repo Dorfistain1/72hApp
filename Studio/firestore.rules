@@ -40,9 +40,8 @@ service cloud.firestore {
       // profile, and only while it holds an active invite token.
       allow create: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'surname', 'email', 'role', 'invite', 'removed'])
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'invite', 'removed'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0
-        && request.resource.data.surname is string && request.resource.data.surname.size() > 0
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.role == 'author'
         && request.resource.data.removed == false

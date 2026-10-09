@@ -22,7 +22,7 @@ export interface Release {
   hash: string;
   /** What changed since the previous Release, one line each; see [releaseChanges]. */
   changes: string[];
-  /** Name and surname of the Publisher who cut it. */
+  /** Name or nickname of the Publisher who cut it. */
   author: string;
   cutAt: Date;
 }

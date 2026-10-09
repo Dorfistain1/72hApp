@@ -49,7 +49,6 @@ async function author(name = 'Jana'): Promise<Studio> {
   await signUp(studio, {
     invite,
     name,
-    surname: 'Nováková',
     email: `${name.toLowerCase()}@example.com`,
     password: 'secret-123',
   });
@@ -161,8 +160,8 @@ describe('history', () => {
     const entries = await itemHistory(jana, id);
 
     expect(entries.map((e) => [e.version, e.action, e.author])).toEqual([
-      [2, 'save', 'Adam Nováková'],
-      [1, 'create', 'Jana Nováková'],
+      [2, 'save', 'Adam'],
+      [1, 'create', 'Jana'],
     ]);
     expect(entries[0].content).toMatchObject({ isTip: true });
     expect(entries[1].content).toMatchObject({ isTip: false });
@@ -256,7 +255,7 @@ describe('a save conflict', () => {
     const { mine, theirs, conflict: c } = await conflict();
 
     expect(c.mine).toEqual(mine);
-    expect(c.theirs).toMatchObject({ content: theirs, version: 2, deleted: false, author: 'Petr Nováková' });
+    expect(c.theirs).toMatchObject({ content: theirs, version: 2, deleted: false, author: 'Petr' });
     expect(diffVersions(c.theirs.content, c.mine)).toEqual([
       { field: 'Tip', lines: [{ kind: 'removed', text: 'yes' }, { kind: 'added', text: 'no' }] },
       { field: 'Images', lines: [{ kind: 'added', text: 'bottle' }] },
@@ -301,7 +300,7 @@ describe('a save conflict', () => {
 
     const error = await saveItem(jana, id, mine, opened.version).catch((e: unknown) => e);
     const c = (error as ItemChangedError).conflict;
-    expect(c.theirs).toMatchObject({ deleted: true, author: 'Petr Nováková' });
+    expect(c.theirs).toMatchObject({ deleted: true, author: 'Petr' });
 
     await resolveConflict(jana, c, { keep: 'mine' });
     expect(await loadItem(jana, id)).toMatchObject({ content: mine, deleted: false, version: 3 });
@@ -362,9 +361,9 @@ describe('deleting', () => {
     expect((await loadKnowledgeBase(jana)).cards).toEqual([]);
     expect(await snapshotCards(jana)).toEqual([]);
     expect(await deletedItems(jana)).toEqual([
-      { id, label: 'Water', type: 'card', version: 2, deletedBy: 'Jana Nováková', deletedAt: expect.any(Date) },
+      { id, label: 'Water', type: 'card', version: 2, deletedBy: 'Jana', deletedAt: expect.any(Date) },
     ]);
-    expect((await itemHistory(jana, id))[0]).toMatchObject({ version: 2, action: 'delete', author: 'Jana Nováková' });
+    expect((await itemHistory(jana, id))[0]).toMatchObject({ version: 2, action: 'delete', author: 'Jana' });
 
     await restoreVersion(jana, id, 2);
 

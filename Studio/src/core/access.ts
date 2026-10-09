@@ -16,22 +16,21 @@ export type Role = 'author' | 'publisher';
 /** A member of the Studio team: an Author, or a Publisher. */
 export interface Member {
   uid: string;
+  /** Name or nickname, as the team knows them. */
   name: string;
-  surname: string;
   email: string;
   role: Role;
   removed: boolean;
 }
 
-/** How a team member is named in the Studio: name and surname. */
-export function memberName(member: Pick<Member, 'name' | 'surname'>): string {
-  return `${member.name} ${member.surname}`;
+/** How a team member is named in the Studio: their name or nickname. */
+export function memberName(member: Pick<Member, 'name'>): string {
+  return member.name;
 }
 
 export interface SignUpForm {
   invite: string;
   name: string;
-  surname: string;
   email: string;
   password: string;
 }
@@ -60,7 +59,6 @@ export async function signUp(studio: Studio, form: SignUpForm): Promise<Member> 
   const { user } = await createUserWithEmailAndPassword(studio.auth, form.email, form.password);
   const profile = {
     name: form.name,
-    surname: form.surname,
     email: form.email,
     role: 'author' as const,
     invite: form.invite,
@@ -73,7 +71,7 @@ export async function signUp(studio: Studio, form: SignUpForm): Promise<Member> 
     if ((error as { code?: string }).code === 'permission-denied') throw new InviteNotActiveError();
     throw error;
   }
-  return { uid: user.uid, name: profile.name, surname: profile.surname, email: profile.email, role: 'author', removed: false };
+  return { uid: user.uid, name: profile.name, email: profile.email, role: 'author', removed: false };
 }
 
 /** A Publisher removed this account from the team. */
@@ -169,7 +167,6 @@ function toMember(uid: string, data: DocumentData): Member {
   return {
     uid,
     name: data.name,
-    surname: data.surname,
     email: data.email,
     role: data.role === 'publisher' ? 'publisher' : 'author',
     removed: data.removed === true,

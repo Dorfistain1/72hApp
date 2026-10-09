@@ -129,7 +129,7 @@ export interface TheirVersion {
   version: number;
   /** Their save deleted the item. */
   deleted: boolean;
-  /** Name and surname of the team member who saved it. */
+  /** Name or nickname of the team member who saved it. */
   author: string;
   authorUid: string;
   savedAt: Date;
@@ -204,7 +204,7 @@ async function createWithFreshId(studio: Studio, base: string, itemId: (id: stri
 export interface HistoryEntry {
   version: number;
   action: HistoryAction;
-  /** Name and surname of the team member who saved it. */
+  /** Name or nickname of the team member who saved it. */
   author: string;
   authorUid: string;
   savedAt: Date;
@@ -434,7 +434,7 @@ async function save(
   });
 }
 
-/** Each team member's name and surname, by uid. */
+/** Each team member's name or nickname, by uid. */
 async function memberNames(studio: Studio): Promise<Map<string, string>> {
   return new Map((await listMembers(studio)).map((m) => [m.uid, memberName(m)]));
 }

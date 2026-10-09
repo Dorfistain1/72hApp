@@ -29,8 +29,7 @@ const { localId } = await call(`${auth}/identitytoolkit.googleapis.com/v1/accoun
   body: JSON.stringify({ ...publisher, returnSecureToken: true }),
 });
 await writeDoc(`members/${localId}`, {
-  name: 'Dev',
-  surname: 'Publisher',
+  name: 'Dev Publisher',
   email: publisher.email,
   role: 'publisher',
   invite: 'seed',

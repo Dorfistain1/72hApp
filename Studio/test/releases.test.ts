@@ -44,7 +44,7 @@ async function member(name: string, role: 'author' | 'publisher'): Promise<Studi
     await setDoc(doc(ctx.firestore() as unknown as Firestore, 'invites', invite), { active: true, createdBy: 'console' });
   });
   const studio = browser();
-  const m = await signUp(studio, { invite, name, surname: 'Svobodová', email: `${name.toLowerCase()}@example.com`, password: 'secret-123' });
+  const m = await signUp(studio, { invite, name, email: `${name.toLowerCase()}@example.com`, password: 'secret-123' });
   // The first Publisher is promoted in the Firebase console.
   if (role === 'publisher') {
     await env.withSecurityRulesDisabled(async (ctx) => {
@@ -109,8 +109,8 @@ describe('cutting a Release', () => {
     expect(snapshot).toMatchObject({ kind: 'release', releaseNumber: 1 });
     expect(hash).toBe(snapshot.hash);
     expect(content(snapshot)).toEqual(content((await draftSnapshot(pavla)).snapshot));
-    expect(release).toMatchObject({ number: 1, hash, author: 'Pavla Svobodová' });
-    expect(await listReleases(pavla)).toMatchObject([{ number: 1, hash, author: 'Pavla Svobodová' }]);
+    expect(release).toMatchObject({ number: 1, hash, author: 'Pavla' });
+    expect(await listReleases(pavla)).toMatchObject([{ number: 1, hash, author: 'Pavla' }]);
   });
 
   it('shows what changed since the previous Release before cutting the next one', async () => {
@@ -191,7 +191,7 @@ describe('rolling the Draft back to a Release', () => {
     // Unfinished work comes back too: the Draft, not just what was released.
     expect((await loadItem(pavla, unfinished)).deleted).toBe(false);
     const [latest] = await itemHistory(pavla, water);
-    expect(latest).toMatchObject({ action: 'restore', author: 'Pavla Svobodová', restoredFrom: 2 });
+    expect(latest).toMatchObject({ action: 'restore', author: 'Pavla', restoredFrom: 2 });
   });
 
   it('changes nothing when the Draft is still as released', async () => {

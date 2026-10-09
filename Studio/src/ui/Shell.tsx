@@ -145,7 +145,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           </button>
         )}
         <span className="topbar-member">
-          {member.name} {member.surname} ({member.role === 'publisher' ? 'Publisher' : 'Author'})
+          {member.name} ({member.role === 'publisher' ? 'Publisher' : 'Author'})
         </span>
         <button onClick={signOut}>Sign out</button>
       </header>

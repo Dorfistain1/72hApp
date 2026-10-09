@@ -30,7 +30,7 @@ async function author(name: string): Promise<Studio> {
     await setDoc(doc(ctx.firestore() as unknown as Firestore, 'invites', invite), { active: true, createdBy: 'console' });
   });
   const studio = browser();
-  await signUp(studio, { invite, name, surname: 'Nováková', email: `${name.toLowerCase()}@example.com`, password: 'secret-123' });
+  await signUp(studio, { invite, name, email: `${name.toLowerCase()}@example.com`, password: 'secret-123' });
   return studio;
 }
 
@@ -71,7 +71,7 @@ describe('who is editing', () => {
     const stop = await startEditing(jana, id);
 
     const seen = await presenceUntil(petr, (p) => p.has(id));
-    expect(seen.get(id)).toEqual([{ uid: jana.auth.currentUser!.uid, name: 'Jana Nováková' }]);
+    expect(seen.get(id)).toEqual([{ uid: jana.auth.currentUser!.uid, name: 'Jana' }]);
 
     await stop();
     await presenceUntil(petr, (p) => !p.has(id));

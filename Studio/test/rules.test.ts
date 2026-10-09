@@ -42,7 +42,7 @@ function as(uid: string) {
 }
 
 function profile(invite: string) {
-  return { name: 'Jana', surname: 'Nováková', email: 'jana@example.com', role: 'author', invite, removed: false };
+  return { name: 'Jana', email: 'jana@example.com', role: 'author', invite, removed: false };
 }
 
 describe('invite-link sign-up', () => {

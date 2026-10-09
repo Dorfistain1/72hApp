@@ -5,7 +5,7 @@ import type { Studio } from './studio';
 /** A team member who has an item open. */
 export interface EditingMember {
   uid: string;
-  /** Name and surname. */
+  /** Name or nickname. */
   name: string;
 }
 

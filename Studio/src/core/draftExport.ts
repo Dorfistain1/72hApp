@@ -124,7 +124,7 @@ export async function exportDraft(studio: Studio): Promise<ExportOutcome> {
 /** The Draft the dev app can Sync now: as last exported, by whom and when. */
 export interface LastDraftExport {
   hash: string;
-  /** Name and surname of the team member whose Studio exported it. */
+  /** Name or nickname of the team member whose Studio exported it. */
   author: string;
   exportedAt: Date;
 }

@@ -82,7 +82,7 @@ In dev the Studio connects to the emulators automatically
 
 ## Access model
 
-- **Sign-up** only through an invite link `/join/<token>`: name, surname, email,
+- **Sign-up** only through an invite link `/join/<token>`: name or nickname, email,
   password. The rules let a new account create its own Author profile
   (`members/<uid>`) only while `invites/<token>` is active.
 - **Publisher** (role `publisher`) creates and deactivates invite links and

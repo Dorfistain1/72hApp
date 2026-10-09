@@ -1,5 +1,6 @@
 {
   "projects": {
-    "default": "demo-72h"
+    "default": "demo-72h",
+    "prod": "happ-7b628"
   }
 }

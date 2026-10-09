@@ -65,7 +65,7 @@ export function TeamPanel({ me }: { me: Member }) {
       <ul>
         {members.map((m) => (
           <li key={m.uid}>
-            {m.name} {m.surname} &lt;{m.email}&gt; ({m.role === 'publisher' ? 'Publisher' : 'Author'}){' '}
+            {m.name} &lt;{m.email}&gt; ({m.role === 'publisher' ? 'Publisher' : 'Author'}){' '}
             {m.removed ? (
               <em>removed</em>
             ) : (
