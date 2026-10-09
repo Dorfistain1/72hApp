@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
+  addLanguage,
   imageItemId,
   loadKnowledgeBase,
   signOutOfStudio,
@@ -37,7 +38,7 @@ type Pane =
   | { kind: 'devApp' }
   | { kind: 'releases' }
   | { kind: 'languages' }
-  | { kind: 'translateTexts' }
+  | { kind: 'translateTexts'; language: Language }
   | { kind: 'item'; type: ItemKind; id: string };
 
 /** VS Code–like shell: tree on the left, editor pane on the right. */
@@ -102,10 +103,23 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   const folderName = useCallback((id: string) => folders.find((f) => f.id === id)?.name, [folders]);
 
   function open(next: Pane) {
-    if (next.kind === pane.kind && (next.kind !== 'item' || (pane.kind === 'item' && next.id === pane.id))) return;
+    if (sameView(next, pane)) return;
     if (dirty && !window.confirm('This item has unsaved changes. Leave without saving?')) return;
     setDirty(false);
     setPane(next);
+  }
+
+  /** A Publisher adds a language from the App Texts section; it opens for translating. */
+  async function newLanguage() {
+    const code = window.prompt('Code of the new language, e.g. uk for Ukrainian, de for German:');
+    if (!code?.trim()) return;
+    try {
+      const language = await addLanguage(studio, code);
+      await reload();
+      open({ kind: 'translateTexts', language });
+    } catch (e) {
+      window.alert((e as Error).message);
+    }
   }
 
   function added(type: ItemKind, id: string) {
@@ -223,24 +237,29 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 
         <div className="tree-section">
           <h2>App Texts</h2>
-          <button
-            type="button"
-            className="tree-add"
-            aria-current={pane.kind === 'translateTexts' ? 'page' : undefined}
-            onClick={() => open({ kind: 'translateTexts' })}
-          >
-            Translate…
-          </button>
+          {member.role === 'publisher' && (
+            <button type="button" className="tree-add" onClick={() => void newLanguage()}>
+              New language…
+            </button>
+          )}
         </div>
-        {tree && tree.appTexts.length === 0 && <p className="hint tree-empty">The app's own wording only. Translate… lists every text.</p>}
         {tree && (
           <ul>
-            {tree.appTexts.map((t) => (
-              <li key={t.id}>
-                <TreeLink id={t.id} selected={selected} editors={editing(t.id)} onOpen={openItem('appText')}>
-                  <code>{t.key}</code>
-                  <Missing languages={t.missing} />
-                </TreeLink>
+            {tree.translations.map((t) => (
+              <li key={t.language}>
+                <button
+                  type="button"
+                  className="tree-card"
+                  aria-current={pane.kind === 'translateTexts' && pane.language === t.language ? 'page' : undefined}
+                  onClick={() => open({ kind: 'translateTexts', language: t.language })}
+                >
+                  {languageName(t.language)}
+                  {t.missing > 0 && (
+                    <span className="tree-missing" title={`${t.missing} of ${t.total} App Texts not in ${languageName(t.language)} yet`}>
+                      {t.missing} to translate
+                    </span>
+                  )}
+                </button>
               </li>
             ))}
           </ul>
@@ -256,13 +275,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <LanguagesPanel settings={tree?.languages ?? null} isPublisher={member.role === 'publisher'} onChanged={reload} />
         )}
         {pane.kind === 'translateTexts' && tree && (
-          <TranslateTexts
-            settings={tree.languages}
-            isPublisher={member.role === 'publisher'}
-            onSaved={reload}
-            onLanguagesChanged={reload}
-            onDirtyChange={setDirty}
-          />
+          <TranslateTexts key={pane.language} into={pane.language} settings={tree.languages} onSaved={reload} onDirtyChange={setDirty} />
         )}
         {pane.kind === 'item' && pane.type === 'card' && tree && (
           <CardEditor
@@ -299,6 +312,13 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
       </main>
     </div>
   );
+}
+
+/** Whether two views of the editor pane show the same thing. */
+function sameView(a: Pane, b: Pane): boolean {
+  if (a.kind === 'item' && b.kind === 'item') return a.id === b.id;
+  if (a.kind === 'translateTexts' && b.kind === 'translateTexts') return a.language === b.language;
+  return a.kind === b.kind;
 }
 
 /** E.g. "Petr Novák is editing", "Petr Novák, Eva Malá are editing". */

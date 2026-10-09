@@ -214,6 +214,22 @@ describe('missing translations', () => {
     expect(tree.languages).toEqual({ languages: ['cs', 'en', 'uk'], fallback: 'en' });
   });
 
+  it('the tree lists the App Texts per language, with how many are still to translate', async () => {
+    const petr = await member('Petr', 'publisher');
+    await addLanguage(petr, 'uk');
+    await translateAppText(petr, 'common.cancel', 'uk', '', 'Скасувати');
+    await writeAppText(petr, 'chat.send', { cs: 'Odeslat' });
+
+    const tree = await loadKnowledgeBase(petr);
+
+    const total = Object.keys(BUILT_IN_APP_TEXTS).length + 1;
+    expect(tree.translations).toEqual([
+      { language: 'cs', total, missing: 0 },
+      { language: 'en', total, missing: 1 },
+      { language: 'uk', total, missing: total - 1 },
+    ]);
+  });
+
   it('a card inside a topic folder is marked too', async () => {
     const jana = await member('Jana', 'author');
     const folder = await addItem(jana, { type: 'folder', name: 'Water', parent: null });

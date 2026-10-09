@@ -1323,6 +1323,7 @@ button.danger:hover:not(:disabled) {
 
 .tree-missing {
   margin-left: 0.5rem;
+  padding-block: 0;
   padding: 0 0.3125rem;
   border: 1px dashed var(--missing);
   color: var(--missing);
@@ -1384,13 +1385,7 @@ button.danger:hover:not(:disabled) {
   margin: 0.25rem 0;
 }
 
-.built-in {
-  display: block;
-  color: var(--ink-soft);
-  font-size: 0.75rem;
-}
-
-.translate-source {
+td.translate-source {
   white-space: pre-wrap;
 }
 
@@ -1409,13 +1404,15 @@ button.danger:hover:not(:disabled) {
 
 .translate-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   margin: 1rem 0;
 }
 
 .translate-table th,
 .translate-table td {
-  padding: 0.5rem;
+  width: 50%;
+  padding: 0.625rem 0.875rem;
   border-top: 1px solid var(--rule);
   text-align: left;
   vertical-align: top;
@@ -1423,18 +1420,27 @@ button.danger:hover:not(:disabled) {
 
 .translate-table thead th {
   border-top: 0;
+  border-bottom: 2px solid var(--ink);
+  font-size: 1rem;
+}
+
+/* The language translated from: greyed, read only. */
+.translate-table .translate-source {
+  background: var(--desk);
   color: var(--ink-soft);
-  font-size: 0.875rem;
 }
 
-.translate-table th[scope='row'] {
-  width: 14rem;
-  font-weight: 400;
-  overflow-wrap: anywhere;
+.translate-table thead .translate-source select {
+  font-weight: 700;
 }
 
-.translate-table td {
-  width: 40%;
+/* The language being written: a strong line divides it from the one translated from. */
+.translate-table .translate-target {
+  border-left: 3px solid var(--blue);
+}
+
+.translate-table thead .translate-target {
+  color: var(--blue);
 }
 
 .translate-table textarea {
@@ -1443,6 +1449,16 @@ button.danger:hover:not(:disabled) {
   min-height: 2.5rem;
   field-sizing: content;
   resize: vertical;
+  font-size: 1rem;
+}
+
+.translate-file-help {
+  margin: 0 0 0.5rem;
+}
+
+.translate-file-help summary {
+  cursor: pointer;
+  color: var(--blue);
 }
 
 .translate-table tr.missing textarea {

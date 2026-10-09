@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
-  addLanguage,
   appTextsFile,
   checkImport,
   loadAppTexts,
@@ -23,27 +22,24 @@ interface ImportReport {
 }
 
 /**
- * Translating App Texts side by side: every text the app shows, one row each, the language translated
- * from on the left, the language translated into on the right. A translation can also be exported as a
- * file, translated outside the Studio (e.g. by an LLM) and imported back. Saving saves only the rows
- * changed, only in that language.
+ * The App Texts in one language, `into`: every text the app shows, one row each, beside the same text in
+ * a language to translate from. Also for fixing the wording of a language already there. A translation
+ * can be exported as a file (keys included), translated outside the Studio (e.g. by an LLM) and imported
+ * back. Saving saves only the rows changed, only in `into`.
  */
 export function TranslateTexts({
+  into,
   settings,
-  isPublisher,
   onSaved,
-  onLanguagesChanged,
   onDirtyChange,
 }: {
+  into: Language;
   settings: LanguageSettings;
-  isPublisher: boolean;
   onSaved: () => void;
-  onLanguagesChanged: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const [rows, setRows] = useState<AppTextRow[] | null>(null);
-  const [from, setFrom] = useState<Language>(settings.languages[0]);
-  const [into, setInto] = useState<Language>(settings.languages.find((l) => l !== settings.languages[0]) ?? settings.languages[0]);
+  const [from, setFrom] = useState<Language>(settings.languages.find((l) => l !== into) ?? into);
   /** Typed or imported translations not saved yet, by key. */
   const [typed, setTyped] = useState<Map<string, string>>(new Map());
   const [onlyMissing, setOnlyMissing] = useState(false);
@@ -147,79 +143,48 @@ export function TranslateTexts({
     }
   }
 
-  async function newLanguage() {
-    const code = window.prompt('Code of the new language, e.g. uk for Ukrainian, de for German:');
-    if (!code?.trim()) return;
-    try {
-      const added = await addLanguage(studio, code);
-      onLanguagesChanged();
-      setInto(added);
-      setNotice(`${languageName(added)} added. Translate the texts below, or import a file.`);
-    } catch (e) {
-      setErrors([(e as Error).message]);
-    }
-  }
-
   const missing = (r: AppTextRow) => missingTexts(r.texts, [into]).length > 0;
   const shown = rows?.filter((r) => !onlyMissing || missing(r) || typed.has(r.key)) ?? [];
   const missingCount = rows?.filter(missing).length ?? 0;
-  const languageOptions = settings.languages.map((l) => (
-    <option key={l} value={l}>
-      {languageName(l)}
-    </option>
-  ));
+  const fromOptions = settings.languages
+    .filter((l) => l !== into)
+    .map((l) => (
+      <option key={l} value={l}>
+        {languageName(l)}
+      </option>
+    ));
 
   return (
     <section className="translate-texts" onKeyDown={saveOnShortcut}>
-      <h1>Translate App Texts</h1>
+      <p className="card-place">App Texts</p>
+      <h1>{languageName(into)}</h1>
       <p className="hint">
-        Every text the app shows: buttons, menus, messages. Knowledge Cards and the Assistant Instructions are translated in
-        their own editors. Write each text in the right column and save, or export the left column as a file, have it
-        translated (e.g. by an LLM, keeping every key and every {'{placeholder}'}), and import the result.
+        Every text the app shows: buttons, menus, messages. Write each one on the right, in {languageName(into)}, and save.
+        {rows &&
+          (missingCount === 0
+            ? ` All ${rows.length} are written in ${languageName(into)}.`
+            : ` ${missingCount} of ${rows.length} are still to translate.`)}
       </p>
 
       <div className="translate-toolbar">
         <label>
-          From
-          <select value={from} disabled={dirty} onChange={(e) => setFrom(e.target.value)}>
-            {languageOptions}
-          </select>
+          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
+          Only those still to translate
         </label>
-        <label>
-          Into
-          <select value={into} disabled={dirty} onChange={(e) => setInto(e.target.value)}>
-            {languageOptions}
-          </select>
-        </label>
-        {isPublisher && (
-          <button type="button" disabled={dirty} onClick={() => void newLanguage()}>
-            New language…
-          </button>
-        )}
         <span className="spacer" />
         <button type="button" disabled={!rows} onClick={exportFile}>
-          Export {from} as file
+          Export {languageName(from)} as file
         </button>
         <button type="button" disabled={!rows || busy} onClick={() => fileInput.current?.click()}>
-          Import {into} from file…
+          Import {languageName(into)} from file…
         </button>
         <input ref={fileInput} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => void importFile(e)} />
       </div>
-
-      <div className="translate-toolbar">
-        <label>
-          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
-          Only those not translated yet
-        </label>
-        {rows && (
-          <span className="hint">
-            {missingCount === 0
-              ? `All ${rows.length} texts are translated into ${languageName(into)}.`
-              : `${missingCount} of ${rows.length} texts not translated into ${languageName(into)} yet.`}
-          </span>
-        )}
-      </div>
-      {dirty && <p className="hint">Save or discard the translations before choosing other languages.</p>}
+      <details className="hint translate-file-help">
+        <summary>Translating with a file</summary>
+        Export gives every text in {languageName(from)} as a JSON file. Have it translated, e.g. by an LLM: translate the texts,
+        keep everything before each colon and every {'{name}'} in braces. Import the result here, check it, and save.
+      </details>
 
       {report && (
         <div className="import-report" role="status">
@@ -243,31 +208,39 @@ export function TranslateTexts({
       ))}
       {rows === null && errors.length === 0 && <p className="hint">Opening App Texts…</p>}
 
-      {shown.length > 0 && (
+      {rows && (
         <table className="translate-table">
           <thead>
             <tr>
-              <th scope="col">Key</th>
-              <th scope="col">{languageName(from)}</th>
-              <th scope="col">{languageName(into)}</th>
+              <th scope="col" className="translate-source">
+                <label>
+                  <span className="visually-hidden">Translate from</span>
+                  <select value={from} disabled={dirty} onChange={(e) => setFrom(e.target.value)} title="The language translated from">
+                    {fromOptions}
+                  </select>
+                </label>
+              </th>
+              <th scope="col" className="translate-target">
+                {languageName(into)}
+              </th>
             </tr>
           </thead>
           <tbody>
             {shown.map((r) => {
               const warn = report?.placeholders.includes(r.key) && typed.has(r.key);
               return (
-                <tr key={r.key} className={[missing(r) ? 'missing' : '', warn ? 'warn' : ''].join(' ').trim() || undefined}>
-                  <th scope="row">
-                    <code>{r.key}</code>
-                    {!r.inStudio && <span className="built-in">built into the app</span>}
-                  </th>
+                <tr
+                  key={r.key}
+                  title={r.key}
+                  className={[missing(r) ? 'missing' : '', warn ? 'warn' : ''].join(' ').trim() || undefined}
+                >
                   <td lang={from} className="translate-source">
                     {r.texts[from]?.trim() ? r.texts[from] : <span className="hint">Not written in {languageName(from)}</span>}
                   </td>
-                  <td>
+                  <td className="translate-target">
                     <textarea
                       lang={into}
-                      aria-label={`${r.key} in ${languageName(into)}`}
+                      aria-label={`${r.texts[from] || r.key} in ${languageName(into)}`}
                       value={typed.get(r.key) ?? r.texts[into] ?? ''}
                       placeholder={missing(r) ? 'Not translated yet' : undefined}
                       onChange={(e) => type(r.key, e.target.value)}

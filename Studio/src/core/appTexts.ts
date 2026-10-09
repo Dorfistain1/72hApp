@@ -1,6 +1,6 @@
 // App Texts as translators see them: every text the app shows, whether built into it or written in
 // the Studio, and the file they are translated in outside the Studio (e.g. by an LLM).
-import sample from '../../../Android/src/app/src/main/assets/knowledge_base_sample/snapshot.json';
+import { appTextRowsOf, BUILT_IN_APP_TEXTS, type AppTextRow } from './builtInAppTexts';
 import {
   addItem,
   ItemChangedError,
@@ -15,30 +15,11 @@ import {
 import { byCodePoint } from './snapshot';
 import type { Studio } from './studio';
 
-/**
- * The wording built into the app (its sample Knowledge Base): every App Text it shows, in cs and en.
- * The app shows a text from the Studio when there is one, and the built-in one only otherwise.
- */
-export const BUILT_IN_APP_TEXTS: Record<string, Record<Language, string>> = sample.appTexts;
-
-/** An App Text with its wording per language, as the side-by-side translation lists it. */
-export interface AppTextRow {
-  key: string;
-  /** The Studio's wording; for a text not in the Studio yet, the app's built-in wording. */
-  texts: Record<Language, string>;
-  /** False: built into the app and not written in the Studio yet. */
-  inStudio: boolean;
-}
+export { appTextRowsOf, BUILT_IN_APP_TEXTS, type AppTextRow };
 
 /** Every text the app shows and every App Text of the Draft, by key. */
 export async function loadAppTexts(studio: Studio): Promise<AppTextRow[]> {
-  const rows = new Map<string, AppTextRow>(
-    Object.entries(BUILT_IN_APP_TEXTS).map(([key, texts]) => [key, { key, texts, inStudio: false }]),
-  );
-  for (const i of await liveItems(studio)) {
-    if (i.content.type === 'appText') rows.set(i.content.key, { key: i.content.key, texts: i.content.texts, inStudio: true });
-  }
-  return [...rows.values()].sort((a, b) => byCodePoint(a.key, b.key));
+  return appTextRowsOf(await liveItems(studio));
 }
 
 /** The translation was changed by someone else after it was opened; `current` is how it reads now. */

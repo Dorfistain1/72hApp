@@ -11,6 +11,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
+import { appTextRowsOf } from './builtInAppTexts';
 import { byCodePoint, type SnapshotCard, type SnapshotImage } from './snapshot';
 import type { Studio } from './studio';
 
@@ -129,6 +130,8 @@ export interface KnowledgeBaseTree {
   assistantInstructions: { kind: 'assistantInstructions'; id: typeof ASSISTANT_INSTRUCTIONS };
   /** `missing`: the languages the App Text has no wording in. */
   appTexts: { kind: 'appText'; id: string; key: string; missing: Language[] }[];
+  /** Per language, of every text the app shows (built in or in the Studio): how many there are, how many not in it yet. */
+  translations: { language: Language; total: number; missing: number }[];
   languages: LanguageSettings;
 }
 
@@ -492,8 +495,19 @@ export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTr
     images,
     assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
     appTexts,
+    translations: translationsOf(live, languages.languages),
     languages,
   };
+}
+
+/** How far every text the app shows is translated into each of `languages`. */
+function translationsOf(live: Item[], languages: Language[]): KnowledgeBaseTree['translations'] {
+  const rows = appTextRowsOf(live);
+  return languages.map((language) => ({
+    language,
+    total: rows.length,
+    missing: rows.filter((r) => missingTexts(r.texts, [language]).length > 0).length,
+  }));
 }
 
 /** The language settings among the Draft's `live` items. */
