@@ -598,21 +598,6 @@ abstract class ChatViewModel(
     _uiState.update { it.copy(preparing = preparing) }
   }
 
-  fun addConfigChangedMessage(
-    oldConfigValues: Map<String, Any>,
-    newConfigValues: Map<String, Any>,
-    model: Model,
-  ) {
-    Log.d(TAG, "Adding config changed message. Old: ${oldConfigValues}, new: $newConfigValues")
-    val message =
-      ChatMessageConfigValuesChange(
-        model = model,
-        oldValues = oldConfigValues,
-        newValues = newConfigValues,
-      )
-    addMessage(message = message, model = model)
-  }
-
   fun getMessageIndex(model: Model, message: ChatMessage): Int {
     return (_uiState.value.messagesByModel[model.name] ?: listOf()).indexOf(message)
   }

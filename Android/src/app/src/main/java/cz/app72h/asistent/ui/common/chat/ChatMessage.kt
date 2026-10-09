@@ -21,7 +21,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import cz.app72h.asistent.data.Model
 import com.google.ai.edge.litertlm.Message
 import kotlinx.coroutines.sync.Mutex
 
@@ -34,7 +33,6 @@ enum class ChatMessageType {
   TEXT,
   IMAGE,
   LOADING,
-  CONFIG_VALUES_CHANGE,
   COLLAPSABLE_PROGRESS_PANEL,
   THINKING,
 }
@@ -90,13 +88,6 @@ class ChatMessageWarning(val content: String) :
 /** Chat message for error message. */
 class ChatMessageError(val content: String) :
   ChatMessage(type = ChatMessageType.ERROR, side = ChatSide.SYSTEM)
-
-/** Chat message for config values change. */
-class ChatMessageConfigValuesChange(
-  val model: Model,
-  val oldValues: Map<String, Any>,
-  val newValues: Map<String, Any>,
-) : ChatMessage(type = ChatMessageType.CONFIG_VALUES_CHANGE, side = ChatSide.SYSTEM)
 
 /** Chat message for plain text. */
 open class ChatMessageText(

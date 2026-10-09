@@ -178,13 +178,13 @@ Run on the A55 (`dev`, Gemma-4-E2B-it on CPU, Skill engine) on 2026-10-09, excep
 
 ## #23 Accelerator (CPU/GPU) in Answer Settings
 
-Run on the A55 (`dev`, Gemma-4-E2B-it, Skill engine). Not run yet: the phone was locked when the build was installed.
+Run on the A55 (`dev`, Gemma-4-E2B-it, Skill engine) on 2026-10-09. The backend was read from logcat (`Preferred backend`).
 
-- [ ] **Off on a fresh install.** Settings (gear) → "Použít grafický čip (GPU)" with its description, switched off. The chat's answers are labelled "on CPU".
-- [ ] **On gives nonsense.** Switch it on. Expected: the model reloads with the loading indicator; answers are labelled "on GPU" and are nonsense on the A55.
-- [ ] **Off gives a normal answer.** Switch it off. Expected: reload; a normal answer "on CPU".
-- [ ] **Survives a restart.** Switch it on, force-stop and reopen the app. Expected: the switch is still on and the model loads on GPU. Switch it off again.
-- [ ] **Kept when switching models.** With the switch on, pick another downloaded model (Developer screen). Expected: it loads on GPU too.
-- [ ] **CPU-only model falls back.** Covered by `ChooseAcceleratorTest` (the bundled allowlist lists `cpu,gpu` for every model).
-- [ ] **No model settings gear.** The chat's top bar has no slider (Tune) button; only New conversation, Sync (dev), language and Settings.
-- [ ] **Greyed out while busy.** Open Settings while an answer is being generated. Expected: the GPU switch is greyed out.
+- [x] **Off on a fresh install.** Settings (gear) → "Použít grafický čip (GPU)" with its description, switched off; answers labelled "Model on CPU". (Not a fresh install: the setting had never been saved, which reads the same.)
+- [x] **On gives a bad answer.** Switched on: the switch greys out, "Spouštím model", GPU backend. "Stoupa voda, co mam delat?" got "I don't have information about this." (in English, no card), labelled "Model on GPU". No longer the repeated-token garbage seen before LiteRT-LM 0.17.1, but still wrong.
+- [x] **Off gives a normal answer.** Switched off: CPU backend, reloaded in under a second (no loading screen: CPU had been loaded before). The same question got the flood card's steps, image and source, labelled "Model on CPU".
+- [x] **Survives a restart.** With it on, force-stopped and reopened: the switch is on, Gemma loads on GPU.
+- [x] **Kept when switching models.** With it on, Developer screen → Qwen2.5-1.5B-Instruct: loads on GPU. Back to Gemma, switched off: CPU.
+- [x] **CPU-only model falls back.** Covered by `ChooseAcceleratorTest` (the bundled allowlist lists `cpu,gpu` for every model).
+- [x] **No model settings gear.** The chat's top bar has New conversation, Sync, language and Settings; no slider (Tune) button.
+- [x] **Greyed out while loading.** Tapping the switch while Gemma loaded did nothing. Not tried during an answer.

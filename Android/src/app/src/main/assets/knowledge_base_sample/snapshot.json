@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:742ffc50ce96fd56aaff6abf7c334f98837e6134e5c596504f0bbf5d3a0b0ac0",
+  "hash": "sha256:efc049492756445cbfce6562a57beacb87d3953aaab964689d82eb8b362d6244",
   "languages": [
     "cs",
     "en"
@@ -52,10 +52,6 @@
     "common.error": {
       "cs": "Chyba",
       "en": "Error"
-    },
-    "common.restoreDefault": {
-      "cs": "Obnovit výchozí",
-      "en": "Restore default"
     },
     "common.tryIt": {
       "cs": "Vyzkoušet",
@@ -261,18 +257,6 @@
       "cs": "Kontext konverzace se nepodařilo zkomprimovat. Zkuste to prosím znovu.",
       "en": "Failed to compress conversation context. Please try again."
     },
-    "config.title": {
-      "cs": "Nastavení modelu",
-      "en": "Configurations"
-    },
-    "config.tabModel": {
-      "cs": "Model",
-      "en": "Model configs"
-    },
-    "config.tabSystemPrompt": {
-      "cs": "Systémový prompt",
-      "en": "System prompt"
-    },
     "config.maxTokens": {
       "cs": "Max. tokenů",
       "en": "Max tokens"
@@ -320,18 +304,6 @@
     "config.accelerator": {
       "cs": "Akcelerátor",
       "en": "Accelerator"
-    },
-    "config.maxTokensWarning": {
-      "cs": "Max. tokenů nad 10000 může způsobit nestabilitu aplikace.",
-      "en": "Setting max tokens above 10000 may cause app to be unstable."
-    },
-    "config.systemPromptPlaceholder": {
-      "cs": "Zadejte systémové instrukce (např. „Jsi všestranný asistent. Odpovídej přesně, s ohledem na kontext a profesionálně.“)",
-      "en": "Enter system instructions (e.g., \"You are a versatile assistant. Provide accurate, context-aware responses in a professional tone.\")"
-    },
-    "config.systemPromptUpdated": {
-      "cs": "Systémový prompt aktualizován",
-      "en": "System prompt updated"
     },
     "memoryWarning.title": {
       "cs": "Upozornění na paměť",
@@ -412,10 +384,6 @@
     "a11y.selected": {
       "cs": "Vybráno",
       "en": "Selected"
-    },
-    "a11y.modelSettings": {
-      "cs": "Nastavení modelu",
-      "en": "Model settings"
     },
     "a11y.answerSettings": {
       "cs": "Nastavení odpovědí",

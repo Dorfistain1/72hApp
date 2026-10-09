@@ -350,9 +350,6 @@ fun ChatPanel(
                 // Error
                 is ChatMessageError -> MessageBodyError(message = message)
 
-                // Config values change.
-                is ChatMessageConfigValuesChange -> MessageBodyConfigUpdate(message = message)
-
                 // Non-system messages.
                 else -> {
                   // The bubble shape around the message body.

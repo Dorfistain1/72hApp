@@ -57,9 +57,6 @@ fun LlmChatScreen(
   onGenerateResponseDone: (Model) -> Unit = {},
   composableBelowMessageList: @Composable (Model) -> Unit = {},
   viewModel: LlmChatViewModel = hiltViewModel(),
-  allowEditingSystemPrompt: Boolean = false,
-  curSystemPrompt: String = "",
-  onSystemPromptChanged: (String) -> Unit = {},
   emptyStateComposable: @Composable (Model) -> Unit = {},
   sendMessageTrigger: SendMessageTrigger? = null,
 ) {
@@ -72,9 +69,6 @@ fun LlmChatScreen(
     onFirstToken = onFirstToken,
     onGenerateResponseDone = onGenerateResponseDone,
     composableBelowMessageList = composableBelowMessageList,
-    allowEditingSystemPrompt = allowEditingSystemPrompt,
-    curSystemPrompt = curSystemPrompt,
-    onSystemPromptChanged = onSystemPromptChanged,
     emptyStateComposable = emptyStateComposable,
     sendMessageTrigger = sendMessageTrigger,
   )
@@ -91,9 +85,6 @@ fun ChatViewWrapper(
   onGenerateResponseDone: (Model) -> Unit = {},
   composableBelowMessageList: @Composable (Model) -> Unit = {},
   emptyStateComposable: @Composable (Model) -> Unit = {},
-  allowEditingSystemPrompt: Boolean = false,
-  curSystemPrompt: String = "",
-  onSystemPromptChanged: (String) -> Unit = {},
   sendMessageTrigger: SendMessageTrigger? = null,
 ) {
   val context = LocalContext.current
@@ -198,9 +189,6 @@ fun ChatViewWrapper(
       modifier = modifier,
       composableBelowMessageList = composableBelowMessageList,
       emptyStateComposable = emptyStateComposable,
-      allowEditingSystemPrompt = allowEditingSystemPrompt,
-      curSystemPrompt = curSystemPrompt,
-      onSystemPromptChanged = onSystemPromptChanged,
       sendMessageTrigger = sendMessageTrigger,
     )
   }

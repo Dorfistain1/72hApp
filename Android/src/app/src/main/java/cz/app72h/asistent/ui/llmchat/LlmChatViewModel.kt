@@ -24,7 +24,6 @@ import cz.app72h.asistent.agent.AgentRuntimeExecutor
 import cz.app72h.asistent.agent.AiChatExecutor
 import cz.app72h.asistent.agent.sessions.LlmSessionManager
 import cz.app72h.asistent.agent.sessions.generateSessionId
-import cz.app72h.asistent.common.SystemPromptHelper
 import cz.app72h.asistent.common.processLlmResponse
 import cz.app72h.asistent.core.AnswerEngine
 import cz.app72h.asistent.core.AnswerSettings
@@ -38,14 +37,12 @@ import cz.app72h.asistent.data.CardSearchRepository
 import cz.app72h.asistent.data.DataStoreRepository
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.data.SystemPromptRepository
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.data.awaitInitialization
 import cz.app72h.asistent.runtime.AgentExecutorLlmRuntime
 import cz.app72h.asistent.tools.ToolAction
 import cz.app72h.asistent.ui.common.chat.ChatMessageAnswer
 import cz.app72h.asistent.ui.common.chat.ChatMessageError
-import cz.app72h.asistent.ui.common.chat.ChatMessageInfo
 import cz.app72h.asistent.ui.common.chat.ChatMessageLoading
 import cz.app72h.asistent.ui.common.chat.ChatMessageMapper
 import cz.app72h.asistent.ui.common.chat.ChatMessageText
@@ -63,8 +60,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.SendChannel
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -72,7 +67,6 @@ private const val TAG = "AGLlmChatViewModel"
 
 @OptIn(ExperimentalApi::class)
 open class LlmChatViewModelBase(
-  private val systemPromptRepository: SystemPromptRepository? = null,
   private val modelFeedbackRepository: Any? = null,
   override val runtimeExecutor: AgentRuntimeExecutor,
   llmSessionManager: LlmSessionManager,
@@ -83,8 +77,6 @@ open class LlmChatViewModelBase(
   /** Which answer engine answers; chosen on the developer screen in the dev build. */
   private val developerOptions: DeveloperOptions,
 ) : ChatViewModel(runtimeExecutor, llmSessionManager) {
-  private val _uiSystemPrompt = MutableStateFlow("")
-  val uiSystemPrompt = _uiSystemPrompt.asStateFlow()
   // The current task ID for the session.
   private var currentTaskId: String = ""
   // Active session transition job to ensure transitions (restore, new session, reset) do not race.
@@ -92,60 +84,9 @@ open class LlmChatViewModelBase(
   // Whether the last conversation was restored already; see restoreLastConversation.
   private var lastConversationRestored = false
 
-  /**
-   * Sets the system prompt in the UI.
-   *
-   * This method updates the UI system prompt without saving it to the repository or resetting the
-   * session. It is primarily used for initializing the UI system prompt.
-   *
-   * @param systemPrompt The new system prompt to set in the UI.
-   */
-  fun setUISystemPrompt(systemPrompt: String) {
-    _uiSystemPrompt.value = systemPrompt
-  }
-
-  /**
-   * Loads the system prompt for the given [task] from the repository.
-   *
-   * @param task The task to load the system prompt for.
-   */
-  fun loadSystemPrompt(task: Task) {
+  /** Sets the task whose sessions the answers run in. */
+  fun setCurrentTask(task: Task) {
     currentTaskId = task.id
-    viewModelScope.launch {
-      val effectivePrompt =
-        SystemPromptHelper.getEffectiveSystemPrompt(systemPromptRepository, task)
-      _uiSystemPrompt.value = effectivePrompt
-    }
-  }
-
-  /**
-   * Applies a system prompt change to the given [task] and [model].
-   *
-   * This method updates the UI system prompt, saves the new prompt to the repository, and resets
-   * the session with the new prompt.
-   *
-   * @param task The task to apply the system prompt change to.
-   * @param model The model to apply the system prompt change to.
-   * @param newPrompt The new system prompt to apply.
-   * @param systemPromptUpdatedMessage The message to add to the chat after the system prompt is
-   *   updated.
-   */
-  fun applySystemPromptChange(
-    task: Task,
-    model: Model,
-    newPrompt: String,
-    systemPromptUpdatedMessage: String,
-  ) {
-    _uiSystemPrompt.value = newPrompt
-    viewModelScope.launch {
-      systemPromptRepository?.updateSystemPrompt(task.id, newPrompt)
-      resetSession(
-        task = task,
-        model = model,
-        systemInstruction = newPrompt,
-        onDone = { addMessage(model, ChatMessageInfo(content = systemPromptUpdatedMessage)) },
-      )
-    }
   }
 
   /**
@@ -461,7 +402,6 @@ open class LlmChatViewModelBase(
 open class LlmChatViewModel
 @Inject
 constructor(
-  systemPromptRepository: SystemPromptRepository,
   @AiChatExecutor runtimeExecutor: AgentRuntimeExecutor,
   llmSessionManager: LlmSessionManager,
   knowledgeBaseRepository: KnowledgeBaseRepository,
@@ -470,7 +410,6 @@ constructor(
   developerOptions: DeveloperOptions,
 ) :
   LlmChatViewModelBase(
-    systemPromptRepository,
     null,
     runtimeExecutor,
     llmSessionManager,

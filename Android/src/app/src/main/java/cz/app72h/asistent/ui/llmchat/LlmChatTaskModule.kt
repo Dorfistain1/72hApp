@@ -28,7 +28,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
@@ -36,7 +35,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.google.ai.edge.litertlm.Contents
 import cz.app72h.asistent.agent.AgentRuntimeConfig
 import cz.app72h.asistent.agent.AgentRuntimeExecutor
@@ -135,26 +133,12 @@ abstract class BaseLlmChatTask(
   override fun MainScreen(data: Any) {
     val myData = data as CustomTaskDataForBuiltinTask
     val viewModel: LlmChatViewModel = hiltViewModel()
-    LaunchedEffect(task) { viewModel.loadSystemPrompt(task) }
-    val uiSystemPrompt by viewModel.uiSystemPrompt.collectAsStateWithLifecycle()
-    val systemPromptUpdatedMessage = appText(AppText.CONFIG_SYSTEM_PROMPT_UPDATED)
+    LaunchedEffect(task) { viewModel.setCurrentTask(task) }
     LlmChatScreen(
       modelManagerViewModel = myData.modelManagerViewModel,
       navigateUp = myData.onNavUp,
       viewModel = viewModel,
       taskId = task.id,
-      // The Assistant Instructions come from the Knowledge Base; each answer overrides this prompt.
-      allowEditingSystemPrompt = false,
-      curSystemPrompt = uiSystemPrompt,
-      onSystemPromptChanged = { newPrompt ->
-        val selectedModel = myData.modelManagerViewModel.uiState.value.selectedModel
-        viewModel.applySystemPromptChange(
-          task = task,
-          model = selectedModel,
-          newPrompt = newPrompt,
-          systemPromptUpdatedMessage = systemPromptUpdatedMessage,
-        )
-      },
       emptyStateComposable = { model ->
         Box(modifier = Modifier.fillMaxSize()) {
           Column(
