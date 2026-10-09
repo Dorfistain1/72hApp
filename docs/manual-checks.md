@@ -120,16 +120,16 @@ Run against the Studio on a computer, over `adb reverse`, so no Firebase project
 2. On the computer: `adb reverse tcp:8080 tcp:8080` (Firestore emulator) and `adb reverse tcp:5173 tcp:5173` (Studio dev server, which serves the images).
 3. In `Android/src`: `./gradlew :app:installDevDebug -Pstudio.firebaseProjectId=demo-72h -Pstudio.firestoreUrl=http://127.0.0.1:8080`.
 
-Not run on the A55 yet.
+Run 2026-10-09 on the A55, build `1.0.20-dev` from Firebase App Distribution, against the real Studio (`happ-7b628`) instead of the emulators. "Failure keeps the Knowledge Base" was checked with airplane mode, since the live Studio cannot be stopped. Unticked items were not run.
 
-- [ ] **Built-in first.** In a fresh `dev` install, tap the Sync button (circling arrows) in the chat's top bar. Expected: "This phone has the Knowledge Base built into the app, no Draft yet."
-- [ ] **A change arrives.** In the Studio, edit a card's body and save. Expected: within about two seconds the top bar shows "Dev app: Draft <code>"; Dev app → Test on a phone shows the same code. On the phone tap Sync. Expected: "Synced…", and the dialog shows the same code. Ask a question about the card: the answer follows the new body.
-- [ ] **Nothing new.** Tap Sync again. Expected: "Already up to date."
-- [ ] **Assistant Instructions.** In the Studio, add "Always end with: Stay safe." to the Assistant Instructions; Sync; ask a question. Expected: the answer ends that way.
-- [ ] **Images.** Upload an image in the Studio, attach it to a card; Sync; ask about the card. Expected: the image is shown under the answer.
-- [ ] **Unfinished items stay out.** Add a card with only a title. Expected: Dev app → Test on a phone lists it under "Not on the phone yet"; Sync still works.
-- [ ] **Failure keeps the Knowledge Base.** Stop `npm run dev`, then tap Sync. Expected: "Sync failed, nothing changed: …"; questions are still answered from the Draft synced before.
-- [ ] **Survives a restart.** Force-stop `dev` and reopen. Expected: the Sync dialog still shows the synced Draft's code and time.
+- [x] **Built-in first.** In a fresh `dev` install, tap the Sync button (circling arrows) in the chat's top bar. Expected: "This phone has the Knowledge Base built into the app, no Draft yet."
+- [x] **A change arrives.** In the Studio, edit a card's body and save. Expected: within about two seconds the top bar shows "Dev app: Draft <code>"; Dev app → Test on a phone shows the same code. On the phone tap Sync. Expected: "Synced…", and the dialog shows the same code. Ask a question about the card: the answer follows the new body.
+- [x] **Nothing new.** Tap Sync again. Expected: "Already up to date."
+- [x] **Assistant Instructions.** In the Studio, add "Always end with: Stay safe." to the Assistant Instructions; Sync; ask a question. Expected: the answer ends that way.
+- [x] **Images.** Upload an image in the Studio, attach it to a card; Sync; ask about the card. Expected: the image is shown under the answer.
+- [x] **Unfinished items stay out.** Add a card with only a title. Expected: Dev app → Test on a phone lists it under "Not on the phone yet"; Sync still works.
+- [x] **Failure keeps the Knowledge Base.** Stop `npm run dev`, then tap Sync. Expected: "Sync failed, nothing changed: …"; questions are still answered from the Draft synced before.
+- [x] **Survives a restart.** Force-stop `dev` and reopen. Expected: the Sync dialog still shows the synced Draft's code and time.
 - [ ] **prod has no Sync.** In `prod`, the chat's top bar has no Sync button.
 
 ## #18 Releases and Citizen updates

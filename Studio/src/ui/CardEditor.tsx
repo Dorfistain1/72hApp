@@ -134,14 +134,15 @@ export function CardEditor({
   );
 }
 
-/** Keywords and synonyms the Assistant matches questions against. Enter or comma adds one. */
+/** Keywords and synonyms the Assistant matches questions against. Enter or comma adds one; a pasted list is split at its commas. */
 function Keywords({ keywords, onChange }: { keywords: string[]; onChange: (keywords: string[]) => void }) {
   const [typed, setTyped] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
   function add() {
-    const word = typed.trim();
-    if (word && !keywords.includes(word)) onChange([...keywords, word]);
+    const words = typed.split(',').map((w) => w.trim()).filter((w) => w);
+    const added = [...new Set(words)].filter((w) => !keywords.includes(w));
+    if (added.length > 0) onChange([...keywords, ...added]);
     setTyped('');
   }
 
