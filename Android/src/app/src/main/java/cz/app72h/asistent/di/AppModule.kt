@@ -22,6 +22,7 @@ import androidx.datastore.core.DataStoreFactory
 import androidx.datastore.core.Serializer
 import androidx.datastore.dataStoreFile
 import cz.app72h.asistent.AppLifecycleProvider
+import cz.app72h.asistent.CitizenProfileSerializer
 import cz.app72h.asistent.GalleryLifecycleProvider
 import cz.app72h.asistent.SettingsSerializer
 import cz.app72h.asistent.SkillsSerializer
@@ -36,6 +37,7 @@ import cz.app72h.asistent.data.DefaultDataStoreRepository
 import cz.app72h.asistent.data.DefaultDownloadRepository
 import cz.app72h.asistent.data.DownloadRepository
 import cz.app72h.asistent.data.KnowledgeBaseRepository
+import cz.app72h.asistent.proto.CitizenProfileData
 import cz.app72h.asistent.proto.Settings
 import cz.app72h.asistent.proto.Skills
 import cz.app72h.asistent.proto.UserData
@@ -110,6 +112,19 @@ internal object AppModule {
     )
   }
 
+  // The Citizen Profile, in its own file so that backup_rules.xml and data_extraction_rules.xml
+  // can keep it off Android backup.
+  @Provides
+  @Singleton
+  fun provideCitizenProfileDataStore(
+    @ApplicationContext context: Context
+  ): DataStore<CitizenProfileData> {
+    return DataStoreFactory.create(
+      serializer = CitizenProfileSerializer,
+      produceFile = { context.dataStoreFile(CITIZEN_PROFILE_FILE) },
+    )
+  }
+
   // The developer screen's choices; they only ever apply in the dev build.
   @Provides
   @Singleton
@@ -131,11 +146,13 @@ internal object AppModule {
     dataStore: DataStore<Settings>,
     userDataDataStore: DataStore<UserData>,
     skillsDataStore: DataStore<Skills>,
+    citizenProfileDataStore: DataStore<CitizenProfileData>,
   ): DataStoreRepository {
     return DefaultDataStoreRepository(
       dataStore,
       userDataDataStore,
       skillsDataStore,
+      citizenProfileDataStore,
     )
   }
 
@@ -157,3 +174,6 @@ internal object AppModule {
     return DefaultDownloadRepository(context, lifecycleProvider, knowledgeBaseRepository)
   }
 }
+
+/** The Citizen Profile's DataStore file, under files/datastore/; never backed up. */
+const val CITIZEN_PROFILE_FILE = "citizen_profile.pb"

@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
@@ -37,14 +38,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cz.app72h.asistent.data.DataStoreRepository
+import cz.app72h.asistent.ui.aboutme.AboutMeDialog
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 
-/** Lets the Citizen switch Guesses on and answer shortening off. Each switch saves at once. */
+/**
+ * Lets the Citizen switch Guesses on and answer shortening off, each saved at once, and opens
+ * "About Me" (the Citizen Profile).
+ */
 @Composable
 fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: () -> Unit) {
   var allowGuesses by remember { mutableStateOf(dataStoreRepository.readAllowGuesses()) }
   var shortenAnswers by remember { mutableStateOf(dataStoreRepository.readShortenAnswers()) }
+  var showAboutMe by remember { mutableStateOf(false) }
+  if (showAboutMe) {
+    AboutMeDialog(dataStoreRepository = dataStoreRepository, onDismissed = { showAboutMe = false })
+    return
+  }
 
   AlertDialog(
     onDismissRequest = onDismissed,
@@ -69,6 +79,14 @@ fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: 
             dataStoreRepository.saveShortenAnswers(it)
           },
         )
+        Column(modifier = Modifier.fillMaxWidth().clickable { showAboutMe = true }) {
+          Text(appText(AppText.ABOUT_ME_TITLE), style = MaterialTheme.typography.titleSmall)
+          Text(
+            appText(AppText.ABOUT_ME_SETTINGS_DESCRIPTION),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
+        }
       }
     },
     confirmButton = {

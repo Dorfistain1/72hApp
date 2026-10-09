@@ -29,7 +29,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,6 +47,7 @@ import cz.app72h.asistent.customtasks.common.CustomTaskDataForBuiltinTask
 import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.pickStartModel
 import cz.app72h.asistent.data.readDevice
+import cz.app72h.asistent.ui.aboutme.AboutMeStepScreen
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.preparation.PreparationScreen
@@ -95,6 +98,17 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
   // Preparation until a chat model is on the phone.
   if (chatTask != null && chatTask.task.models.none(uiState::isDownloaded)) {
     PreparationScreen(task = chatTask.task, modelManagerViewModel = modelManagerViewModel)
+    return
+  }
+  // The optional "About Me" step right after Preparation (never on a Tips-only phone).
+  var offerAboutMe by remember {
+    mutableStateOf(modelManagerViewModel.dataStoreRepository.readOfferAboutMeAfterPreparation())
+  }
+  if (offerAboutMe) {
+    AboutMeStepScreen(
+      dataStoreRepository = modelManagerViewModel.dataStoreRepository,
+      onDone = { offerAboutMe = false },
+    )
     return
   }
   // The model chosen on the developer screen (dev build only), read once rather than on every

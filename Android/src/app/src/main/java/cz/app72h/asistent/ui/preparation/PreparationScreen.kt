@@ -96,6 +96,14 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
     TipsReaderScreen(onAdvancedClicked = { showAdvanced = true })
     return
   }
+  // A phone that gets the Assistant is offered "About Me" once Preparation is done, unless the
+  // Citizen already wrote one (Preparation runs again when every model has been deleted).
+  LaunchedEffect(Unit) {
+    val repository = modelManagerViewModel.dataStoreRepository
+    if (repository.readCitizenProfile().text.isBlank()) {
+      repository.saveOfferAboutMeAfterPreparation(true)
+    }
+  }
 
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     Column(modifier = Modifier.safeDrawingPadding()) {

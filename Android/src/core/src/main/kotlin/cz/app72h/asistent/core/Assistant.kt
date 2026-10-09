@@ -43,6 +43,8 @@ data class AnswerSettings(
   val allowGuesses: Boolean = false,
   /** Whether answers are kept short, by instruction and by a token limit. */
   val shortenAnswers: Boolean = true,
+  /** What the Citizen wrote in "About Me"; in the prompt only while on and not empty. */
+  val citizenProfile: CitizenProfile = CitizenProfile(),
 )
 
 data class Answer(

@@ -17,6 +17,8 @@
 package cz.app72h.asistent.data
 
 import androidx.datastore.core.DataStore
+import cz.app72h.asistent.core.CitizenProfile
+import cz.app72h.asistent.proto.CitizenProfileData
 import cz.app72h.asistent.proto.Settings
 import cz.app72h.asistent.proto.Skill
 import cz.app72h.asistent.proto.Skills
@@ -51,6 +53,16 @@ interface DataStoreRepository {
 
   fun savePostponedRelease(hash: String)
 
+  /** The Citizen Profile ("About Me"); empty and off until the Citizen writes one. */
+  fun readCitizenProfile(): CitizenProfile
+
+  fun saveCitizenProfile(profile: CitizenProfile)
+
+  /** Whether the optional "About Me" step is still to be offered after Preparation. */
+  fun readOfferAboutMeAfterPreparation(): Boolean
+
+  fun saveOfferAboutMeAfterPreparation(offer: Boolean)
+
   fun addSkill(skill: Skill)
 
   fun setSkills(skills: List<Skill>)
@@ -72,6 +84,7 @@ class DefaultDataStoreRepository(
   private val dataStore: DataStore<Settings>,
   private val userDataDataStore: DataStore<UserData>,
   private val skillsDataStore: DataStore<Skills>,
+  private val citizenProfileDataStore: DataStore<CitizenProfileData>,
 ) : DataStoreRepository {
 
   override fun saveTheme(theme: Theme) {
@@ -123,6 +136,31 @@ class DefaultDataStoreRepository(
   override fun savePostponedRelease(hash: String) {
     runBlocking {
       dataStore.updateData { settings -> settings.toBuilder().setPostponedRelease(hash).build() }
+    }
+  }
+
+  override fun readCitizenProfile(): CitizenProfile =
+    runBlocking {
+      val data = citizenProfileDataStore.data.first()
+      CitizenProfile(text = data.text, enabled = data.enabled)
+    }
+
+  override fun saveCitizenProfile(profile: CitizenProfile) {
+    runBlocking {
+      citizenProfileDataStore.updateData { data ->
+        data.toBuilder().setText(profile.text).setEnabled(profile.enabled).build()
+      }
+    }
+  }
+
+  override fun readOfferAboutMeAfterPreparation(): Boolean =
+    runBlocking { citizenProfileDataStore.data.first().offerAfterPreparation }
+
+  override fun saveOfferAboutMeAfterPreparation(offer: Boolean) {
+    runBlocking {
+      citizenProfileDataStore.updateData { data ->
+        data.toBuilder().setOfferAfterPreparation(offer).build()
+      }
     }
   }
 

@@ -203,6 +203,8 @@ open class LlmChatViewModelBase(
           citizenLanguage = knowledgeBaseRepository.citizenLanguage(),
           allowGuesses = dataStoreRepository.readAllowGuesses(),
           shortenAnswers = dataStoreRepository.readShortenAnswers(),
+          // Read for every question, so an edit applies from the next message on.
+          citizenProfile = dataStoreRepository.readCitizenProfile(),
         )
       val start = System.currentTimeMillis()
       var streaming = false

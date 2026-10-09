@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:232430e1abaa08e9e6d328eabaa89ce70f979714f8b897e176a4c2b5fe288a80",
+  "hash": "sha256:8586829ec7747d1b63c7d53fd306d06ada646ee4a8ee922ec232c3e6f81e6e63",
   "languages": [
     "cs",
     "en"
@@ -156,6 +156,42 @@
     "answerSettings.shortenAnswersDescription": {
       "cs": "Odpovědi jen na pár vět nebo krátký seznam kroků.",
       "en": "Keep answers to a few sentences or a short list of steps."
+    },
+    "aboutMe.title": {
+      "cs": "O mně",
+      "en": "About Me"
+    },
+    "aboutMe.intro": {
+      "cs": "Napište pár slov o své situaci, třeba o práci, domácnosti nebo zdraví. Asistent podle toho vybere a seřadí kroky z návodů, které se vás týkají nejvíc. Nic dalšího si nevymýšlí.",
+      "en": "Write a few words about your situation, such as your job, household or health. The Assistant uses it to choose and order the steps of its guides that matter most to you. It adds nothing of its own."
+    },
+    "aboutMe.placeholder": {
+      "cs": "Např.: Jsem učitelka v mateřské škole. Doma se starám o mámu na vozíku.",
+      "en": "E.g.: I am a kindergarten teacher. At home I care for my mother, who uses a wheelchair."
+    },
+    "aboutMe.counter": {
+      "cs": "{count} / {max}",
+      "en": "{count} / {max}"
+    },
+    "aboutMe.privacy": {
+      "cs": "Tento text zůstává jen v tomto telefonu a nikam se neposílá.",
+      "en": "This text stays only on this phone and is never sent anywhere."
+    },
+    "aboutMe.use": {
+      "cs": "Použít v odpovědích",
+      "en": "Use in answers"
+    },
+    "aboutMe.settingsDescription": {
+      "cs": "Řekněte asistentovi něco o sobě, aby odpovědi seděly na vaši situaci.",
+      "en": "Tell the Assistant about yourself so answers fit your situation."
+    },
+    "aboutMe.skip": {
+      "cs": "Přeskočit",
+      "en": "Skip"
+    },
+    "aboutMe.continue": {
+      "cs": "Pokračovat",
+      "en": "Continue"
     },
     "language.title": {
       "cs": "Jazyk",

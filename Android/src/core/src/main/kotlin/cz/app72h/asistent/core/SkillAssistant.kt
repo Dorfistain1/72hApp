@@ -108,6 +108,7 @@ class SkillAssistant(
     buildString {
       val language = settings.citizenLanguage
       knowledgeBase.assistantInstructions(language)?.let { append(it.value).append("\n\n") }
+      appendCitizenProfile(settings)
       // Without cards there is no load_skill tool to mention; only Guesses get this far.
       if (skills.isNotEmpty()) appendSkills(skills, noInformation, settings)
       else append(GUESS_INSTRUCTION).append("\n\n")

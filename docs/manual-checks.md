@@ -159,8 +159,19 @@ Not run yet.
 - [ ] **Add a language.** As a Publisher type `uk` and Add language. Expected: "Ukrainian (uk) added…"; every card and App Text in the tree gets an orange `uk` mark. `Ukrainian` or `en` again is refused with a message.
 - [ ] **Fallback Language.** Set it to Czech. Expected: the list marks Czech; Releases lists "Fallback Language: cs" among the changes. Set it back to English.
 - [ ] **Card side by side.** Open a card. Expected: a tab per language, missing ones dashed orange. Pick Czech in "Beside it" and the `uk` tab. Expected: the Czech card read-only on the left, an empty Ukrainian card on the right. Write a title and body, save. Expected: the `uk` mark leaves the card in the tree.
-- [ ] **App Texts per language.** In the tree, App Texts lists Czech (cs), English (en) and Ukrainian (uk), the last with "143 to translate". Click Ukrainian. Expected: "App Texts / Ukrainian (uk)", two columns divided by a blue line: Czech greyed on the left (its language can be switched in the column head), empty orange fields on the right; no keys shown. Translate two, Save translations. Expected: the count drops to 141; "Only those still to translate" hides them.
+- [ ] **App Texts per language.** In the tree, App Texts lists Czech (cs), English (en) and Ukrainian (uk), the last with "152 to translate". Click Ukrainian. Expected: "App Texts / Ukrainian (uk)", two columns divided by a blue line: Czech greyed on the left (its language can be switched in the column head), empty orange fields on the right; no keys shown. Translate two, Save translations. Expected: the count drops to 150; "Only those still to translate" hides them.
 - [ ] **Fix an existing language.** Click Czech (cs). Expected: English on the left, the Czech wording on the right, editable; a change saved shows in the app after Sync.
 - [ ] **Export and import.** In Ukrainian, Export Czech (cs) as file. Expected: `app-texts-cs.json`, one `"key": "text"` per App Text. Have an LLM translate the texts, keeping keys and `{placeholders}`; Import Ukrainian (uk) from file… with the result. Expected: the right column fills in, a report says how many texts were taken and names any whose placeholders differ (field framed red); nothing is saved until Save translations. A `.txt` of `key = text` lines imports the same way.
 - [ ] **New language from the tree.** As a Publisher, App Texts → New language… → `de`. Expected: German (de) appears in the list and opens, every row orange. Authors have no New language… button.
 - [ ] **On the phone.** Sync the `dev` app. Expected: the language picker offers Українська; picking it shows the two translated App Texts in Ukrainian and everything else in English; a question about the translated card is answered from its Ukrainian version.
+
+## #22 Citizen Profile (About Me)
+
+Run on the A55 (`dev`, Gemma-4-E2B-it on CPU, Skill engine) on 2026-10-09, except where marked.
+
+- [x] **In the answer settings.** Settings (gear) → O mně. Expected: the intro, an empty box with the example placeholder, `0 / 500`, the note that the text stays only on this phone, "Použít v odpovědích" off and greyed.
+- [x] **Filling switches it on.** Type a sentence, close, open again. Expected: the text is kept, the counter shows its length, the switch is on.
+- [x] **Used to order card steps only.** With "Jsem učitelka v mateřské škole." on, ask "Stoupá voda u školky, co mám dělat?". Expected: the flood card's steps and image, with its source; nothing that is not in the card.
+- [x] **Kept off backup.** `adb shell run-as cz.app72h.asistent.dev ls files/datastore` lists `citizen_profile.pb`; `backup_rules.xml` and `data_extraction_rules.xml` exclude it (`CitizenProfileBackupTest`).
+- [ ] **Preparation step.** Not run yet (needs every model deleted). After the download, expected: "O mně" with Přeskočit and Pokračovat before the chat; either opens the chat and the step is not shown again. On a Tips-only phone there is no step.
+- [ ] **Card search engine.** Not run yet. Same as above with Qwen on the developer screen.

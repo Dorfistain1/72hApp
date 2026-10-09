@@ -52,6 +52,15 @@ message Settings {
   string postponed_release = 17;
 }
 
+// The Citizen Profile ("About Me"), in its own file (citizen_profile.pb) so that Android backup
+// can leave it out: it stays only on this phone.
+message CitizenProfileData {
+  string text = 1;
+  bool enabled = 2;
+  // Set while Preparation runs; the optional "About Me" step after it clears it.
+  bool offer_after_preparation = 3;
+}
+
 message UserData {
   // Per-task custom system prompts, keyed by SystemPromptRepository.
   map<string, string> secrets = 2;

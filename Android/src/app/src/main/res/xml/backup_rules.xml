@@ -13,15 +13,10 @@
  See the License for the specific language governing permissions and
  limitations under the License.
 
-   Sample backup rules file; uncomment and customize as necessary.
+   Auto Backup rules before Android 12 (data_extraction_rules.xml from Android 12 on).
    See https://developer.android.com/guide/topics/data/autobackup
-   for details.
-   Note: This file is ignored for devices older that API 31
-   See https://developer.android.com/about/versions/12/backup-restore
 -->
 <full-backup-content>
-    <!--
-   <include domain="sharedpref" path="."/>
-   <exclude domain="sharedpref" path="device.xml"/>
--->
+    <!-- The Citizen Profile ("About Me") stays only on this phone. -->
+    <exclude domain="file" path="datastore/citizen_profile.pb" />
 </full-backup-content>
