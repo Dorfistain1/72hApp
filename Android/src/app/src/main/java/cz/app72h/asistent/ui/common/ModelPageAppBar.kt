@@ -21,13 +21,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddComment
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -48,14 +46,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
-import com.google.ai.edge.litertlm.Capabilities
 import cz.app72h.asistent.core.HiddenTaps
-import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
-import cz.app72h.asistent.data.ModelCapability
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.data.convertValueToTargetType
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAPS
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAP_GAP_MS
 import cz.app72h.asistent.ui.developer.developerScreen
@@ -79,17 +73,10 @@ fun ModelPageAppBar(
   modifier: Modifier = Modifier,
   hideModelSelector: Boolean = false,
   useThemeColor: Boolean = false,
-  onConfigChanged: (oldConfigValues: Map<String, Any>, newConfigValues: Map<String, Any>) -> Unit =
-    { _, _ ->
-    },
-  allowEditingSystemPrompt: Boolean = false,
-  curSystemPrompt: String = "",
-  onSystemPromptChanged: (String) -> Unit = {},
   /** Shows the "New conversation" button when set. */
   onNewConversationClicked: (() -> Unit)? = null,
   shouldShowAnswerSettingsButton: Boolean = false,
 ) {
-  var showConfigDialog by remember { mutableStateOf(false) }
   var showLanguagePicker by remember { mutableStateOf(false) }
   val knowledgeBaseRepository = LocalKnowledgeBaseRepository.current
   var showAnswerSettingsDialog by remember { mutableStateOf(false) }
@@ -103,7 +90,6 @@ fun ModelPageAppBar(
   val curDownloadStatus = modelManagerUiState.modelDownloadStatus[model.name]
   val initStatus by model.initStatusFlow.collectAsState()
   val isModelInitializing = initStatus is Model.InitializationStatus.Initializing
-  val isModelInitialized = initStatus is Model.InitializationStatus.Initialized
 
   CenterAlignedTopAppBar(
     title = {
@@ -156,31 +142,10 @@ fun ModelPageAppBar(
     modifier = modifier,
     // The emergency numbers, always there. (The system back gesture still leaves the app.)
     navigationIcon = { EmergencyNumbersIconButton() },
-    // The config button for the model (if existed).
+    // No gear for the model's settings: the Accelerator is in Answer Settings.
     actions = {
       val downloadSucceeded = curDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED
-      val showConfigButton = model.configs.isNotEmpty() && downloadSucceeded
       Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
-        var configButtonOffset = 0.dp
-        if (showConfigButton && onNewConversationClicked != null) {
-          configButtonOffset = (-40).dp
-        }
-        if (showConfigButton) {
-          val enableConfigButton = !isModelInitializing && !inProgress && isModelInitialized
-          IconButton(
-            onClick = { showConfigDialog = true },
-            enabled = enableConfigButton,
-            modifier =
-              Modifier.offset(x = configButtonOffset).alpha(if (!enableConfigButton) 0.5f else 1f),
-          ) {
-            Icon(
-              imageVector = Icons.Rounded.Tune,
-              contentDescription = appText(AppText.A11Y_MODEL_SETTINGS),
-              tint = MaterialTheme.colorScheme.onSurface,
-              modifier = Modifier.size(20.dp),
-            )
-          }
-        }
         if (downloadSucceeded && onNewConversationClicked != null) {
           // Not tied to the model being loaded: it may have been unloaded while idle.
           val enableNewConversationButton = !isModelInitializing && !modelPreparing && !inProgress
@@ -212,7 +177,7 @@ fun ModelPageAppBar(
           )
         }
       }
-      // Rightmost, since the config button is offset into the space left of the box above.
+      // Rightmost.
       if (shouldShowAnswerSettingsButton) {
         IconButton(onClick = { showAnswerSettingsDialog = true }) {
           Icon(
@@ -246,107 +211,23 @@ fun ModelPageAppBar(
   }
 
   if (showAnswerSettingsDialog) {
+    val downloadSucceeded = curDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED
     AnswerSettingsDialog(
       dataStoreRepository = modelManagerViewModel.dataStoreRepository,
-      onDismissed = { showAnswerSettingsDialog = false },
-    )
-  }
-
-  // Config dialog.
-  if (showConfigDialog) {
-    val modelConfigs = model.configs.toMutableList()
-    if (!task.allowCapability(ModelCapability.LLM_THINKING, model)) {
-      modelConfigs.removeIf { it.key == ConfigKeys.ENABLE_THINKING }
-    }
-    var supportsSpeculativeDecoding = false
-    // Check if the model file supports speculative decoding.
-    try {
-      Capabilities(model.getPath(context)).use {
-        supportsSpeculativeDecoding = it.hasSpeculativeDecodingSupport()
-      }
-    } catch (e: Exception) {
-      // Ignore exceptions and assume not supported.
-    }
-    if (
-      !supportsSpeculativeDecoding ||
-        !task.allowCapability(ModelCapability.SPECULATIVE_DECODING, model)
-    ) {
-      modelConfigs.removeIf { it.key == ConfigKeys.ENABLE_SPECULATIVE_DECODING }
-    }
-    ConfigDialog(
-      title = appText(AppText.CONFIG_TITLE),
-      configs = modelConfigs,
-      initialValues = model.configValues,
-      onDismissed = { showConfigDialog = false },
-      onOk = { curConfigValues, oldSystemPrompt, newSystemPrompt ->
-        // Hide config dialog.
-        showConfigDialog = false
-
-        // Check if the configs are changed or not. Also check if the model needs to be
-        // re-initialized.
-        var same = true
-        var needReinitialization = false
-        for (config in modelConfigs) {
-          val key = config.key.label
-          val oldValue =
-            convertValueToTargetType(
-              value = model.configValues.getValue(key),
-              valueType = config.valueType,
-            )
-          val newValue =
-            convertValueToTargetType(
-              value = curConfigValues.getValue(key),
-              valueType = config.valueType,
-            )
-          if (oldValue != newValue) {
-            same = false
-            if (config.needReinitialization) {
-              needReinitialization = true
-            }
-            break
-          }
-        }
-        val systemPromptChanged = newSystemPrompt != oldSystemPrompt
-
-        if (!same || systemPromptChanged) {
-        }
-
-        if (same) {
-          if (systemPromptChanged) {
-            onSystemPromptChanged(newSystemPrompt)
-          }
-          return@ConfigDialog
-        }
-
-        // Save the config values to Model.
-        val oldConfigValues = model.configValues
-        model.prevConfigValues = oldConfigValues
-        model.configValues = curConfigValues
-        modelManagerViewModel.updateConfigValuesUpdateTrigger()
-
-        if (!task.handleModelConfigChangesInTask) {
-          // Force to re-initialize the model with the new configs.
-          if (needReinitialization) {
-            modelManagerViewModel.initializeModel(
-              context = context,
-              task = task,
-              model = model,
-              force = true,
-              onDone = {
-                if (oldSystemPrompt != newSystemPrompt) {
-                  onSystemPromptChanged(newSystemPrompt)
-                }
-              },
-            )
-          }
-
-          // Notify.
-          onConfigChanged(oldConfigValues, model.configValues)
+      // Like the model picker: no reloading while a model loads or an answer is generated.
+      canChangeAccelerator = !isModelInitializing && !modelPreparing && !inProgress,
+      onAcceleratorChanged = {
+        // Reloads the model on the new Accelerator.
+        if (downloadSucceeded) {
+          modelManagerViewModel.initializeModel(
+            context = context,
+            task = task,
+            model = model,
+            force = true,
+          )
         }
       },
-      showSystemPromptEditorTab = allowEditingSystemPrompt,
-      defaultSystemPrompt = task.defaultSystemPrompt,
-      curSystemPrompt = curSystemPrompt,
+      onDismissed = { showAnswerSettingsDialog = false },
     )
   }
 }

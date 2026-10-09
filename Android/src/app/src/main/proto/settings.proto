@@ -50,6 +50,8 @@ message Settings {
   string app_language = 16;
   // Hash of the Release the Citizen postponed (prod): it shows only a badge from then on.
   string postponed_release = 17;
+  // Whether the Citizen switched the Assistant to the GPU (Answer Settings). False means the CPU.
+  bool use_gpu = 18;
 }
 
 // The Citizen Profile ("About Me"), in its own file (citizen_profile.pb) so that Android backup

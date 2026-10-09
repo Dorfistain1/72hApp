@@ -175,3 +175,16 @@ Run on the A55 (`dev`, Gemma-4-E2B-it on CPU, Skill engine) on 2026-10-09, excep
 - [x] **Kept off backup.** `adb shell run-as cz.app72h.asistent.dev ls files/datastore` lists `citizen_profile.pb`; `backup_rules.xml` and `data_extraction_rules.xml` exclude it (`CitizenProfileBackupTest`).
 - [x] **Preparation step.** Simulated the end of Preparation by writing the offer flag into `citizen_profile.pb` (no model deleted). Expected: "O mně" with Přeskočit and Pokračovat before the chat. Pokračovat saved the text with the switch on and opened the chat; after a relaunch the step was gone. Přeskočit opened the chat, kept the earlier profile and also cleared the step. Tips-only phones were not tried (they never reach the chat).
 - [x] **Card search engine.** Developer screen → Card search, Gemma kept. Same flood question: the flood card's steps, image and source. With the profile switched off the answer was much the same (also "školy", which comes from the question), so this question shows no visible difference; the prompt itself is covered by `CitizenProfileTest`.
+
+## #23 Accelerator (CPU/GPU) in Answer Settings
+
+Run on the A55 (`dev`, Gemma-4-E2B-it, Skill engine). Not run yet: the phone was locked when the build was installed.
+
+- [ ] **Off on a fresh install.** Settings (gear) → "Použít grafický čip (GPU)" with its description, switched off. The chat's answers are labelled "on CPU".
+- [ ] **On gives nonsense.** Switch it on. Expected: the model reloads with the loading indicator; answers are labelled "on GPU" and are nonsense on the A55.
+- [ ] **Off gives a normal answer.** Switch it off. Expected: reload; a normal answer "on CPU".
+- [ ] **Survives a restart.** Switch it on, force-stop and reopen the app. Expected: the switch is still on and the model loads on GPU. Switch it off again.
+- [ ] **Kept when switching models.** With the switch on, pick another downloaded model (Developer screen). Expected: it loads on GPU too.
+- [ ] **CPU-only model falls back.** Covered by `ChooseAcceleratorTest` (the bundled allowlist lists `cpu,gpu` for every model).
+- [ ] **No model settings gear.** The chat's top bar has no slider (Tune) button; only New conversation, Sync (dev), language and Settings.
+- [ ] **Greyed out while busy.** Open Settings while an answer is being generated. Expected: the GPU switch is greyed out.

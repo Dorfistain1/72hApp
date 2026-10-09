@@ -32,3 +32,15 @@ enum class Accelerator(val label: String) {
     }
   }
 }
+
+/**
+ * The Accelerator the Assistant runs on: the GPU only when the Citizen switched it on and the model
+ * supports it, else the CPU. One choice for the phone, whatever order the allowlist lists them in.
+ * A model that supports neither runs on the first one it lists.
+ */
+fun chooseAccelerator(useGpu: Boolean, supported: List<Accelerator>): Accelerator =
+  when {
+    useGpu && Accelerator.GPU in supported -> Accelerator.GPU
+    Accelerator.CPU in supported || supported.isEmpty() -> Accelerator.CPU
+    else -> supported.first()
+  }

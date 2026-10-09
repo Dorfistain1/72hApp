@@ -62,6 +62,8 @@ enum class AppText(val key: String) {
   ANSWER_SETTINGS_ALLOW_GUESSES_DESCRIPTION("answerSettings.allowGuessesDescription"),
   ANSWER_SETTINGS_SHORTEN_ANSWERS("answerSettings.shortenAnswers"),
   ANSWER_SETTINGS_SHORTEN_ANSWERS_DESCRIPTION("answerSettings.shortenAnswersDescription"),
+  ANSWER_SETTINGS_USE_GPU("answerSettings.useGpu"),
+  ANSWER_SETTINGS_USE_GPU_DESCRIPTION("answerSettings.useGpuDescription"),
   ABOUT_ME_TITLE("aboutMe.title"),
   ABOUT_ME_INTRO("aboutMe.intro"),
   ABOUT_ME_PLACEHOLDER("aboutMe.placeholder"),

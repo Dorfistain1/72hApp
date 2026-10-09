@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:8586829ec7747d1b63c7d53fd306d06ada646ee4a8ee922ec232c3e6f81e6e63",
+  "hash": "sha256:742ffc50ce96fd56aaff6abf7c334f98837e6134e5c596504f0bbf5d3a0b0ac0",
   "languages": [
     "cs",
     "en"
@@ -156,6 +156,14 @@
     "answerSettings.shortenAnswersDescription": {
       "cs": "Odpovědi jen na pár vět nebo krátký seznam kroků.",
       "en": "Keep answers to a few sentences or a short list of steps."
+    },
+    "answerSettings.useGpu": {
+      "cs": "Použít grafický čip (GPU)",
+      "en": "Use the graphics chip (GPU)"
+    },
+    "answerSettings.useGpuDescription": {
+      "cs": "Na některých telefonech odpovídá rychleji. Na jiných kvůli němu Asistent odpovídá nesmysly, pak ho vypněte. Na některých telefonech naopak špatné odpovědi spraví.",
+      "en": "Answers faster on some phones. On others it makes the Assistant answer nonsense: then turn it off. On some phones it can fix bad answers instead."
     },
     "aboutMe.title": {
       "cs": "O mně",

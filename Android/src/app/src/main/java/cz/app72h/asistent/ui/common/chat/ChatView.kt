@@ -69,8 +69,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import cz.app72h.asistent.data.Config
-import cz.app72h.asistent.data.ConfigKeys
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
@@ -191,19 +189,6 @@ fun ChatView(
         modelPreparing = uiState.preparing,
         onNewConversationClicked = onNewChatClicked,
         shouldShowAnswerSettingsButton = true,
-        onConfigChanged = { old, new ->
-          if (Config.isContextCompactEnabled()) {
-            val newAutoCompact = new[ConfigKeys.ENABLE_AUTO_CONTEXT_COMPACT.label] as? Boolean
-            if (newAutoCompact != null) {
-              viewModel.setAutoCompact(selectedModel, newAutoCompact)
-            }
-          }
-          viewModel.addConfigChangedMessage(
-            oldConfigValues = old,
-            newConfigValues = new,
-            model = selectedModel,
-          )
-        },
         onModelSelected = { prevModel, curModel ->
           if (prevModel.name != curModel.name) {
             modelManagerViewModel.cleanupModel(
@@ -214,9 +199,6 @@ fun ChatView(
           }
           modelManagerViewModel.selectModel(model = curModel)
         },
-        allowEditingSystemPrompt = allowEditingSystemPrompt,
-        curSystemPrompt = curSystemPrompt,
-        onSystemPromptChanged = onSystemPromptChanged,
       )
     },
   ) { innerPadding ->

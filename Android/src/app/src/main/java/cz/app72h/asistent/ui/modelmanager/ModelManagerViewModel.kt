@@ -26,6 +26,8 @@ import cz.app72h.asistent.common.getModelStorageDir
 import cz.app72h.asistent.core.DeveloperOptions
 import cz.app72h.asistent.customtasks.common.CustomTask
 import cz.app72h.asistent.data.Accelerator
+import cz.app72h.asistent.data.ConfigKeys
+import cz.app72h.asistent.data.chooseAccelerator
 import cz.app72h.asistent.data.BUNDLED_MODEL_ALLOWLIST_ASSET
 import cz.app72h.asistent.data.DataStoreRepository
 import cz.app72h.asistent.data.DownloadRepository
@@ -212,6 +214,8 @@ constructor(
     for (task in curTasks) {
       for (model in task.models) {
         model.preProcess()
+        // preProcess resets the Accelerator, also of a model that stays loaded.
+        applyAcceleratorChoice(model)
       }
       // Move the model that is best for this task to the front.
       val bestModel = task.models.find { it.bestForTaskIds.contains(task.id) }
@@ -220,6 +224,16 @@ constructor(
         task.models.add(0, bestModel)
       }
     }
+  }
+
+  /** Sets the Accelerator the Citizen chose in Answer Settings; it holds for whichever model runs. */
+  private fun applyAcceleratorChoice(model: Model) {
+    val accelerator =
+      chooseAccelerator(
+        useGpu = dataStoreRepository.readUseGpu(),
+        supported = model.backendSpec.accelerators,
+      )
+    model.configValues = model.configValues + (ConfigKeys.ACCELERATOR.label to accelerator.label)
   }
 
   fun updateConfigValuesUpdateTrigger() {
@@ -591,6 +605,8 @@ constructor(
 
       // Clean up.
       cleanupModel(context = context, task = task, model = model)
+
+      applyAcceleratorChoice(model)
 
       // Start initialization.
       Log.d(TAG, "Initializing model '${model.name}'...")

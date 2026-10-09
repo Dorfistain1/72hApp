@@ -43,13 +43,20 @@ import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 
 /**
- * Lets the Citizen switch Guesses on and answer shortening off, each saved at once, and opens
- * "About Me" (the Citizen Profile).
+ * Lets the Citizen switch Guesses on, answer shortening off and the GPU on, each saved at once, and
+ * opens "About Me" (the Citizen Profile). A changed Accelerator calls [onAcceleratorChanged] so the
+ * model reloads on it; while [canChangeAccelerator] is false, the GPU switch is greyed out.
  */
 @Composable
-fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: () -> Unit) {
+fun AnswerSettingsDialog(
+  dataStoreRepository: DataStoreRepository,
+  canChangeAccelerator: Boolean,
+  onAcceleratorChanged: () -> Unit,
+  onDismissed: () -> Unit,
+) {
   var allowGuesses by remember { mutableStateOf(dataStoreRepository.readAllowGuesses()) }
   var shortenAnswers by remember { mutableStateOf(dataStoreRepository.readShortenAnswers()) }
+  var useGpu by remember { mutableStateOf(dataStoreRepository.readUseGpu()) }
   var showAboutMe by remember { mutableStateOf(false) }
   if (showAboutMe) {
     AboutMeDialog(dataStoreRepository = dataStoreRepository, onDismissed = { showAboutMe = false })
@@ -79,6 +86,17 @@ fun AnswerSettingsDialog(dataStoreRepository: DataStoreRepository, onDismissed: 
             dataStoreRepository.saveShortenAnswers(it)
           },
         )
+        SettingSwitch(
+          label = AppText.ANSWER_SETTINGS_USE_GPU,
+          description = AppText.ANSWER_SETTINGS_USE_GPU_DESCRIPTION,
+          checked = useGpu,
+          enabled = canChangeAccelerator,
+          onCheckedChange = {
+            useGpu = it
+            dataStoreRepository.saveUseGpu(it)
+            onAcceleratorChanged()
+          },
+        )
         Column(modifier = Modifier.fillMaxWidth().clickable { showAboutMe = true }) {
           Text(appText(AppText.ABOUT_ME_TITLE), style = MaterialTheme.typography.titleSmall)
           Text(
@@ -101,11 +119,17 @@ private fun SettingSwitch(
   description: AppText,
   checked: Boolean,
   onCheckedChange: (Boolean) -> Unit,
+  enabled: Boolean = true,
 ) {
   Row(
     modifier =
       Modifier.fillMaxWidth()
-        .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+        .toggleable(
+          value = checked,
+          enabled = enabled,
+          role = Role.Switch,
+          onValueChange = onCheckedChange,
+        ),
     verticalAlignment = Alignment.CenterVertically,
   ) {
     Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
@@ -117,6 +141,6 @@ private fun SettingSwitch(
       )
     }
     // The whole row toggles, so the switch itself takes no clicks.
-    Switch(checked = checked, onCheckedChange = null)
+    Switch(checked = checked, onCheckedChange = null, enabled = enabled)
   }
 }

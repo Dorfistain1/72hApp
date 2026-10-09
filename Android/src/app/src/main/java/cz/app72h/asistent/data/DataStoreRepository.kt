@@ -43,6 +43,11 @@ interface DataStoreRepository {
 
   fun saveShortenAnswers(shorten: Boolean)
 
+  /** Whether the Assistant runs on the GPU, for whichever model; off (the CPU) by default. */
+  fun readUseGpu(): Boolean
+
+  fun saveUseGpu(useGpu: Boolean)
+
   /** The app language the Citizen picked; null until they pick one. */
   fun readAppLanguage(): String?
 
@@ -118,6 +123,14 @@ class DefaultDataStoreRepository(
       dataStore.updateData { settings ->
         settings.toBuilder().setFullLengthAnswers(!shorten).build()
       }
+    }
+  }
+
+  override fun readUseGpu(): Boolean = runBlocking { dataStore.data.first().useGpu }
+
+  override fun saveUseGpu(useGpu: Boolean) {
+    runBlocking {
+      dataStore.updateData { settings -> settings.toBuilder().setUseGpu(useGpu).build() }
     }
   }
 
