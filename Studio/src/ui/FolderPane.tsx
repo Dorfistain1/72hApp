@@ -3,6 +3,7 @@ import { deleteItem, loadItem, moveItem, renameFolder, type FolderContent, type 
 import { studio } from '../firebase';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import { HistoryPanel } from './HistoryPanel';
+import { useT } from './texts';
 
 /** A topic folder: rename it, move it, delete it once empty. */
 export function FolderPane({
@@ -18,6 +19,7 @@ export function FolderPane({
   onSaved: () => void;
   onDeleted: () => void;
 }) {
+  const t = useT();
   const [item, setItem] = useState<Item<FolderContent> | null>(null);
   const [name, setName] = useState('');
   const [status, setStatus] = useState<{ kind: 'saved' | 'error'; text: string } | null>(null);
@@ -50,11 +52,11 @@ export function FolderPane({
   function rename(e: FormEvent) {
     e.preventDefault();
     const next = name.trim();
-    if (next && next !== item?.content.name) void run(() => renameFolder(studio, id, next), 'Renamed');
+    if (next && next !== item?.content.name) void run(() => renameFolder(studio, id, next), t('studio.folder.renamed'));
   }
 
   async function remove() {
-    if (!item || !window.confirm(`Delete the folder "${item.content.name}"? It can be restored from Deleted items.`)) return;
+    if (!item || !window.confirm(t('studio.common.restorable', { question: t('studio.folder.confirmDelete', { name: item.content.name }) }))) return;
     setStatus(null);
     try {
       await deleteItem(studio, id);
@@ -64,35 +66,35 @@ export function FolderPane({
     }
   }
 
-  if (!item) return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening folder…</p>;
+  if (!item) return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">{t('studio.folder.opening')}</p>;
 
   return (
     <div className="card-editor">
       <div className="card-column">
         <section className="card-sheet item-sheet">
-          <p className="card-place">Topic folder</p>
+          <p className="card-place">{t('studio.folder.place')}</p>
           <form className="item-row" onSubmit={rename}>
-            <label htmlFor="folder-name">Name</label>
+            <label htmlFor="folder-name">{t('studio.folder.name')}</label>
             <input id="folder-name" value={name} onChange={(e) => setName(e.target.value)} required />
             <button type="submit" disabled={name.trim() === '' || name.trim() === item.content.name}>
-              Rename
+              {t('studio.folder.rename')}
             </button>
           </form>
           <div className="item-row">
-            <label htmlFor="folder-parent">Inside</label>
+            <label htmlFor="folder-parent">{t('studio.folder.inside')}</label>
             <FolderSelect
               id="folder-parent"
               folders={folders}
               value={item.content.parent}
               exclude={id}
-              onChange={(parent) => void run(() => moveItem(studio, id, parent), 'Moved')}
+              onChange={(parent) => void run(() => moveItem(studio, id, parent), t('studio.folder.moved'))}
             />
           </div>
           <div className="item-row">
             <button type="button" className="danger" onClick={remove}>
-              Delete folder
+              {t('studio.folder.delete')}
             </button>
-            <span className="hint">Only an empty folder can be deleted.</span>
+            <span className="hint">{t('studio.folder.deleteHint')}</span>
           </div>
           <p className={`save-status ${status?.kind ?? ''}`} role="status">
             {status?.text}

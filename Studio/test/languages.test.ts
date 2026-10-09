@@ -7,6 +7,7 @@ import {
   addItem,
   addLanguage,
   BUILT_IN_APP_TEXTS,
+  BUILT_IN_STUDIO_TEXTS,
   byCodePoint,
   ASSISTANT_INSTRUCTIONS,
   connectStudio,
@@ -223,10 +224,16 @@ describe('missing translations', () => {
     const tree = await loadKnowledgeBase(petr);
 
     const total = Object.keys(BUILT_IN_APP_TEXTS).length + 1;
-    expect(tree.translations).toEqual([
+    expect(tree.translations.app).toEqual([
       { language: 'cs', total, missing: 0 },
       { language: 'en', total, missing: 1 },
       { language: 'uk', total, missing: total - 1 },
+    ]);
+    const studioTotal = Object.keys(BUILT_IN_STUDIO_TEXTS).length;
+    expect(tree.translations.studio).toEqual([
+      { language: 'cs', total: studioTotal, missing: studioTotal },
+      { language: 'en', total: studioTotal, missing: 0 },
+      { language: 'uk', total: studioTotal, missing: studioTotal },
     ]);
   });
 

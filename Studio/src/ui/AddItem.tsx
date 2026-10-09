@@ -1,16 +1,17 @@
 import { useState, type FormEvent } from 'react';
-import { addItem, ItemExistsError, type Language, type NewItem } from '../core';
+import { addItem, ItemExistsError, STUDIO_TEXT_PREFIX, type Language, type NewItem } from '../core';
 import { studio } from '../firebase';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import type { ItemKind } from './Shell';
+import { useT } from './texts';
 
 type AddType = NewItem['type'];
 
-const TYPES: { type: AddType; label: string; field: string }[] = [
-  { type: 'card', label: 'Knowledge Card', field: 'Title' },
-  { type: 'folder', label: 'Topic folder', field: 'Name' },
-  { type: 'appText', label: 'App Text', field: 'Key' },
-];
+const TYPES = [
+  { type: 'card', label: 'studio.add.card', field: 'studio.add.title' },
+  { type: 'folder', label: 'studio.add.folder', field: 'studio.add.name' },
+  { type: 'appText', label: 'studio.add.appText', field: 'studio.add.key' },
+] as const satisfies { type: AddType; label: string; field: string }[];
 
 /** The Add action: choose a type, name the item; it lands in its own section. A new card is written in `language`. */
 export function AddItem({
@@ -24,6 +25,7 @@ export function AddItem({
   onAdded: (type: ItemKind, id: string) => void;
   onCancel: () => void;
 }) {
+  const t = useT();
   const [type, setType] = useState<AddType>('card');
   const [name, setName] = useState('');
   const [folder, setFolder] = useState<string | null>(null);
@@ -34,6 +36,11 @@ export function AddItem({
     e.preventDefault();
     const text = name.trim();
     if (!text) return;
+    // Such a key would be one of the Studio's own texts, which never reach the phone.
+    if (type === 'appText' && text.startsWith(STUDIO_TEXT_PREFIX)) {
+      setError(t('studio.add.studioKey', { prefix: STUDIO_TEXT_PREFIX }));
+      return;
+    }
     const item: NewItem =
       type === 'card'
         ? { type, folder, language, title: text }
@@ -45,21 +52,21 @@ export function AddItem({
     try {
       onAdded(type, await addItem(studio, item));
     } catch (e) {
-      setError(e instanceof ItemExistsError ? `An App Text "${text}" already exists. If it was deleted, restore it from Deleted items.` : (e as Error).message);
+      setError(e instanceof ItemExistsError ? t('studio.add.exists', { key: text }) : (e as Error).message);
       setBusy(false);
     }
   }
 
-  const field = TYPES.find((t) => t.type === type)!.field;
+  const field = t(TYPES.find((each) => each.type === type)!.field);
 
   return (
     <form className="tree-new" onSubmit={submit}>
       <fieldset>
-        <legend>Add</legend>
-        {TYPES.map((t) => (
-          <label key={t.type} className="tree-new-type">
-            <input type="radio" name="type" value={t.type} checked={type === t.type} onChange={() => setType(t.type)} />
-            {t.label}
+        <legend>{t('studio.add.legend')}</legend>
+        {TYPES.map((each) => (
+          <label key={each.type} className="tree-new-type">
+            <input type="radio" name="type" value={each.type} checked={type === each.type} onChange={() => setType(each.type)} />
+            {t(each.label)}
           </label>
         ))}
       </fieldset>
@@ -71,21 +78,21 @@ export function AddItem({
         autoFocus
         required
         pattern={type === 'appText' ? '[A-Za-z0-9_.\\-]+' : undefined}
-        title={type === 'appText' ? 'Letters, digits, dots, hyphens and underscores, e.g. chat.placeholder' : undefined}
+        title={type === 'appText' ? t('studio.add.keyPattern') : undefined}
       />
       {type !== 'appText' && (
         <>
-          <label htmlFor="new-item-folder">Put in</label>
+          <label htmlFor="new-item-folder">{t('studio.add.putIn')}</label>
           <FolderSelect id="new-item-folder" folders={folders} value={folder} onChange={setFolder} />
         </>
       )}
       {error && <p className="error">{error}</p>}
       <div className="tree-new-actions">
         <button type="submit" disabled={busy}>
-          Create
+          {t('studio.add.create')}
         </button>
         <button type="button" onClick={onCancel}>
-          Cancel
+          {t('studio.common.cancel')}
         </button>
       </div>
     </form>

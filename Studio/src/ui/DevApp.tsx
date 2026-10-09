@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { DraftNotReadyError, exportDraft, lastDraftExport, shortHash, type LastDraftExport } from '../core';
 import { devAppUrl, studio } from '../firebase';
 import { when } from './format';
+import { useT } from './texts';
 
 /** Where the Draft the dev app Syncs stands. */
 export interface DraftForDevApp {
@@ -51,49 +52,48 @@ export function useDraftForDevApp(changes: number): DraftForDevApp {
 
 /** The top bar's short word on the dev app's Draft, e.g. "Dev app: Draft 9f86d081". */
 export function DevAppStatus({ draft }: { draft: DraftForDevApp }) {
-  if (draft.exporting) return <>Dev app: sending the Draft…</>;
-  if (draft.problems.length > 0) return <>Dev app: the Draft cannot be sent</>;
-  if (draft.last) return <>Dev app: Draft {shortHash(draft.last.hash)}</>;
-  return <>Dev app</>;
+  const t = useT();
+  if (draft.exporting) return <>{t('studio.topbar.devAppSending')}</>;
+  if (draft.problems.length > 0) return <>{t('studio.topbar.devAppFailed')}</>;
+  if (draft.last) return <>{t('studio.topbar.devAppDraft', { code: shortHash(draft.last.hash) })}</>;
+  return <>{t('studio.topbar.devApp')}</>;
 }
 
 /** How to test the Draft on a phone: get the dev app, Sync, and check the Draft code matches. */
 export function DevAppPanel({ draft }: { draft: DraftForDevApp }) {
+  const t = useT();
   return (
     <section className="dev-app">
-      <h1>Test on a phone</h1>
+      <h1>{t('studio.devApp.title')}</h1>
       <ol>
         <li>
           {devAppUrl ? (
-            <>
-              Install the <a href={devAppUrl}>dev app from Firebase App Distribution</a> (an Android phone; open the link on the
-              phone).
-            </>
+            t.rich('studio.devApp.install', { link: <a href={devAppUrl}>{t('studio.devApp.installLink')}</a> })
           ) : (
-            <>Install the dev app. (No App Distribution link is set up for this Studio yet: ask the developer.)</>
+            t('studio.devApp.installNoLink')
           )}
         </li>
-        <li>Every change you save here is sent to the dev app a moment later.</li>
-        <li>
-          In the dev app, tap the Sync button at the top of the chat, then Sync. The phone shows the code of the Draft it has; it
-          matches the one below once your change has arrived.
-        </li>
+        <li>{t('studio.devApp.sentOnSave')}</li>
+        <li>{t('studio.devApp.sync')}</li>
       </ol>
 
-      <h2>The Draft the dev app gets</h2>
-      {draft.exporting && <p role="status">Sending the Draft…</p>}
+      <h2>{t('studio.devApp.gets')}</h2>
+      {draft.exporting && <p role="status">{t('studio.devApp.sending')}</p>}
       {draft.last ? (
         <p>
-          Draft <code className="draft-code">{shortHash(draft.last.hash)}</code>, sent {when.format(draft.last.exportedAt)} by{' '}
-          {draft.last.author}.
+          {t.rich('studio.devApp.sent', {
+            code: <code className="draft-code">{shortHash(draft.last.hash)}</code>,
+            when: when.format(draft.last.exportedAt),
+            author: draft.last.author,
+          })}
         </p>
       ) : (
-        !draft.exporting && <p className="hint">Nothing has been sent yet.</p>
+        !draft.exporting && <p className="hint">{t('studio.devApp.nothingSent')}</p>
       )}
 
       {draft.problems.length > 0 && (
         <div className="error" role="alert">
-          <p>The latest changes could not be sent, so the dev app still gets the Draft above:</p>
+          <p>{t('studio.devApp.failed')}</p>
           <ul>
             {draft.problems.map((p) => (
               <li key={p}>{p}</li>
@@ -104,8 +104,8 @@ export function DevAppPanel({ draft }: { draft: DraftForDevApp }) {
 
       {draft.leftOut.length > 0 && (
         <>
-          <h2>Not on the phone yet</h2>
-          <p className="hint">These are unfinished, so the dev app does not get them until they are filled in:</p>
+          <h2>{t('studio.devApp.notOnPhone')}</h2>
+          <p className="hint">{t('studio.devApp.unfinished')}</p>
           <ul>
             {draft.leftOut.map((l) => (
               <li key={l}>{l}</li>

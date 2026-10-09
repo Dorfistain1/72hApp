@@ -180,6 +180,13 @@ code {
   outline-color: var(--paper);
 }
 
+.topbar-language select {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink-soft);
+  padding: 0.125rem 0.375rem;
+}
+
 .spacer {
   flex: 1;
 }
@@ -197,23 +204,117 @@ code {
   padding: 0;
 }
 
-/* What a folder holds hangs from an indent guide, as in VS Code. */
+/* What a folder holds hangs from an indent guide under its arrow, as in VS Code. */
 .tree li > ul {
-  margin-left: 1.0625rem;
+  margin-left: 0.6875rem;
   border-left: 1px solid var(--rule);
 }
 
 .tree-section {
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 1rem 0.75rem 0.25rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 0.75rem 0.25rem 0.125rem;
 }
 
 .tree-section h2 {
+  flex: 1;
+  min-width: 0;
   margin: 0;
   font-size: 0.875rem;
   font-weight: 700;
+}
+
+.tree-section-toggle {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  border: 0;
+  background: none;
+  padding: 0.125rem 0;
+  font-weight: 700;
+  text-align: left;
+}
+
+.tree-section-toggle .tree-twisty {
+  margin: 0 0.5rem 0 0.375rem;
+}
+
+.tree-section-tools {
+  display: flex;
+  gap: 0.75rem;
+  flex: none;
+}
+
+/* One line of the tree: a folder's open-and-close arrow (or room for it), then the entry. */
+.tree-row {
+  display: flex;
+  align-items: stretch;
+}
+
+.tree-row > .tree-card {
+  flex: 1;
+  min-width: 0;
+}
+
+.tree-toggle {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.375rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  padding: 0;
+  color: var(--ink-soft);
+}
+
+button.tree-toggle:hover:not(:disabled) {
+  background: var(--desk);
+  color: var(--ink);
+}
+
+.tree-twisty {
+  display: inline-block;
+  flex: none;
+  width: 0;
+  height: 0;
+  border-left: 0.3125rem solid currentColor;
+  border-top: 0.25rem solid transparent;
+  border-bottom: 0.25rem solid transparent;
+  transition: transform 0.1s;
+}
+
+.tree-twisty.open {
+  transform: rotate(90deg);
+}
+
+/* Where a dragged card or folder lands. */
+.drop-target {
+  background: var(--blue-wash);
+  outline: 2px dashed var(--blue);
+  outline-offset: -2px;
+}
+
+[draggable='true'] {
+  cursor: grab;
+}
+
+.tree-name-input {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0.125rem 0.75rem 0.125rem 0.5625rem;
+  font-size: 0.875rem;
+}
+
+.tree-name-input input {
+  flex: 1;
+  min-width: 0;
+  padding: 0.125rem 0.375rem;
+  border-color: var(--blue);
 }
 
 .tree-section.muted h2 {
@@ -340,7 +441,8 @@ code {
   color: var(--ink-soft);
 }
 
-.tree-card.tree-folder::before {
+.tree-card.tree-folder::before,
+.tree-name-input.tree-folder::before {
   content: '';
   display: inline-block;
   width: 0.875rem;
@@ -1038,6 +1140,7 @@ button.danger:hover:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tree-twisty,
   .card-sheet::before,
   .tip-knob,
   .tip-knob::after {

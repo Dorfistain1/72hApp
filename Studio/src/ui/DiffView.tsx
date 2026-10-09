@@ -1,4 +1,5 @@
 import type { FieldChange } from '../core';
+import { useT } from './texts';
 
 /**
  * Fields that differ, line by line. `removed` and `added` name each side for screen readers,
@@ -6,14 +7,15 @@ import type { FieldChange } from '../core';
  */
 export function DiffView({
   changes,
-  removed = 'removed',
-  added = 'added',
+  removed,
+  added,
 }: {
   changes: FieldChange[];
   removed?: string;
   added?: string;
 }) {
-  const label = { same: '', removed: `${removed}: `, added: `${added}: ` };
+  const t = useT();
+  const label = { same: '', removed: `${removed ?? t('studio.diff.removed')}: `, added: `${added ?? t('studio.diff.added')}: ` };
   return (
     <>
       {changes.map((change) => (

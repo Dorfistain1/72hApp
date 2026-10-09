@@ -1,6 +1,7 @@
-import { allLanguages, withText, type AppTextContent, type AssistantInstructionsContent, type ItemContent, type LanguageSettings } from '../core';
+import { allLanguages, textScope, withText, type AppTextContent, type AssistantInstructionsContent, type ItemContent, type LanguageSettings } from '../core';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
+import { useT } from './texts';
 import { TextsPerLanguage } from './TextsPerLanguage';
 import { useItemEditor } from './useItemEditor';
 
@@ -22,11 +23,12 @@ export function TextsEditor({
   onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const t = useT();
   const editor = useItemEditor({ id, accepts: isTexts, onSaved, onDeleted, onDirtyChange });
   const { item, content, dirty, status, conflict, combining, save, saveOnShortcut } = editor;
 
   if (!item || !content) {
-    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening…</p>;
+    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">{t('studio.common.opening')}</p>;
   }
 
   const isInstructions = content.type === 'assistantInstructions';
@@ -36,9 +38,11 @@ export function TextsEditor({
     <div className="card-editor" onKeyDown={saveOnShortcut}>
       <div className="card-column">
         <section className="card-sheet item-sheet">
-          {!isInstructions && <p className="card-place">App Text</p>}
-          <h1 className="card-title">{isInstructions ? 'Assistant Instructions' : <code>{content.key}</code>}</h1>
-          <p className="item-label">{isInstructions ? 'How the Assistant answers Citizens' : 'Wording shown in the app'}</p>
+          {!isInstructions && <p className="card-place">{t('studio.add.appText')}</p>}
+          <h1 className="card-title">{isInstructions ? t('studio.tree.instructions') : <code>{content.key}</code>}</h1>
+          <p className="item-label">{isInstructions
+              ? t('studio.textsEditor.howAnswers')
+              : t(textScope(content.key) === 'studio' ? 'studio.textsEditor.wordingStudio' : 'studio.textsEditor.wordingApp')}</p>
           <TextsPerLanguage
             id="item-text"
             texts={content.texts}
@@ -59,15 +63,15 @@ export function TextsEditor({
         )}
         <div className="card-actions">
           <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
-            Save
+            {t('studio.common.save')}
           </button>
           {content.type === 'appText' && (
-            <button type="button" className="danger" onClick={() => editor.remove(`Delete the App Text "${content.key}"?`)}>
-              Delete App Text
+            <button type="button" className="danger" onClick={() => editor.remove(t('studio.textsEditor.confirmDelete', { key: content.key }))}>
+              {t('studio.textsEditor.delete')}
             </button>
           )}
           <span className={`save-status ${status?.kind ?? ''}`} role="status">
-            {status?.text ?? (dirty ? 'Unsaved changes. Ctrl+S saves.' : '')}
+            {status?.text ?? (dirty ? t('studio.common.unsaved') : '')}
           </span>
         </div>
       </div>

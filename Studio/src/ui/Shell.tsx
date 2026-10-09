@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   addLanguage,
-  imageItemId,
+  allLanguages,
   loadKnowledgeBase,
   signOutOfStudio,
   startEditing,
@@ -11,6 +11,7 @@ import {
   type Language,
   type Member,
   type Presence,
+  type TextScope,
   type TreeNode,
 } from '../core';
 import { studio } from '../firebase';
@@ -24,12 +25,13 @@ import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
 import { languageName } from './format';
 import { LanguagesPanel } from './LanguagesPanel';
+import { Sidebar, useEditingPhrase, type ItemKind, type Selection } from './Sidebar';
 import { TeamPanel } from './TeamPanel';
+import { useStudioTexts } from './texts';
 import { TextsEditor } from './TextsEditor';
 import { TranslateTexts } from './TranslateTexts';
-import { UploadImage } from './UploadImage';
 
-export type ItemKind = 'folder' | 'card' | 'assistantInstructions' | 'appText' | 'image';
+export type { ItemKind };
 
 type Pane =
   | { kind: 'empty' }
@@ -38,12 +40,15 @@ type Pane =
   | { kind: 'devApp' }
   | { kind: 'releases' }
   | { kind: 'languages' }
-  | { kind: 'translateTexts'; language: Language }
+  | { kind: 'translateTexts'; scope: TextScope; language: Language }
   | { kind: 'item'; type: ItemKind; id: string };
 
 /** VS Code–like shell: tree on the left, editor pane on the right. */
 export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: () => void }) {
+  const { t, language: studioLanguage, setLanguage: setStudioLanguage, setTexts } = useStudioTexts();
   const [pane, setPane] = useState<Pane>({ kind: 'empty' });
+  /** Changes when the open item must be reopened, e.g. after it was dragged into another folder. */
+  const [paneRevision, setPaneRevision] = useState(0);
   const [tree, setTree] = useState<KnowledgeBaseTree | null>(null);
   const [treeError, setTreeError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
@@ -60,13 +65,14 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   const reload = useCallback(
     () =>
       loadKnowledgeBase(studio)
-        .then((t) => {
-          setTree(t);
+        .then((loaded) => {
+          setTree(loaded);
+          setTexts(loaded.studioTexts);
           setTreeError(null);
           setChanges((n) => n + 1);
         })
         .catch((e: Error) => setTreeError(e.message)),
-    [],
+    [setTexts],
   );
 
   useEffect(() => void reload(), [reload]);
@@ -104,19 +110,19 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 
   function open(next: Pane) {
     if (sameView(next, pane)) return;
-    if (dirty && !window.confirm('This item has unsaved changes. Leave without saving?')) return;
+    if (dirty && !window.confirm(t('studio.shell.leaveUnsaved'))) return;
     setDirty(false);
     setPane(next);
   }
 
-  /** A Publisher adds a language from the App Texts section; it opens for translating. */
+  /** A Publisher adds a language from the App Texts section; it opens for translating the app. */
   async function newLanguage() {
-    const code = window.prompt('Code of the new language, e.g. uk for Ukrainian, de for German:');
+    const code = window.prompt(t('studio.shell.newLanguagePrompt'));
     if (!code?.trim()) return;
     try {
       const language = await addLanguage(studio, code);
       await reload();
-      open({ kind: 'translateTexts', language });
+      open({ kind: 'translateTexts', scope: 'app', language });
     } catch (e) {
       window.alert((e as Error).message);
     }
@@ -128,6 +134,19 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
     open({ kind: 'item', type, id });
   }
 
+  /** Moving the open item saves it anew; unsaved changes would then only conflict with the move. */
+  function mayMove(id: string) {
+    return id !== openId || !dirty || window.confirm(t('studio.shell.leaveUnsaved'));
+  }
+
+  async function moved(id: string) {
+    if (id === openId) {
+      setDirty(false);
+      setPaneRevision((r) => r + 1);
+    }
+    await reload();
+  }
+
   /** After a deletion the item's pane closes. */
   function deleted() {
     setDirty(false);
@@ -136,46 +155,65 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   }
 
   async function signOut() {
-    if (dirty && !window.confirm('This item has unsaved changes. Sign out without saving?')) return;
+    if (dirty && !window.confirm(t('studio.shell.signOutUnsaved'))) return;
     await leaveItem.current?.();
     await signOutOfStudio(studio);
     onSignedOut();
   }
 
-  const selected = openId;
-  const openItem = (type: ItemKind) => (id: string) => open({ kind: 'item', type, id });
   const editing = (id: string) => presence.get(id) ?? [];
+  const selection: Selection =
+    pane.kind === 'item'
+      ? { kind: 'item', id: pane.id }
+      : pane.kind === 'translateTexts'
+        ? { kind: 'translateTexts', scope: pane.scope, language: pane.language }
+        : { kind: 'other' };
+  const studioLanguages = allLanguages(tree?.languages.languages ?? [], ['en', studioLanguage]);
+  const paneKey = `${pane.kind === 'item' ? pane.id : ''}-${paneRevision}`;
 
   return (
     <div className="shell">
       <header className="topbar">
-        <strong>72h Studio</strong>
+        <strong>{t('studio.common.name')}</strong>
         <span className="spacer" />
         <button aria-current={pane.kind === 'devApp' ? 'page' : undefined} onClick={() => open({ kind: 'devApp' })}>
           <DevAppStatus draft={draftForDevApp} />
         </button>
         <button aria-current={pane.kind === 'languages' ? 'page' : undefined} onClick={() => open({ kind: 'languages' })}>
-          Languages
+          {t('studio.topbar.languages')}
         </button>
         {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
-            Releases
+            {t('studio.topbar.releases')}
           </button>
         )}
         {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
-            Team
+            {t('studio.topbar.team')}
           </button>
         )}
+        <label className="topbar-language">
+          <span className="visually-hidden">{t('studio.topbar.studioLanguage')}</span>
+          <select value={studioLanguage} title={t('studio.topbar.studioLanguage')} onChange={(e) => setStudioLanguage(e.target.value)}>
+            {studioLanguages.map((l) => (
+              <option key={l} value={l}>
+                {languageName(l)}
+              </option>
+            ))}
+          </select>
+        </label>
         <span className="topbar-member">
-          {member.name} ({member.role === 'publisher' ? 'Publisher' : 'Author'})
+          {t('studio.topbar.member', {
+            name: member.name,
+            role: member.role === 'publisher' ? t('studio.common.publisher') : t('studio.common.author'),
+          })}
         </span>
-        <button onClick={signOut}>Sign out</button>
+        <button onClick={signOut}>{t('studio.topbar.signOut')}</button>
       </header>
-      <nav className="tree" aria-label="Knowledge Base">
+      <nav className="tree" aria-label={t('studio.tree.label')}>
         <div className="tree-toolbar">
           <button type="button" className="tree-add" onClick={() => setAdding(!adding)} aria-expanded={adding}>
-            Add…
+            {t('studio.tree.add')}
           </button>
           <button
             type="button"
@@ -183,86 +221,27 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             aria-current={pane.kind === 'deleted' ? 'page' : undefined}
             onClick={() => open({ kind: 'deleted' })}
           >
-            Deleted items
+            {t('studio.tree.deleted')}
           </button>
         </div>
         {adding && tree && (
           <AddItem language={tree.languages.languages[0]} folders={folders} onAdded={added} onCancel={() => setAdding(false)} />
         )}
         {treeError && <p className="error">{treeError}</p>}
-
-        <div className="tree-section">
-          <h2>Knowledge Cards</h2>
-        </div>
-        {tree && tree.cards.length === 0 && <p className="hint tree-empty">No cards yet. Use Add… to make the first one.</p>}
         {tree && (
-          <Nodes nodes={tree.cards} selected={selected} editing={editing} onOpen={(type, id) => open({ kind: 'item', type, id })} />
-        )}
-
-        <div className="tree-section">
-          <h2>Images</h2>
-          <UploadImage className="tree-add" label="Upload…" onUploaded={(imageId) => added('image', imageItemId(imageId))} />
-        </div>
-        {tree && tree.images.length === 0 && <p className="hint tree-empty">No images yet.</p>}
-        {tree && (
-          <ul>
-            {tree.images.map((i) => (
-              <li key={i.id}>
-                <TreeLink id={i.id} selected={selected} editors={editing(i.id)} onOpen={openItem('image')} className="tree-card tree-image">
-                  <img src={i.url} alt="" />
-                  {i.name}
-                </TreeLink>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        <div className="tree-section">
-          <h2>Assistant Instructions</h2>
-        </div>
-        {tree && (
-          <ul>
-            <li>
-              <TreeLink
-                id={tree.assistantInstructions.id}
-                selected={selected}
-                editors={editing(tree.assistantInstructions.id)}
-                onOpen={openItem('assistantInstructions')}
-              >
-                Assistant Instructions
-              </TreeLink>
-            </li>
-          </ul>
-        )}
-
-        <div className="tree-section">
-          <h2>App Texts</h2>
-          {member.role === 'publisher' && (
-            <button type="button" className="tree-add" onClick={() => void newLanguage()}>
-              New language…
-            </button>
-          )}
-        </div>
-        {tree && (
-          <ul>
-            {tree.translations.map((t) => (
-              <li key={t.language}>
-                <button
-                  type="button"
-                  className="tree-card"
-                  aria-current={pane.kind === 'translateTexts' && pane.language === t.language ? 'page' : undefined}
-                  onClick={() => open({ kind: 'translateTexts', language: t.language })}
-                >
-                  {languageName(t.language)}
-                  {t.missing > 0 && (
-                    <span className="tree-missing" title={`${t.missing} of ${t.total} App Texts not in ${languageName(t.language)} yet`}>
-                      {t.missing} to translate
-                    </span>
-                  )}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Sidebar
+            tree={tree}
+            selection={selection}
+            editing={editing}
+            actions={{
+              open: (type, id) => open({ kind: 'item', type, id }),
+              openTranslation: (scope, language) => open({ kind: 'translateTexts', scope, language }),
+              added,
+              moved,
+              mayMove,
+              newLanguage: member.role === 'publisher' ? () => void newLanguage() : undefined,
+            }}
+          />
         )}
       </nav>
       <main className="editor">
@@ -275,11 +254,18 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <LanguagesPanel settings={tree?.languages ?? null} isPublisher={member.role === 'publisher'} onChanged={reload} />
         )}
         {pane.kind === 'translateTexts' && tree && (
-          <TranslateTexts key={pane.language} into={pane.language} settings={tree.languages} onSaved={reload} onDirtyChange={setDirty} />
+          <TranslateTexts
+            key={`${pane.scope}-${pane.language}`}
+            scope={pane.scope}
+            into={pane.language}
+            settings={tree.languages}
+            onSaved={reload}
+            onDirtyChange={setDirty}
+          />
         )}
         {pane.kind === 'item' && pane.type === 'card' && tree && (
           <CardEditor
-            key={pane.id}
+            key={paneKey}
             id={pane.id}
             languages={tree.languages}
             folders={folders}
@@ -293,7 +279,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         )}
         {pane.kind === 'item' && pane.type === 'image' && tree && (
           <ImageEditor
-            key={pane.id}
+            key={paneKey}
             id={pane.id}
             languages={tree.languages}
             onSaved={reload}
@@ -303,12 +289,12 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           />
         )}
         {pane.kind === 'item' && pane.type === 'folder' && (
-          <FolderPane key={pane.id} id={pane.id} folders={folders} folderName={folderName} onSaved={reload} onDeleted={deleted} />
+          <FolderPane key={paneKey} id={pane.id} folders={folders} folderName={folderName} onSaved={reload} onDeleted={deleted} />
         )}
         {pane.kind === 'item' && (pane.type === 'assistantInstructions' || pane.type === 'appText') && tree && (
-          <TextsEditor key={pane.id} id={pane.id} languages={tree.languages} onSaved={reload} onDeleted={deleted} onDirtyChange={setDirty} />
+          <TextsEditor key={paneKey} id={pane.id} languages={tree.languages} onSaved={reload} onDeleted={deleted} onDirtyChange={setDirty} />
         )}
-        {pane.kind === 'empty' && <p className="hint">Select an item in the tree.</p>}
+        {pane.kind === 'empty' && <p className="hint">{t('studio.shell.selectItem')}</p>}
       </main>
     </div>
   );
@@ -317,100 +303,18 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 /** Whether two views of the editor pane show the same thing. */
 function sameView(a: Pane, b: Pane): boolean {
   if (a.kind === 'item' && b.kind === 'item') return a.id === b.id;
-  if (a.kind === 'translateTexts' && b.kind === 'translateTexts') return a.language === b.language;
+  if (a.kind === 'translateTexts' && b.kind === 'translateTexts') return a.scope === b.scope && a.language === b.language;
   return a.kind === b.kind;
-}
-
-/** E.g. "Petr Novák is editing", "Petr Novák, Eva Malá are editing". */
-function editingPhrase(editors: EditingMember[]): string {
-  return `${editors.map((e) => e.name).join(', ')} ${editors.length === 1 ? 'is' : 'are'} editing`;
 }
 
 /** Who else has the open item open, so two Authors do not edit the same thing unknowingly. */
 function EditingNotice({ editors }: { editors: EditingMember[] }) {
+  const { t } = useStudioTexts();
+  const phrase = useEditingPhrase();
   if (editors.length === 0) return null;
   return (
     <p className="editing-notice" role="status">
-      {editingPhrase(editors)} this too.
+      {t('studio.shell.editingToo', { editing: phrase(editors) })}
     </p>
-  );
-}
-
-/** After an item in the tree: the languages it is not translated into yet. */
-function Missing({ languages }: { languages: Language[] }) {
-  if (languages.length === 0) return null;
-  const names = languages.map(languageName).join(', ');
-  return (
-    <span className="tree-missing" title={`Not translated into ${names} yet`}>
-      <span aria-hidden="true">{languages.join(' ')}</span>
-      <span className="visually-hidden">, not translated into {names} yet</span>
-    </span>
-  );
-}
-
-function TreeLink({
-  id,
-  selected,
-  editors,
-  onOpen,
-  className = 'tree-card',
-  children,
-}: {
-  id: string;
-  selected: string | null;
-  editors: EditingMember[];
-  onOpen: (id: string) => void;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <button type="button" className={className} aria-current={id === selected ? 'page' : undefined} onClick={() => onOpen(id)}>
-      {children}
-      {editors.length > 0 && (
-        <span className="tree-editing" title={editingPhrase(editors)}>
-          <span className="visually-hidden">, {editingPhrase(editors)}</span>
-        </span>
-      )}
-    </button>
-  );
-}
-
-function Nodes({
-  nodes,
-  selected,
-  editing,
-  onOpen,
-}: {
-  nodes: TreeNode[];
-  selected: string | null;
-  editing: (id: string) => EditingMember[];
-  onOpen: (type: ItemKind, id: string) => void;
-}) {
-  return (
-    <ul>
-      {nodes.map((n) =>
-        n.kind === 'folder' ? (
-          <li key={n.id}>
-            <TreeLink
-              id={n.id}
-              selected={selected}
-              editors={editing(n.id)}
-              onOpen={(id) => onOpen('folder', id)}
-              className="tree-card tree-folder"
-            >
-              {n.name}
-            </TreeLink>
-            <Nodes nodes={n.children} selected={selected} editing={editing} onOpen={onOpen} />
-          </li>
-        ) : (
-          <li key={n.id}>
-            <TreeLink id={n.id} selected={selected} editors={editing(n.id)} onOpen={(id) => onOpen('card', id)}>
-              {n.title}
-              <Missing languages={n.missing} />
-            </TreeLink>
-          </li>
-        ),
-      )}
-    </ul>
   );
 }

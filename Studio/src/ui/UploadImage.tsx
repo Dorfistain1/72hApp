@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
 import { uploadImage } from '../core';
 import { studio } from '../firebase';
+import { useT } from './texts';
 
 /** A button that picks an image file and uploads it into the Images section; reports the image id. */
 export function UploadImage({
-  label = 'Upload image…',
+  label,
   className,
   onUploaded,
 }: {
@@ -12,6 +13,7 @@ export function UploadImage({
   className?: string;
   onUploaded: (imageId: string) => void | Promise<void>;
 }) {
+  const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -31,7 +33,7 @@ export function UploadImage({
   return (
     <>
       <button type="button" className={className} disabled={busy} onClick={() => input.current?.click()}>
-        {busy ? 'Uploading…' : label}
+        {busy ? t('studio.upload.uploading') : (label ?? t('studio.upload.image'))}
       </button>
       <input
         ref={input}

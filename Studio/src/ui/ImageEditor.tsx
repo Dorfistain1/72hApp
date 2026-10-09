@@ -1,16 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { allLanguages, imageIdOf, imageUsage, withText, type ImageContent, type ItemContent, type LanguageSettings } from '../core';
 import { studio } from '../firebase';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
+import { useT } from './texts';
 import { TextsPerLanguage } from './TextsPerLanguage';
 import { useItemEditor } from './useItemEditor';
 
 const isImage = (c: ItemContent): c is ImageContent => c.type === 'image';
-
-function needsName(image: ImageContent): string | null {
-  return image.name.trim() === '' ? 'Give the image a name before saving.' : null;
-}
 
 /** An image of the Images section: its name, what it shows, and the cards showing it. */
 export function ImageEditor({
@@ -28,6 +25,8 @@ export function ImageEditor({
   onDirtyChange: (dirty: boolean) => void;
   onOpenCard: (id: string) => void;
 }) {
+  const t = useT();
+  const needsName = useCallback((image: ImageContent) => (image.name.trim() === '' ? t('studio.image.needsName') : null), [t]);
   const editor = useItemEditor({ id, accepts: isImage, validate: needsName, onSaved, onDeleted, onDirtyChange });
   const { item, content: image, dirty, status, conflict, combining, save, saveOnShortcut } = editor;
   const [usedBy, setUsedBy] = useState<{ id: string; title: string }[] | null>(null);
@@ -37,7 +36,7 @@ export function ImageEditor({
   }, [id, item]);
 
   if (!item || !image) {
-    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening image…</p>;
+    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">{t('studio.image.opening')}</p>;
   }
 
   const shown = allLanguages(languages.languages, Object.keys(image.description));
@@ -47,10 +46,10 @@ export function ImageEditor({
     <div className="card-editor" onKeyDown={saveOnShortcut}>
       <div className="card-column">
         <section className="card-sheet item-sheet">
-          <p className="card-place">Image</p>
+          <p className="card-place">{t('studio.image.place')}</p>
           <img className="image-preview" src={image.url} alt={description} />
           <label htmlFor="image-name" className="item-label">
-            Name in the Studio
+            {t('studio.image.name')}
           </label>
           <input
             id="image-name"
@@ -61,15 +60,15 @@ export function ImageEditor({
               editor.edit((c) => ({ ...c, name }));
             }}
           />
-          <p className="item-label">What the image shows, read out to Citizens who cannot see it</p>
+          <p className="item-label">{t('studio.image.shows')}</p>
           <TextsPerLanguage
             id="image-description"
             texts={image.description}
             languages={shown}
             onChange={(language, text) => editor.edit((c) => ({ ...c, description: withText(c.description, language, text) }))}
           />
-          <p className="item-label">Shown on</p>
-          {usedBy && usedBy.length === 0 && <p className="hint">No card shows this image yet. Attach it in a card's Images.</p>}
+          <p className="item-label">{t('studio.image.shownOn')}</p>
+          {usedBy && usedBy.length === 0 && <p className="hint">{t('studio.image.onNoCard')}</p>}
           {usedBy && usedBy.length > 0 && (
             <ul className="image-usage">
               {usedBy.map((c) => (
@@ -94,13 +93,13 @@ export function ImageEditor({
         )}
         <div className="card-actions">
           <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
-            Save image
+            {t('studio.image.save')}
           </button>
-          <button type="button" className="danger" onClick={() => editor.remove(`Delete the image "${image.name}"?`)}>
-            Delete image
+          <button type="button" className="danger" onClick={() => editor.remove(t('studio.image.confirmDelete', { name: image.name }))}>
+            {t('studio.image.delete')}
           </button>
           <span className={`save-status ${status?.kind ?? ''}`} role="status">
-            {status?.text ?? (dirty ? 'Unsaved changes. Ctrl+S saves.' : '')}
+            {status?.text ?? (dirty ? t('studio.common.unsaved') : '')}
           </span>
         </div>
       </div>

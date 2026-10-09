@@ -9,9 +9,11 @@ import {
   type AppTextRow,
   type Language,
   type LanguageSettings,
+  type TextScope,
 } from '../core';
 import { studio } from '../firebase';
 import { languageName } from './format';
+import { useT } from './texts';
 
 /** What the last import brought, for the Author to review before saving. */
 interface ImportReport {
@@ -22,22 +24,25 @@ interface ImportReport {
 }
 
 /**
- * The App Texts in one language, `into`: every text the app shows, one row each, beside the same text in
+ * The App Texts of the app or of the Studio (`scope`) in one language, `into`: every text it shows, one row each, beside the same text in
  * a language to translate from. Also for fixing the wording of a language already there. A translation
  * can be exported as a file (keys included), translated outside the Studio (e.g. by an LLM) and imported
  * back. Saving saves only the rows changed, only in `into`.
  */
 export function TranslateTexts({
+  scope,
   into,
   settings,
   onSaved,
   onDirtyChange,
 }: {
+  scope: TextScope;
   into: Language;
   settings: LanguageSettings;
   onSaved: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
+  const t = useT();
   const [rows, setRows] = useState<AppTextRow[] | null>(null);
   const [from, setFrom] = useState<Language>(settings.languages.find((l) => l !== into) ?? into);
   /** Typed or imported translations not saved yet, by key. */
@@ -51,11 +56,11 @@ export function TranslateTexts({
 
   const reload = useCallback(async () => {
     try {
-      setRows(await loadAppTexts(studio));
+      setRows(await loadAppTexts(studio, scope));
     } catch (e) {
       setErrors([(e as Error).message]);
     }
-  }, []);
+  }, [scope]);
 
   useEffect(() => void reload(), [reload]);
 
@@ -96,7 +101,7 @@ export function TranslateTexts({
       return next;
     });
     setErrors(failed);
-    setNotice(failed.length === 0 ? `Saved ${sent.length} ${sent.length === 1 ? 'translation' : 'translations'}.` : null);
+    setNotice(failed.length === 0 ? t.count('studio.translate.savedCount', sent.length) : null);
     setReport(null);
     await reload();
     onSaved();
@@ -115,7 +120,7 @@ export function TranslateTexts({
     const url = URL.createObjectURL(new Blob([appTextsFile(rows, from)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
-    link.download = `app-texts-${from}.json`;
+    link.download = `${scope}-texts-${from}.json`;
     link.click();
     URL.revokeObjectURL(url);
   }
@@ -156,48 +161,48 @@ export function TranslateTexts({
 
   return (
     <section className="translate-texts" onKeyDown={saveOnShortcut}>
-      <p className="card-place">App Texts</p>
+      <p className="card-place">
+        {t('studio.tree.appTexts')} / {t(scope === 'studio' ? 'studio.tree.textsOfStudio' : 'studio.tree.textsOfApp')}
+      </p>
       <h1>{languageName(into)}</h1>
       <p className="hint">
-        Every text the app shows: buttons, menus, messages. Write each one on the right, in {languageName(into)}, and save.
+        {t(scope === 'studio' ? 'studio.translate.introStudio' : 'studio.translate.introApp', { language: languageName(into) })}
         {rows &&
-          (missingCount === 0
-            ? ` All ${rows.length} are written in ${languageName(into)}.`
-            : ` ${missingCount} of ${rows.length} are still to translate.`)}
+          ` ${
+            missingCount === 0
+              ? t('studio.translate.allWritten', { total: rows.length, language: languageName(into) })
+              : t('studio.translate.toTranslate', { missing: missingCount, total: rows.length })
+          }`}
       </p>
 
       <div className="translate-toolbar">
         <label>
           <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
-          Only those still to translate
+          {t('studio.translate.onlyMissing')}
         </label>
         <span className="spacer" />
         <button type="button" disabled={!rows} onClick={exportFile}>
-          Export {languageName(from)} as file
+          {t('studio.translate.export', { language: languageName(from) })}
         </button>
         <button type="button" disabled={!rows || busy} onClick={() => fileInput.current?.click()}>
-          Import {languageName(into)} from file…
+          {t('studio.translate.import', { language: languageName(into) })}
         </button>
         <input ref={fileInput} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => void importFile(e)} />
       </div>
       <details className="hint translate-file-help">
-        <summary>Translating with a file</summary>
-        Export gives every text in {languageName(from)} as a JSON file. Have it translated, e.g. by an LLM: translate the texts,
-        keep everything before each colon and every {'{name}'} in braces. Import the result here, check it, and save.
+        <summary>{t('studio.translate.fileHelpTitle')}</summary>
+        {t('studio.translate.fileHelp', { language: languageName(from) })}
       </details>
 
       {report && (
         <div className="import-report" role="status">
-          <p>
-            {report.file}: {report.taken} {report.taken === 1 ? 'text' : 'texts'} taken into {languageName(into)}. Review them,
-            then Save translations.
-          </p>
+          <p>{t.count('studio.translate.imported', report.taken, { file: report.file, language: languageName(into) })}</p>
           {report.placeholders.length > 0 && (
             <p className="error">
-              Check the {'{placeholders}'} of {report.placeholders.join(', ')}: they differ from {languageName(from)}.
+              {t('studio.translate.placeholders', { keys: report.placeholders.join(', '), language: languageName(from) })}
             </p>
           )}
-          {report.leftOut.length > 0 && <p>Left out (unknown key or empty): {report.leftOut.join(', ')}.</p>}
+          {report.leftOut.length > 0 && <p>{t('studio.translate.leftOut', { keys: report.leftOut.join(', ') })}</p>}
         </div>
       )}
       {notice && <p role="status">{notice}</p>}
@@ -206,7 +211,7 @@ export function TranslateTexts({
           {e}
         </p>
       ))}
-      {rows === null && errors.length === 0 && <p className="hint">Opening App Texts…</p>}
+      {rows === null && errors.length === 0 && <p className="hint">{t('studio.translate.opening')}</p>}
 
       {rows && (
         <table className="translate-table">
@@ -214,8 +219,8 @@ export function TranslateTexts({
             <tr>
               <th scope="col" className="translate-source">
                 <label>
-                  <span className="visually-hidden">Translate from</span>
-                  <select value={from} disabled={dirty} onChange={(e) => setFrom(e.target.value)} title="The language translated from">
+                  <span className="visually-hidden">{t('studio.translate.from')}</span>
+                  <select value={from} disabled={dirty} onChange={(e) => setFrom(e.target.value)} title={t('studio.translate.fromTitle')}>
                     {fromOptions}
                   </select>
                 </label>
@@ -235,14 +240,14 @@ export function TranslateTexts({
                   className={[missing(r) ? 'missing' : '', warn ? 'warn' : ''].join(' ').trim() || undefined}
                 >
                   <td lang={from} className="translate-source">
-                    {r.texts[from]?.trim() ? r.texts[from] : <span className="hint">Not written in {languageName(from)}</span>}
+                    {r.texts[from]?.trim() ? r.texts[from] : <span className="hint">{t('studio.translate.notWrittenIn', { language: languageName(from) })}</span>}
                   </td>
                   <td className="translate-target">
                     <textarea
                       lang={into}
-                      aria-label={`${r.texts[from] || r.key} in ${languageName(into)}`}
+                      aria-label={t('studio.translate.inLanguage', { text: r.texts[from] || r.key, language: languageName(into) })}
                       value={typed.get(r.key) ?? r.texts[into] ?? ''}
-                      placeholder={missing(r) ? 'Not translated yet' : undefined}
+                      placeholder={missing(r) ? t('studio.texts.notTranslated') : undefined}
                       onChange={(e) => type(r.key, e.target.value)}
                     />
                   </td>
@@ -255,7 +260,7 @@ export function TranslateTexts({
 
       <div className="card-actions translate-actions">
         <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void save()}>
-          Save translations
+          {t('studio.translate.save')}
         </button>
         <button
           type="button"
@@ -265,10 +270,10 @@ export function TranslateTexts({
             setReport(null);
           }}
         >
-          Discard
+          {t('studio.translate.discard')}
         </button>
         <span className="save-status" role="status">
-          {busy ? 'Saving…' : dirty ? `${typed.size} unsaved. Ctrl+S saves.` : ''}
+          {busy ? t('studio.common.saving') : dirty ? t('studio.translate.unsaved', { count: typed.size }) : ''}
         </span>
       </div>
     </section>

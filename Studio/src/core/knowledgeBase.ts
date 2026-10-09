@@ -11,7 +11,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
-import { appTextRowsOf } from './builtInAppTexts';
+import { appTextRowsOf, studioTextsOf, type TextScope } from './builtInAppTexts';
 import { byCodePoint, type SnapshotCard, type SnapshotImage } from './snapshot';
 import type { Studio } from './studio';
 
@@ -123,15 +123,42 @@ export interface ImageNode {
   description: Record<Language, string>;
 }
 
+/** The Images section as a tree: each image in the topic folders of the cards showing it. */
+export type ImageTreeNode =
+  | {
+      kind: 'folder';
+      /** The topic folder's id, or [IMAGES_ON_NO_CARD]. */
+      id: string;
+      /** The topic folder's name; empty for [IMAGES_ON_NO_CARD], which the Studio names in its own language. */
+      name: string;
+      children: ImageTreeNode[];
+    }
+  | ImageNode;
+
+/** The id of the Images folder holding the images no card shows. */
+export const IMAGES_ON_NO_CARD = 'images:on-no-card';
+
+/** How far the texts of one scope are translated into one language. */
+export interface TranslationProgress {
+  language: Language;
+  total: number;
+  missing: number;
+}
+
 /** The Draft as the tree shows it, one entry per fixed section. */
 export interface KnowledgeBaseTree {
   cards: TreeNode[];
+  /** Every image once, by name. */
   images: ImageNode[];
+  /** The images arranged as the cards showing them; an image may be in several folders. */
+  imageTree: ImageTreeNode[];
   assistantInstructions: { kind: 'assistantInstructions'; id: typeof ASSISTANT_INSTRUCTIONS };
   /** `missing`: the languages the App Text has no wording in. */
   appTexts: { kind: 'appText'; id: string; key: string; missing: Language[] }[];
-  /** Per language, of every text the app shows (built in or in the Studio): how many there are, how many not in it yet. */
-  translations: { language: Language; total: number; missing: number }[];
+  /** Per language, of every text the app (or the Studio) shows, built in or in the Studio: how many there are, how many not in it yet. */
+  translations: Record<TextScope, TranslationProgress[]>;
+  /** The Studio's own wording, by key and language. */
+  studioTexts: Record<string, Record<Language, string>>;
   languages: LanguageSettings;
 }
 
@@ -483,26 +510,82 @@ export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTr
         : [],
     )
     .sort((a, b) => a.key.localeCompare(b.key));
-  const images = live
+  return {
+    cards: children(live, null, languages.languages),
+    images: imageNodes(live),
+    imageTree: imageTreeOf(live),
+    assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
+    appTexts,
+    translations: { app: translationsOf(live, languages.languages, 'app'), studio: translationsOf(live, languages.languages, 'studio') },
+    studioTexts: studioTextsOf(live),
+    languages,
+  };
+}
+
+/** The images among the Draft's `live` items, by name. */
+function imageNodes(live: Item[]): ImageNode[] {
+  return live
     .flatMap((i) =>
       i.content.type === 'image'
         ? [{ kind: 'image' as const, id: i.id, imageId: imageIdOf(i.id), name: i.content.name, url: i.content.url, description: i.content.description }]
         : [],
     )
-    .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
-  return {
-    cards: children(live, null, languages.languages),
-    images,
-    assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
-    appTexts,
-    translations: translationsOf(live, languages.languages),
-    languages,
-  };
+    .sort((a, b) => byName(a.name, b.name));
 }
 
-/** How far every text the app shows is translated into each of `languages`. */
-function translationsOf(live: Item[], languages: Language[]): KnowledgeBaseTree['translations'] {
-  const rows = appTextRowsOf(live);
+/**
+ * The Images section among the Draft's `live` items: each image in the topic folder of every card showing it
+ * (once per folder), images of cards outside any folder at the top, images no card shows in a folder of their own.
+ * Only folders holding images are listed. Nothing of this is stored: an image is still one image.
+ */
+export function imageTreeOf(live: Item[]): ImageTreeNode[] {
+  const images = new Map(imageNodes(live).map((i) => [i.imageId, i]));
+  const folders = new Map(live.flatMap((i) => (i.content.type === 'folder' ? [[i.id, i.content] as const] : [])));
+  /** Whether a topic folder is in the tree: it and every folder above it exist. A card in one that is not shows its images at the top. */
+  const reachable = (id: string): boolean => {
+    const seen = new Set<string>();
+    for (let f: string | null = id; f !== null; f = folders.get(f)!.parent) {
+      if (!folders.has(f) || seen.has(f)) return false;
+      seen.add(f);
+    }
+    return true;
+  };
+  /** Image ids per topic folder; '' for the top. */
+  const inFolder = new Map<string, Set<string>>();
+  const shown = new Set<string>();
+  for (const i of live) {
+    if (i.content.type !== 'card') continue;
+    const folder = i.content.folder !== null && reachable(i.content.folder) ? i.content.folder : '';
+    for (const imageId of i.content.images) {
+      if (!images.has(imageId)) continue;
+      shown.add(imageId);
+      inFolder.set(folder, (inFolder.get(folder) ?? new Set()).add(imageId));
+    }
+  }
+  const imagesIn = (folder: string) => [...(inFolder.get(folder) ?? [])].map((id) => images.get(id)!).sort((a, b) => byName(a.name, b.name));
+  const seen = new Set<string>();
+  const level = (parent: string | null): ImageTreeNode[] => {
+    const sub: ImageTreeNode[] = [];
+    for (const [id, f] of folders) {
+      if (f.parent !== parent || seen.has(id)) continue;
+      seen.add(id);
+      const children = [...level(id), ...imagesIn(id)];
+      if (children.length > 0) sub.push({ kind: 'folder', id, name: f.name, children });
+    }
+    return sub.sort((a, b) => byName(a.name, b.name));
+  };
+  const onNoCard = [...images.values()].filter((i) => !shown.has(i.imageId));
+  const unused: ImageTreeNode[] = onNoCard.length > 0 ? [{ kind: 'folder', id: IMAGES_ON_NO_CARD, name: '', children: onNoCard }] : [];
+  return [...level(null), ...unused, ...imagesIn('')];
+}
+
+function byName(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { sensitivity: 'base' });
+}
+
+/** How far every text the app (or the Studio) shows is translated into each of `languages`. */
+function translationsOf(live: Item[], languages: Language[], scope: TextScope): TranslationProgress[] {
+  const rows = appTextRowsOf(live, scope);
   return languages.map((language) => ({
     language,
     total: rows.length,

@@ -1,4 +1,4 @@
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
 import { allLanguages, missingVersions, type CardContent, type CardVersion, type ImageNode, type ItemContent, type Language, type LanguageSettings } from '../core';
 import { BodyEditor, BodyView } from './BodyEditor';
 import { CardImages } from './CardImages';
@@ -7,13 +7,14 @@ import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { languageName } from './format';
 import { LanguageBar } from './LanguageBar';
+import { useT, type T } from './texts';
 import { useItemEditor } from './useItemEditor';
 
 const isCard = (c: ItemContent): c is CardContent => c.type === 'card';
 
-function needsTitle(card: CardContent): string | null {
+function needsTitle(card: CardContent, t: T): string | null {
   const untitled = Object.entries(card.versions).find(([, v]) => v.title.trim() === '');
-  return untitled ? `Give the card a title in ${languageName(untitled[0])} before saving.` : null;
+  return untitled ? t('studio.card.needsTitle', { language: languageName(untitled[0]) }) : null;
 }
 
 const EMPTY_VERSION: CardVersion = { title: '', body: '', keywords: [] };
@@ -44,13 +45,15 @@ export function CardEditor({
   onDirtyChange: (dirty: boolean) => void;
   onImagesChanged: () => Promise<void>;
 }) {
-  const editor = useItemEditor({ id, accepts: isCard, validate: needsTitle, onSaved, onDeleted, onDirtyChange });
+  const t = useT();
+  const validate = useCallback((card: CardContent) => needsTitle(card, t), [t]);
+  const editor = useItemEditor({ id, accepts: isCard, validate, onSaved, onDeleted, onDirtyChange });
   const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
   const [chosen, setChosen] = useState<Language | null>(null);
   const [reference, setReference] = useState<Language | null>(null);
 
   if (!item || !card) {
-    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening card…</p>;
+    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">{t('studio.card.opening')}</p>;
   }
 
   const shown = allLanguages(languages.languages, Object.keys(card.versions));
@@ -87,11 +90,11 @@ export function CardEditor({
         <article className={card.isTip ? 'card-sheet is-tip' : 'card-sheet'} lang={language}>
           <header className="card-head">
             <p className="card-place">
-              <label htmlFor="card-folder">In</label>
+              <label htmlFor="card-folder">{t('studio.card.in')}</label>
               <FolderSelect id="card-folder" folders={folders} value={card.folder} onChange={(folder) => edit({ folder })} />
             </p>
             <label className="visually-hidden" htmlFor="card-title">
-              Title
+              {t('studio.card.title')}
             </label>
             {/* A textarea so a long title wraps; it stays one line of text. */}
             <textarea
@@ -99,7 +102,7 @@ export function CardEditor({
               className="card-title"
               rows={1}
               value={version.title}
-              placeholder="Card title"
+              placeholder={t('studio.card.titlePlaceholder')}
               onChange={(e) => editVersion({ title: e.target.value.replace(/\s*\n\s*/g, ' ') })}
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
@@ -112,9 +115,9 @@ export function CardEditor({
               onClick={() => edit({ isTip: !card.isTip })}
             >
               <span className="tip-knob" aria-hidden="true" />
-              Show as a Tip
+              {t('studio.card.tip')}
               <span className="tip-explain">
-                {card.isTip ? 'Shown on its own while the Assistant loads' : 'Only used by the Assistant'}
+                {card.isTip ? t('studio.card.tipOn') : t('studio.card.tipOff')}
               </span>
             </button>
             <CardImages
@@ -139,13 +142,13 @@ export function CardEditor({
         )}
         <div className="card-actions">
           <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
-            Save card
+            {t('studio.card.save')}
           </button>
-          <button type="button" className="danger" onClick={() => editor.remove(`Delete the card "${version.title || id}"?`)}>
-            Delete card
+          <button type="button" className="danger" onClick={() => editor.remove(t('studio.card.confirmDelete', { title: version.title || id }))}>
+            {t('studio.card.delete')}
           </button>
           <span className={`save-status ${status?.kind ?? ''}`} role="status">
-            {status?.text ?? (dirty ? 'Unsaved changes. Ctrl+S saves.' : '')}
+            {status?.text ?? (dirty ? t('studio.common.unsaved') : '')}
           </span>
         </div>
       </div>
@@ -162,8 +165,9 @@ export function CardEditor({
 
 /** A card's version in the language translated from, beside the one being edited; read only. */
 function ReferenceSheet({ language, version }: { language: Language; version: CardVersion | undefined }) {
+  const t = useT();
   return (
-    <section className="card-sheet reference-sheet" lang={language} aria-label={`The card in ${languageName(language)}`}>
+    <section className="card-sheet reference-sheet" lang={language} aria-label={t('studio.card.inLanguage', { language: languageName(language) })}>
       <p className="card-place">{languageName(language)}</p>
       {version ? (
         <>
@@ -172,7 +176,7 @@ function ReferenceSheet({ language, version }: { language: Language; version: Ca
           <BodyView key={version.body} markdown={version.body} />
         </>
       ) : (
-        <p className="hint">The card is not written in {languageName(language)} yet.</p>
+        <p className="hint">{t('studio.card.notWrittenIn', { language: languageName(language) })}</p>
       )}
     </section>
   );
@@ -180,6 +184,7 @@ function ReferenceSheet({ language, version }: { language: Language; version: Ca
 
 /** Keywords and synonyms the Assistant matches questions against. Enter or comma adds one; a pasted list is split at its commas. */
 function Keywords({ keywords, onChange }: { keywords: string[]; onChange: (keywords: string[]) => void }) {
+  const t = useT();
   const [typed, setTyped] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
@@ -201,14 +206,14 @@ function Keywords({ keywords, onChange }: { keywords: string[]; onChange: (keywo
 
   return (
     <div className="keywords" onClick={() => input.current?.focus()}>
-      <label htmlFor="card-keywords">Keywords and synonyms</label>
+      <label htmlFor="card-keywords">{t('studio.card.keywords')}</label>
       <ul>
         {keywords.map((word) => (
           <li key={word}>
             {word}
             <button
               type="button"
-              aria-label={`Remove keyword ${word}`}
+              aria-label={t('studio.card.removeKeyword', { word })}
               onClick={() => onChange(keywords.filter((k) => k !== word))}
             >
               ×
@@ -220,7 +225,7 @@ function Keywords({ keywords, onChange }: { keywords: string[]; onChange: (keywo
             id="card-keywords"
             ref={input}
             value={typed}
-            placeholder={keywords.length === 0 ? 'e.g. blackout, power cut' : 'Add another'}
+            placeholder={keywords.length === 0 ? t('studio.card.keywordsExample') : t('studio.card.keywordsAnother')}
             onChange={(e) => setTyped(e.target.value)}
             onKeyDown={onKeyDown}
             onBlur={add}

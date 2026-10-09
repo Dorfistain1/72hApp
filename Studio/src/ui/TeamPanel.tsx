@@ -9,6 +9,7 @@ import {
   type Member,
 } from '../core';
 import { studio } from '../firebase';
+import { useT } from './texts';
 
 function inviteLink(token: string) {
   return `${window.location.origin}/join/${encodeURIComponent(token)}`;
@@ -16,6 +17,7 @@ function inviteLink(token: string) {
 
 /** Publisher only: invite links and the team. */
 export function TeamPanel({ me }: { me: Member }) {
+  const t = useT();
   const [invites, setInvites] = useState<Invite[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -46,30 +48,30 @@ export function TeamPanel({ me }: { me: Member }) {
 
   return (
     <section className="team">
-      <h2>Invite links</h2>
-      <button onClick={() => act(() => createInvite(studio))}>New invite link</button>
+      <h2>{t('studio.team.invites')}</h2>
+      <button onClick={() => act(() => createInvite(studio))}>{t('studio.team.newInvite')}</button>
       <ul>
         {invites.map((invite) => (
           <li key={invite.token}>
             <code>{inviteLink(invite.token)}</code>{' '}
             {invite.active ? (
-              <button onClick={() => act(() => deactivateInvite(studio, invite.token))}>Deactivate</button>
+              <button onClick={() => act(() => deactivateInvite(studio, invite.token))}>{t('studio.team.deactivate')}</button>
             ) : (
-              <em>deactivated</em>
+              <em>{t('studio.team.deactivated')}</em>
             )}
           </li>
         ))}
       </ul>
 
-      <h2>Team</h2>
+      <h2>{t('studio.team.title')}</h2>
       <ul>
         {members.map((m) => (
           <li key={m.uid}>
-            {m.name} &lt;{m.email}&gt; ({m.role === 'publisher' ? 'Publisher' : 'Author'}){' '}
+            {m.name} &lt;{m.email}&gt; ({m.role === 'publisher' ? t('studio.common.publisher') : t('studio.common.author')}){' '}
             {m.removed ? (
-              <em>removed</em>
+              <em>{t('studio.team.removed')}</em>
             ) : (
-              m.uid !== me.uid && <button onClick={() => act(() => removeAuthor(studio, m.uid))}>Remove</button>
+              m.uid !== me.uid && <button onClick={() => act(() => removeAuthor(studio, m.uid))}>{t('studio.team.remove')}</button>
             )}
           </li>
         ))}

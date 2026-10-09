@@ -1,5 +1,6 @@
 import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
+import { textScope } from './builtInAppTexts';
 import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, type Item, type Language } from './knowledgeBase';
 import { byCodePoint, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard } from './snapshot';
 import type { Studio } from './studio';
@@ -46,7 +47,8 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
 
   const appTexts: Snapshot['appTexts'] = {};
   for (const i of live) {
-    if (i.content.type !== 'appText') continue;
+    // The Studio's own texts never leave the Studio.
+    if (i.content.type !== 'appText' || textScope(i.content.key) === 'studio') continue;
     const texts = filled(i.content.texts);
     if (Object.keys(texts).length === 0) leftOut.push(`App Text "${i.content.key}": no text in any language`);
     else appTexts[i.content.key] = texts;

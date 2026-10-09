@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { addLanguage, setFallbackLanguage, type LanguageSettings } from '../core';
 import { studio } from '../firebase';
 import { languageName } from './format';
+import { useT } from './texts';
 
 /** The languages the app offers Citizens and the Fallback Language; Publishers change them, Authors see them. */
 export function LanguagesPanel({
@@ -13,6 +14,7 @@ export function LanguagesPanel({
   isPublisher: boolean;
   onChanged: () => void;
 }) {
+  const t = useT();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -36,24 +38,21 @@ export function LanguagesPanel({
     void act(async () => {
       const added = await addLanguage(studio, code);
       setCode('');
-      return `${languageName(added)} added. After the next Sync the app offers it; until it is translated, the app shows the Fallback Language.`;
+      return t('studio.languages.added', { language: languageName(added) });
     });
   }
 
   function fallBackTo(language: string) {
     void act(async () => {
       await setFallbackLanguage(studio, language);
-      return `${languageName(language)} is now the Fallback Language.`;
+      return t('studio.languages.nowFallback', { language: languageName(language) });
     });
   }
 
   return (
     <section className="languages">
-      <h1>Languages</h1>
-      <p className="hint">
-        The languages Citizens can pick in the app, in the order the app lists them. Whatever is not translated into a
-        Citizen's language is shown in the Fallback Language.
-      </p>
+      <h1>{t('studio.topbar.languages')}</h1>
+      <p className="hint">{t('studio.languages.intro')}</p>
       {notice && <p role="status">{notice}</p>}
       {error && (
         <p className="error" role="alert">
@@ -66,15 +65,15 @@ export function LanguagesPanel({
             {settings.languages.map((l) => (
               <li key={l}>
                 {languageName(l)}
-                {l === settings.fallback && <strong className="fallback-mark">Fallback Language</strong>}
+                {l === settings.fallback && <strong className="fallback-mark">{t('studio.languages.fallback')}</strong>}
               </li>
             ))}
           </ul>
           {isPublisher ? (
             <>
-              <h2>Fallback Language</h2>
+              <h2>{t('studio.languages.fallback')}</h2>
               <p className="item-row">
-                <label htmlFor="fallback-language">Fall back to</label>
+                <label htmlFor="fallback-language">{t('studio.languages.fallBackTo')}</label>
                 <select id="fallback-language" value={settings.fallback} disabled={busy} onChange={(e) => fallBackTo(e.target.value)}>
                   {settings.languages.map((l) => (
                     <option key={l} value={l}>
@@ -83,28 +82,28 @@ export function LanguagesPanel({
                   ))}
                 </select>
               </p>
-              <h2>Add a language</h2>
+              <h2>{t('studio.languages.addTitle')}</h2>
               <form className="item-row" onSubmit={add}>
-                <label htmlFor="new-language">Code</label>
+                <label htmlFor="new-language">{t('studio.languages.code')}</label>
                 <input
                   id="new-language"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder="e.g. uk"
+                  placeholder={t('studio.languages.codeExample')}
                   required
                   aria-describedby="new-language-hint"
                 />
                 <button type="submit" className="primary" disabled={busy}>
-                  Add language
+                  {t('studio.languages.add')}
                 </button>
               </form>
               <p id="new-language-hint" className="hint">
-                A language code: uk for Ukrainian, de for German, vi for Vietnamese.
-                {code.trim() && ` This is ${languageName(code.trim().toLowerCase())}.`}
+                {t('studio.languages.codeHint')}
+                {code.trim() && ` ${t('studio.languages.thisIs', { language: languageName(code.trim().toLowerCase()) })}`}
               </p>
             </>
           ) : (
-            <p className="hint">Only a Publisher adds languages and sets the Fallback Language.</p>
+            <p className="hint">{t('studio.languages.onlyPublisher')}</p>
           )}
         </>
       )}

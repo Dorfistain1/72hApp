@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { describeImage, type ImageNode, type Language } from '../core';
 import { studio } from '../firebase';
+import { useT } from './texts';
 import { UploadImage } from './UploadImage';
 
 /**
@@ -24,6 +25,7 @@ export function CardImages({
   /** An image was uploaded or described: reloads the Images section. */
   onImagesChanged: () => Promise<void>;
 }) {
+  const t = useT();
   const byId = new Map((images ?? []).map((i) => [i.imageId, i]));
   const available = (images ?? []).filter((i) => !attached.includes(i.imageId));
 
@@ -35,7 +37,7 @@ export function CardImages({
 
   return (
     <div className="card-images">
-      <p className="card-images-label">Images</p>
+      <p className="card-images-label">{t('studio.cardImages.label')}</p>
       {attached.length > 0 && (
         <ol>
           {attached.map((imageId, index) => {
@@ -45,19 +47,19 @@ export function CardImages({
                 {image ? (
                   <img src={image.url} alt="" />
                 ) : (
-                  <span className="card-image-missing">{images ? 'Deleted image' : ''}</span>
+                  <span className="card-image-missing">{images ? t('studio.cardImages.deleted') : ''}</span>
                 )}
                 <div className="card-image-text">
                   <strong>{image?.name ?? imageId}</strong>
                   {image && <Description image={image} language={language} onSaved={onImagesChanged} />}
                 </div>
                 <div className="card-image-actions">
-                  <button type="button" aria-label={`Move ${image?.name ?? imageId} up`} disabled={index === 0} onClick={() => move(index, -1)}>
+                  <button type="button" aria-label={t('studio.cardImages.up', { name: image?.name ?? imageId })} disabled={index === 0} onClick={() => move(index, -1)}>
                     ↑
                   </button>
                   <button
                     type="button"
-                    aria-label={`Move ${image?.name ?? imageId} down`}
+                    aria-label={t('studio.cardImages.down', { name: image?.name ?? imageId })}
                     disabled={index === attached.length - 1}
                     onClick={() => move(index, 1)}
                   >
@@ -65,7 +67,7 @@ export function CardImages({
                   </button>
                   <button
                     type="button"
-                    aria-label={`Remove ${image?.name ?? imageId} from this card`}
+                    aria-label={t('studio.cardImages.remove', { name: image?.name ?? imageId })}
                     onClick={() => onChange(attached.filter((i) => i !== imageId))}
                   >
                     ×
@@ -78,7 +80,7 @@ export function CardImages({
       )}
       <div className="card-images-add">
         <label className="visually-hidden" htmlFor="card-attach-image">
-          Attach an image
+          {t('studio.cardImages.attach')}
         </label>
         <select
           id="card-attach-image"
@@ -86,7 +88,7 @@ export function CardImages({
           disabled={available.length === 0}
           onChange={(e) => e.target.value && onChange([...attached, e.target.value])}
         >
-          <option value="">{available.length === 0 ? 'No other images uploaded' : 'Attach an image from Images…'}</option>
+          <option value="">{available.length === 0 ? t('studio.cardImages.noOther') : t('studio.cardImages.attachFrom')}</option>
           {available.map((i) => (
             <option key={i.imageId} value={i.imageId}>
               {i.name}
@@ -94,7 +96,7 @@ export function CardImages({
           ))}
         </select>
         <UploadImage
-          label="Upload new…"
+          label={t('studio.cardImages.uploadNew')}
           onUploaded={async (imageId) => {
             await onImagesChanged();
             if (!attached.includes(imageId)) onChange([...attached, imageId]);
@@ -107,6 +109,7 @@ export function CardImages({
 
 /** One image's description in the card's language, saved when the field is left. */
 function Description({ image, language, onSaved }: { image: ImageNode; language: Language; onSaved: () => Promise<void> }) {
+  const t = useT();
   const saved = image.description[language] ?? '';
   const [text, setText] = useState(saved);
   const [status, setStatus] = useState<string | null>(null);
@@ -121,23 +124,23 @@ function Description({ image, language, onSaved }: { image: ImageNode; language:
   async function save() {
     if (text.trim() === sent.current.trim()) return;
     sent.current = text;
-    setStatus('Saving…');
+    setStatus(t('studio.common.saving'));
     try {
       await describeImage(studio, image.imageId, language, text);
-      setStatus('Saved for every card showing this image');
+      setStatus(t('studio.cardImages.savedForAll'));
       void onSaved();
     } catch (e) {
       sent.current = saved;
-      setStatus(`Not saved: ${(e as Error).message}`);
+      setStatus(t('studio.common.notSaved', { reason: (e as Error).message }));
     }
   }
 
   return (
     <>
       <input
-        aria-label={`What ${image.name} shows`}
+        aria-label={t('studio.cardImages.describe', { name: image.name })}
         value={text}
-        placeholder="What the image shows"
+        placeholder={t('studio.cardImages.describePlaceholder')}
         onChange={(e) => {
           setText(e.target.value);
           setStatus(null);

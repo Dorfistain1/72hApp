@@ -36,6 +36,10 @@ _Avoid_: Content pack, data, skills
 All user-facing wording of the app itself (buttons, menus, messages), per language. Part of the Knowledge Base, so a new language can be added without a developer.
 _Avoid_: Strings, translations, localization
 
+**Studio Texts**:
+The Studio's own wording, per language, translated in the Studio beside the App Texts (their keys start with `studio.`). Never sent to phones. Each team member picks the language the Studio is shown in.
+_Avoid_: Studio strings, admin translations
+
 **Fallback Language**:
 The language used when a Knowledge Card or App Text has no version in the Citizen's chosen language. Set in the Studio; English by default.
 _Avoid_: Default language, base language

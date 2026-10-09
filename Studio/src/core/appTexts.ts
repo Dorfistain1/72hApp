@@ -1,6 +1,18 @@
 // App Texts as translators see them: every text the app shows, whether built into it or written in
 // the Studio, and the file they are translated in outside the Studio (e.g. by an LLM).
-import { appTextRowsOf, BUILT_IN_APP_TEXTS, type AppTextRow } from './builtInAppTexts';
+import {
+  appTextRowsOf,
+  BUILT_IN_APP_TEXTS,
+  BUILT_IN_STUDIO_TEXTS,
+  builtInText,
+  STUDIO_TEXT_PREFIX,
+  studioTextsOf,
+  textScope,
+  type AppTextRow,
+  type StudioCountKey,
+  type StudioTextKey,
+  type TextScope,
+} from './builtInAppTexts';
 import {
   addItem,
   ItemChangedError,
@@ -15,11 +27,11 @@ import {
 import { byCodePoint } from './snapshot';
 import type { Studio } from './studio';
 
-export { appTextRowsOf, BUILT_IN_APP_TEXTS, type AppTextRow };
+export { appTextRowsOf, BUILT_IN_APP_TEXTS, BUILT_IN_STUDIO_TEXTS, STUDIO_TEXT_PREFIX, studioTextsOf, textScope, type AppTextRow, type StudioCountKey, type StudioTextKey, type TextScope };
 
-/** Every text the app shows and every App Text of the Draft, by key. */
-export async function loadAppTexts(studio: Studio): Promise<AppTextRow[]> {
-  return appTextRowsOf(await liveItems(studio));
+/** Every text the app (or the Studio) shows and every such App Text of the Draft, by key. */
+export async function loadAppTexts(studio: Studio, scope: TextScope = 'app'): Promise<AppTextRow[]> {
+  return appTextRowsOf(await liveItems(studio), scope);
 }
 
 /** The translation was changed by someone else after it was opened; `current` is how it reads now. */
@@ -35,8 +47,8 @@ export class TranslationChangedError extends Error {
 
 /**
  * Saves an App Text's wording in one language; its other languages stay as they are, even if changed meanwhile.
- * A text built into the app comes into the Studio with the app's wording, since the app then takes all its
- * languages from the Studio. `seen`: the wording as it read when the translation began; if it reads otherwise
+ * A text built into the app (or the Studio) comes into the Studio with its built-in wording, since it is then
+ * read in all its languages from the Studio. `seen`: the wording as it read when the translation began; if it reads otherwise
  * now, nothing is saved. Empty text removes the language.
  */
 export async function translateAppText(studio: Studio, key: string, language: Language, seen: string, text: string): Promise<void> {
@@ -46,8 +58,8 @@ export async function translateAppText(studio: Studio, key: string, language: La
     try {
       item = await loadItem(studio, id);
     } catch (error) {
-      if (!(error instanceof ItemNotFoundError) || !(key in BUILT_IN_APP_TEXTS)) throw error;
-      const builtIn = BUILT_IN_APP_TEXTS[key];
+      const builtIn = builtInText(key);
+      if (!(error instanceof ItemNotFoundError) || !builtIn) throw error;
       const current = builtIn[language] ?? '';
       if (current !== seen) throw new TranslationChangedError(key, current);
       try {

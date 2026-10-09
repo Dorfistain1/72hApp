@@ -3,13 +3,14 @@ import { diffVersions, itemHistory, restoreVersion, type HistoryEntry } from '..
 import { studio } from '../firebase';
 import { DiffView } from './DiffView';
 import { when } from './format';
+import { useT } from './texts';
 
-const ACTIONS: Record<HistoryEntry['action'], string> = {
-  create: 'Created',
-  save: 'Saved',
-  restore: 'Restored',
-  delete: 'Deleted',
-};
+const ACTIONS = {
+  create: 'studio.history.created',
+  save: 'studio.history.saved',
+  restore: 'studio.history.restored',
+  delete: 'studio.history.deleted',
+} as const satisfies Record<HistoryEntry['action'], string>;
 
 /**
  * Every save of an item, newest first. Opening a version shows what it changed;
@@ -29,6 +30,7 @@ export function HistoryPanel({
   dirty?: boolean;
   onRestored: () => void;
 }) {
+  const t = useT();
   const [entries, setEntries] = useState<HistoryEntry[] | null>(null);
   const [open, setOpen] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -44,7 +46,7 @@ export function HistoryPanel({
   }, [id, version]);
 
   async function restore(v: number) {
-    if (dirty && !window.confirm(`Restoring version ${v} replaces your unsaved changes. Restore anyway?`)) return;
+    if (dirty && !window.confirm(t('studio.history.confirmRestore', { version: v }))) return;
     setError(null);
     try {
       await restoreVersion(studio, id, v);
@@ -56,11 +58,11 @@ export function HistoryPanel({
   }
 
   return (
-    <aside className="history" aria-label="History">
-      <h2>History</h2>
+    <aside className="history" aria-label={t('studio.history.title')}>
+      <h2>{t('studio.history.title')}</h2>
       {error && <p className="error">{error}</p>}
-      {entries === null && !error && <p className="hint">Loading history…</p>}
-      {entries?.length === 0 && <p className="hint">Not saved yet.</p>}
+      {entries === null && !error && <p className="hint">{t('studio.history.loading')}</p>}
+      {entries?.length === 0 && <p className="hint">{t('studio.history.notSaved')}</p>}
       <ol>
         {entries?.map((entry, i) => {
           const older = entries[i + 1];
@@ -74,20 +76,21 @@ export function HistoryPanel({
                 onClick={() => setOpen(isOpen ? null : entry.version)}
               >
                 <span className="history-what">
-                  {ACTIONS[entry.action]}
-                  {entry.restoredFrom !== undefined && ` version ${entry.restoredFrom}`}
+                  {entry.restoredFrom !== undefined
+                    ? t('studio.history.restoredVersion', { version: entry.restoredFrom })
+                    : t(ACTIONS[entry.action])}
                 </span>
                 <span className="history-who">
                   {entry.author}, {when.format(entry.savedAt)}
                 </span>
-                <span className="history-version">Version {entry.version}</span>
+                <span className="history-version">{t('studio.history.version', { version: entry.version })}</span>
               </button>
               {isOpen && (
                 <div className="history-detail">
                   <Changes entry={entry} older={older} folderName={folderName} />
                   {i > 0 && (
                     <button type="button" onClick={() => restore(entry.version)}>
-                      Restore version {entry.version}
+                      {t('studio.history.restore', { version: entry.version })}
                     </button>
                   )}
                 </div>
@@ -109,8 +112,9 @@ function Changes({
   older: HistoryEntry | undefined;
   folderName: (id: string) => string | undefined;
 }) {
-  if (!older) return <p className="hint">First version.</p>;
+  const t = useT();
+  if (!older) return <p className="hint">{t('studio.history.first')}</p>;
   const changes = diffVersions(older.content, entry.content, folderName);
-  if (changes.length === 0) return <p className="hint">No changes to the content.</p>;
+  if (changes.length === 0) return <p className="hint">{t('studio.history.noChanges')}</p>;
   return <DiffView changes={changes} />;
 }

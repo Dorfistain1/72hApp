@@ -1,5 +1,6 @@
 import { missingTexts, type Language } from '../core';
 import { languageName } from './format';
+import { useT } from './texts';
 
 /** One text per language, stacked; a language with no text yet is marked as still to translate. */
 export function TextsPerLanguage({
@@ -16,6 +17,7 @@ export function TextsPerLanguage({
   long?: boolean;
   onChange: (language: Language, text: string) => void;
 }) {
+  const t = useT();
   return (
     <div className="language-texts">
       {languages.map((l) => {
@@ -24,7 +26,7 @@ export function TextsPerLanguage({
           <div key={l} className={missing ? 'language-text missing' : 'language-text'}>
             <label htmlFor={`${id}-${l}`}>
               {languageName(l)}
-              {missing && <span className="missing-note">Not translated yet</span>}
+              {missing && <span className="missing-note">{t('studio.texts.notTranslated')}</span>}
             </label>
             <textarea
               id={`${id}-${l}`}

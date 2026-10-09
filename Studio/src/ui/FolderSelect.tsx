@@ -1,3 +1,5 @@
+import { useT } from './texts';
+
 /** A topic folder as the folder pickers list it. */
 export interface FolderOption {
   id: string;
@@ -22,13 +24,15 @@ export function FolderSelect({
   onChange: (folder: string | null) => void;
   exclude?: string;
 }) {
+  const t = useT();
+  const root = t('studio.tree.cards');
   const choices = exclude === undefined ? folders : folders.filter((f) => f.id !== exclude && !f.ancestors.includes(exclude));
   return (
     <select id={id} value={value ?? ''} onChange={(e) => onChange(e.target.value === '' ? null : e.target.value)}>
-      <option value="">Knowledge Cards</option>
+      <option value="">{root}</option>
       {choices.map((f) => (
         <option key={f.id} value={f.id}>
-          Knowledge Cards / {f.path}
+          {root} / {f.path}
         </option>
       ))}
     </select>

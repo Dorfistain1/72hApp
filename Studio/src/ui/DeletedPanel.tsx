@@ -2,18 +2,20 @@ import { useCallback, useEffect, useState } from 'react';
 import { deletedItems, restoreVersion, type DeletedItem } from '../core';
 import { studio } from '../firebase';
 import { when } from './format';
+import { useT } from './texts';
 
-const TYPES: Record<DeletedItem['type'], string> = {
-  folder: 'Topic folder',
-  card: 'Knowledge Card',
-  appText: 'App Text',
-  assistantInstructions: 'Assistant Instructions',
-  image: 'Image',
-  languages: 'Languages',
-};
+const TYPES = {
+  folder: 'studio.add.folder',
+  card: 'studio.add.card',
+  appText: 'studio.add.appText',
+  assistantInstructions: 'studio.tree.instructions',
+  image: 'studio.deleted.image',
+  languages: 'studio.topbar.languages',
+} as const satisfies Record<DeletedItem['type'], string>;
 
 /** Deleted items, most recently deleted first; each can be brought back. */
 export function DeletedPanel({ onRestored }: { onRestored: () => void }) {
+  const t = useT();
   const [items, setItems] = useState<DeletedItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,21 +40,21 @@ export function DeletedPanel({ onRestored }: { onRestored: () => void }) {
 
   return (
     <section className="deleted">
-      <h1>Deleted items</h1>
+      <h1>{t('studio.tree.deleted')}</h1>
       {error && <p className="error">{error}</p>}
-      {items === null && !error && <p className="hint">Loading…</p>}
-      {items?.length === 0 && <p className="hint">Nothing has been deleted.</p>}
+      {items === null && !error && <p className="hint">{t('studio.common.loading')}</p>}
+      {items?.length === 0 && <p className="hint">{t('studio.deleted.none')}</p>}
       <ul>
         {items?.map((item) => (
           <li key={item.id}>
             <span className="deleted-what">
-              <strong>{item.label}</strong> <span className="hint">{TYPES[item.type]}</span>
+              <strong>{item.label}</strong> <span className="hint">{t(TYPES[item.type])}</span>
             </span>
             <span className="hint">
-              Deleted by {item.deletedBy}, {when.format(item.deletedAt)}
+              {t('studio.deleted.by', { name: item.deletedBy, when: when.format(item.deletedAt) })}
             </span>
             <button type="button" onClick={() => restore(item)}>
-              Restore
+              {t('studio.deleted.restore')}
             </button>
           </li>
         ))}

@@ -3,6 +3,7 @@ import { currentMember, type Member } from '../core';
 import { studio } from '../firebase';
 import { JoinPage, SignInPage } from './AccessPages';
 import { Shell } from './Shell';
+import { StudioTextsProvider, useT } from './texts';
 
 /** `/join/<token>` is an invite link; everything else needs a signed-in member. */
 function inviteFromPath(): string | null {
@@ -11,6 +12,15 @@ function inviteFromPath(): string | null {
 }
 
 export function App() {
+  return (
+    <StudioTextsProvider>
+      <Pages />
+    </StudioTextsProvider>
+  );
+}
+
+function Pages() {
+  const t = useT();
   const [member, setMember] = useState<Member | null | undefined>(undefined);
   const [notice, setNotice] = useState<string | null>(null);
   const invite = inviteFromPath();
@@ -29,7 +39,7 @@ export function App() {
     setMember(m);
   }
 
-  if (member === undefined) return <p className="centered">Loading…</p>;
+  if (member === undefined) return <p className="centered">{t('studio.common.loading')}</p>;
   if (member) return <Shell member={member} onSignedOut={() => setMember(null)} />;
   if (invite) return <JoinPage invite={invite} onJoined={enter} />;
   return <SignInPage notice={notice} onSignedIn={enter} />;

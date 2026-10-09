@@ -11,12 +11,14 @@ import {
 } from '../core';
 import { studio } from '../firebase';
 import { when } from './format';
+import { useT } from './texts';
 
 /**
  * Publisher only: what the next Release would change, cutting it, and rolling the Draft back to an
  * earlier Release. `changes` counts loads of the Draft, so the preview follows every save.
  */
 export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRolledBack: () => void }) {
+  const t = useT();
   const [preview, setPreview] = useState<ReleasePreview | null>(null);
   const [notReady, setNotReady] = useState<string[]>([]);
   const [releases, setReleases] = useState<Release[] | null>(null);
@@ -61,32 +63,26 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
   }
 
   function cut(p: ReleasePreview) {
-    if (!window.confirm(`Cut Release ${p.number}? Citizens' apps will be offered it, and it can never be changed.`)) return;
-    void act(async () => `Release ${(await cutRelease(studio, p)).number} is cut. Citizens' apps are offered it from now on.`);
+    if (!window.confirm(t('studio.releases.confirmCut', { number: p.number }))) return;
+    void act(async () => t('studio.releases.cutDone', { number: (await cutRelease(studio, p)).number }));
   }
 
   function rollBack(r: Release) {
-    const message =
-      `Roll the whole Draft back to Release ${r.number}? Every item becomes as it was then; items added since are deleted. ` +
-      'Each change is kept in the item’s history.';
-    if (!window.confirm(message)) return;
+    if (!window.confirm(t('studio.releases.confirmRollBack', { number: r.number }))) return;
     void act(async () => {
       const changed = await rollBackDraft(studio, r.number);
       onRolledBack();
       return changed === 0
-        ? `The Draft was already as in Release ${r.number}.`
-        : `The Draft is back to Release ${r.number}: ${changed} ${changed === 1 ? 'item' : 'items'} changed.`;
+        ? t('studio.releases.alreadyThere', { number: r.number })
+        : t.count('studio.releases.rolledBack', changed, { number: r.number });
     });
   }
 
   const latest = releases?.[0];
   return (
     <section className="releases">
-      <h1>Releases</h1>
-      <p className="hint">
-        A Release is a numbered, frozen copy of the Draft. Citizens’ apps are offered the latest one, and every new app build
-        contains it.
-      </p>
+      <h1>{t('studio.topbar.releases')}</h1>
+      <p className="hint">{t('studio.releases.intro')}</p>
       {notice && <p role="status">{notice}</p>}
       {[error, loadError].map(
         (e) =>
@@ -97,10 +93,10 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
           ),
       )}
 
-      <h2>{preview ? `Release ${preview.number}` : 'The next Release'}</h2>
+      <h2>{preview ? t('studio.releases.release', { number: preview.number }) : t('studio.releases.next')}</h2>
       {notReady.length > 0 && (
         <div className="error" role="alert">
-          <p>The Draft cannot be released yet:</p>
+          <p>{t('studio.releases.notReady')}</p>
           <ul>
             {notReady.map((p) => (
               <li key={p}>{p}</li>
@@ -108,10 +104,10 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
           </ul>
         </div>
       )}
-      {preview && preview.changes.length === 0 && <p>Nothing changed since Release {latest?.number ?? preview.number - 1}.</p>}
+      {preview && preview.changes.length === 0 && <p>{t('studio.releases.nothingChanged', { number: latest?.number ?? preview.number - 1 })}</p>}
       {preview && preview.changes.length > 0 && (
         <>
-          <p>{latest ? `Changes since Release ${latest.number}:` : 'What it holds:'}</p>
+          <p>{latest ? t('studio.releases.changesSince', { number: latest.number }) : t('studio.releases.holds')}</p>
           <ul className="release-changes">
             {preview.changes.map((c, i) => (
               <li key={i}>{c}</li>
@@ -119,7 +115,7 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
           </ul>
           {preview.leftOut.length > 0 && (
             <>
-              <p className="hint">Unfinished, so not in the Release:</p>
+              <p className="hint">{t('studio.releases.unfinished')}</p>
               <ul>
                 {preview.leftOut.map((l) => (
                   <li key={l}>{l}</li>
@@ -128,21 +124,21 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
             </>
           )}
           <button className="primary" disabled={busy} onClick={() => cut(preview)}>
-            Cut Release {preview.number}
+            {t('studio.releases.cut', { number: preview.number })}
           </button>
         </>
       )}
 
-      <h2>Earlier Releases</h2>
-      {releases?.length === 0 && <p className="hint">No Release has been cut yet.</p>}
+      <h2>{t('studio.releases.earlier')}</h2>
+      {releases?.length === 0 && <p className="hint">{t('studio.releases.none')}</p>}
       <ol className="release-list" reversed>
         {releases?.map((r) => (
           <li key={r.number}>
             <p>
-              <strong>Release {r.number}</strong> <code className="draft-code">{shortHash(r.hash)}</code>, cut{' '}
-              {when.format(r.cutAt)} by {r.author}.{' '}
+              <strong>{t('studio.releases.release', { number: r.number })}</strong> <code className="draft-code">{shortHash(r.hash)}</code>,{' '}
+              {t('studio.releases.cutBy', { when: when.format(r.cutAt), author: r.author })}{' '}
               <button disabled={busy} onClick={() => rollBack(r)}>
-                Roll the Draft back to this
+                {t('studio.releases.rollBack')}
               </button>
             </p>
             <ul>

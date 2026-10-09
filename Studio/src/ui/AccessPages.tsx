@@ -1,8 +1,10 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { checkInvite, signIn, signUp, type Member } from '../core';
 import { studio } from '../firebase';
+import { useT } from './texts';
 
 export function SignInPage({ notice, onSignedIn }: { notice: string | null; onSignedIn: (m: Member) => void }) {
+  const t = useT();
   const [error, setError] = useState<string | null>(notice);
   const [busy, setBusy] = useState(false);
 
@@ -22,20 +24,21 @@ export function SignInPage({ notice, onSignedIn }: { notice: string | null; onSi
 
   return (
     <form className="access" onSubmit={submit}>
-      <h1>72h Studio</h1>
+      <h1>{t('studio.common.name')}</h1>
       <label>
-        Email <input name="email" type="email" autoComplete="email" required />
+        {t('studio.access.email')} <input name="email" type="email" autoComplete="email" required />
       </label>
       <label>
-        Password <input name="password" type="password" autoComplete="current-password" required />
+        {t('studio.access.password')} <input name="password" type="password" autoComplete="current-password" required />
       </label>
       {error && <p className="error">{error}</p>}
-      <button disabled={busy}>Sign in</button>
+      <button disabled={busy}>{t('studio.access.signIn')}</button>
     </form>
   );
 }
 
 export function JoinPage({ invite, onJoined }: { invite: string; onJoined: (m: Member) => void }) {
+  const t = useT();
   const [state, setState] = useState<'checking' | 'active' | 'inactive'>('checking');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -65,24 +68,24 @@ export function JoinPage({ invite, onJoined }: { invite: string; onJoined: (m: M
     }
   }
 
-  if (state === 'checking') return <p className="centered">Checking the invite link…</p>;
+  if (state === 'checking') return <p className="centered">{t('studio.access.checkingInvite')}</p>;
   if (state === 'inactive')
-    return <p className="centered error">This invite link is not active. Ask a Publisher for a new one.</p>;
+    return <p className="centered error">{t('studio.access.inviteInactive')}</p>;
 
   return (
     <form className="access" onSubmit={submit}>
-      <h1>Join the 72h Studio</h1>
+      <h1>{t('studio.access.joinTitle')}</h1>
       <label>
-        Name or nickname <input name="name" autoComplete="nickname" required />
+        {t('studio.access.name')} <input name="name" autoComplete="nickname" required />
       </label>
       <label>
-        Email <input name="email" type="email" autoComplete="email" required />
+        {t('studio.access.email')} <input name="email" type="email" autoComplete="email" required />
       </label>
       <label>
-        Password <input name="password" type="password" autoComplete="new-password" minLength={6} required />
+        {t('studio.access.password')} <input name="password" type="password" autoComplete="new-password" minLength={6} required />
       </label>
       {error && <p className="error">{error}</p>}
-      <button disabled={busy}>Create account</button>
+      <button disabled={busy}>{t('studio.access.createAccount')}</button>
     </form>
   );
 }
