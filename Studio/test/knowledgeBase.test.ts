@@ -90,7 +90,7 @@ describe('the Knowledge Base tree', () => {
         kind: 'folder',
         id: blackout,
         name: 'Blackout',
-        children: [{ kind: 'card', id: card, title: 'No electricity' }],
+        children: [{ kind: 'card', id: card, title: 'No electricity', missing: ['cs', 'en'] }],
       },
     ]);
   });
@@ -106,7 +106,7 @@ describe('the Add action', () => {
 
     const kb = await loadKnowledgeBase(jana);
     expect(kb.cards.map((n) => n.id)).toEqual([folder, card]);
-    expect(kb.appTexts).toEqual([{ kind: 'appText', id: text, key: 'chat.send' }]);
+    expect(kb.appTexts).toEqual([{ kind: 'appText', id: text, key: 'chat.send', missing: ['cs', 'en'] }]);
     expect(kb.images).toEqual([]);
     expect(kb.assistantInstructions).toEqual({ kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS });
   });
@@ -367,7 +367,7 @@ describe('deleting', () => {
 
     await restoreVersion(jana, id, 2);
 
-    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Water' }]);
+    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Water', missing: ['cs', 'en'] }]);
     expect(await deletedItems(jana)).toEqual([]);
   });
 
@@ -380,7 +380,7 @@ describe('deleting', () => {
 
     await restoreVersion(jana, id, 2);
 
-    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Candles' }]);
+    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Candles', missing: ['cs', 'en'] }]);
   });
 
   it('refuses to delete a topic folder that still holds cards or folders', async () => {
@@ -415,7 +415,7 @@ describe('organising the tree', () => {
         id: blackout,
         name: 'Power cut',
         children: [
-          { kind: 'folder', id: water, name: 'Water', children: [{ kind: 'card', id: card, title: 'Boil water' }] },
+          { kind: 'folder', id: water, name: 'Water', children: [{ kind: 'card', id: card, title: 'Boil water', missing: ['cs', 'en'] }] },
         ],
       },
     ]);

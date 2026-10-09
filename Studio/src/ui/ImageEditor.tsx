@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { imageIdOf, imageUsage, type ImageContent, type ItemContent } from '../core';
+import { allLanguages, imageIdOf, imageUsage, withText, type ImageContent, type ItemContent, type LanguageSettings } from '../core';
 import { studio } from '../firebase';
-import { EDITING_LANGUAGE } from './CardEditor';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
+import { TextsPerLanguage } from './TextsPerLanguage';
 import { useItemEditor } from './useItemEditor';
 
 const isImage = (c: ItemContent): c is ImageContent => c.type === 'image';
@@ -15,12 +15,14 @@ function needsName(image: ImageContent): string | null {
 /** An image of the Images section: its name, what it shows, and the cards showing it. */
 export function ImageEditor({
   id,
+  languages,
   onSaved,
   onDeleted,
   onDirtyChange,
   onOpenCard,
 }: {
   id: string;
+  languages: LanguageSettings;
   onSaved: () => void;
   onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
@@ -38,12 +40,13 @@ export function ImageEditor({
     return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening image…</p>;
   }
 
-  const description = image.description[EDITING_LANGUAGE] ?? '';
+  const shown = allLanguages(languages.languages, Object.keys(image.description));
+  const description = image.description[languages.fallback] ?? Object.values(image.description)[0] ?? '';
 
   return (
     <div className="card-editor" onKeyDown={saveOnShortcut}>
       <div className="card-column">
-        <section className="card-sheet item-sheet" lang={EDITING_LANGUAGE}>
+        <section className="card-sheet item-sheet">
           <p className="card-place">Image</p>
           <img className="image-preview" src={image.url} alt={description} />
           <label htmlFor="image-name" className="item-label">
@@ -58,20 +61,12 @@ export function ImageEditor({
               editor.edit((c) => ({ ...c, name }));
             }}
           />
-          <label htmlFor="image-description" className="item-label">
-            What the image shows, read out to Citizens who cannot see it
-          </label>
-          <textarea
+          <p className="item-label">What the image shows, read out to Citizens who cannot see it</p>
+          <TextsPerLanguage
             id="image-description"
-            className="item-text"
-            value={description}
-            onChange={(e) => {
-              const text = e.target.value;
-              editor.edit((c) => {
-                const { [EDITING_LANGUAGE]: _old, ...others } = c.description;
-                return { ...c, description: text.trim() ? { ...others, [EDITING_LANGUAGE]: text } : others };
-              });
-            }}
+            texts={image.description}
+            languages={shown}
+            onChange={(language, text) => editor.edit((c) => ({ ...c, description: withText(c.description, language, text) }))}
           />
           <p className="item-label">Shown on</p>
           {usedBy && usedBy.length === 0 && <p className="hint">No card shows this image yet. Attach it in a card's Images.</p>}

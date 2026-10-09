@@ -1,24 +1,30 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import type { CardContent, CardVersion, ImageNode, ItemContent } from '../core';
-import { BodyEditor } from './BodyEditor';
+import { allLanguages, missingVersions, type CardContent, type CardVersion, type ImageNode, type ItemContent, type Language, type LanguageSettings } from '../core';
+import { BodyEditor, BodyView } from './BodyEditor';
 import { CardImages } from './CardImages';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
+import { languageName } from './format';
+import { LanguageBar } from './LanguageBar';
 import { useItemEditor } from './useItemEditor';
-
-/** The language cards are written in until the Studio has a language list (#19). */
-export const EDITING_LANGUAGE = 'cs';
 
 const isCard = (c: ItemContent): c is CardContent => c.type === 'card';
 
 function needsTitle(card: CardContent): string | null {
-  return Object.values(card.versions).some((v) => v.title.trim() === '') ? 'Give the card a title before saving.' : null;
+  const untitled = Object.entries(card.versions).find(([, v]) => v.title.trim() === '');
+  return untitled ? `Give the card a title in ${languageName(untitled[0])} before saving.` : null;
 }
 
-/** A Knowledge Card: header form (title, keywords, Tip, images) above the body editor, its history beside them. */
+const EMPTY_VERSION: CardVersion = { title: '', body: '', keywords: [] };
+
+/**
+ * A Knowledge Card: header form (title, keywords, Tip, images) above the body editor, its history beside them.
+ * One language is edited at a time; another can be shown beside it to translate from.
+ */
 export function CardEditor({
   id,
+  languages,
   folders,
   folderName,
   images,
@@ -28,6 +34,7 @@ export function CardEditor({
   onImagesChanged,
 }: {
   id: string;
+  languages: LanguageSettings;
   folders: FolderOption[];
   folderName: (id: string) => string | undefined;
   /** The Images section, to attach from; null until it has loaded. */
@@ -39,24 +46,43 @@ export function CardEditor({
 }) {
   const editor = useItemEditor({ id, accepts: isCard, validate: needsTitle, onSaved, onDeleted, onDirtyChange });
   const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
+  const [chosen, setChosen] = useState<Language | null>(null);
+  const [reference, setReference] = useState<Language | null>(null);
 
-  const language = card && !(EDITING_LANGUAGE in card.versions) ? (Object.keys(card.versions)[0] ?? EDITING_LANGUAGE) : EDITING_LANGUAGE;
-  const version: CardVersion = card?.versions[language] ?? { title: '', body: '', keywords: [] };
+  if (!item || !card) {
+    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening card…</p>;
+  }
+
+  const shown = allLanguages(languages.languages, Object.keys(card.versions));
+  // Until the Author picks one: the first language the card was saved in, so emptying that version does not switch away.
+  const language = chosen ?? shown.find((l) => l in item.content.versions) ?? shown[0];
+  const version = card.versions[language] ?? EMPTY_VERSION;
+  const beside = reference !== null && reference !== language ? reference : null;
 
   function edit(change: Partial<CardContent>) {
     editor.edit((c) => ({ ...c, ...change }));
   }
 
   function editVersion(change: Partial<CardVersion>) {
-    editor.edit((c) => ({ ...c, versions: { ...c.versions, [language]: { ...version, ...c.versions[language], ...change } } }));
-  }
-
-  if (!item || !card) {
-    return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">Opening card…</p>;
+    editor.edit((c) => {
+      const { [language]: was, ...others } = c.versions;
+      const next = { ...EMPTY_VERSION, ...was, ...change };
+      // A translation started and wiped out again is no version at all.
+      const empty = !next.title.trim() && !next.body.trim() && next.keywords.length === 0;
+      return { ...c, versions: empty ? others : { ...others, [language]: next } };
+    });
   }
 
   return (
-    <div className="card-editor" onKeyDown={saveOnShortcut}>
+    <div className={beside ? 'card-editor side-by-side' : 'card-editor'} onKeyDown={saveOnShortcut}>
+      <LanguageBar
+        languages={shown}
+        current={language}
+        missing={missingVersions(card, shown)}
+        onChange={setChosen}
+        reference={{ language: beside, onChange: setReference }}
+      />
+      {beside && <ReferenceSheet language={beside} version={card.versions[beside]} />}
       <div className="card-column">
         <article className={card.isTip ? 'card-sheet is-tip' : 'card-sheet'} lang={language}>
           <header className="card-head">
@@ -77,7 +103,7 @@ export function CardEditor({
               onChange={(e) => editVersion({ title: e.target.value.replace(/\s*\n\s*/g, ' ') })}
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
-            <Keywords keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
+            <Keywords key={language} keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
             <button
               type="button"
               role="switch"
@@ -99,7 +125,7 @@ export function CardEditor({
               onImagesChanged={onImagesChanged}
             />
           </header>
-          <BodyEditor key={revision} markdown={version.body} onChange={(body) => editVersion({ body })} />
+          <BodyEditor key={`${revision}-${language}`} markdown={version.body} onChange={(body) => editVersion({ body })} />
         </article>
         {conflict && (
           <ConflictPanel
@@ -131,6 +157,24 @@ export function CardEditor({
         onRestored={editor.restored}
       />
     </div>
+  );
+}
+
+/** A card's version in the language translated from, beside the one being edited; read only. */
+function ReferenceSheet({ language, version }: { language: Language; version: CardVersion | undefined }) {
+  return (
+    <section className="card-sheet reference-sheet" lang={language} aria-label={`The card in ${languageName(language)}`}>
+      <p className="card-place">{languageName(language)}</p>
+      {version ? (
+        <>
+          <h2 className="card-title">{version.title}</h2>
+          {version.keywords.length > 0 && <p className="reference-keywords">{version.keywords.join(', ')}</p>}
+          <BodyView key={version.body} markdown={version.body} />
+        </>
+      ) : (
+        <p className="hint">The card is not written in {languageName(language)} yet.</p>
+      )}
+    </section>
   );
 }
 

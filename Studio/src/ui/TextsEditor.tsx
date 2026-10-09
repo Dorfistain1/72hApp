@@ -1,7 +1,7 @@
-import type { AppTextContent, AssistantInstructionsContent, ItemContent } from '../core';
-import { EDITING_LANGUAGE } from './CardEditor';
+import { allLanguages, withText, type AppTextContent, type AssistantInstructionsContent, type ItemContent, type LanguageSettings } from '../core';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
+import { TextsPerLanguage } from './TextsPerLanguage';
 import { useItemEditor } from './useItemEditor';
 
 type TextsContent = AssistantInstructionsContent | AppTextContent;
@@ -11,11 +11,13 @@ const isTexts = (c: ItemContent): c is TextsContent => c.type === 'assistantInst
 /** The Assistant Instructions or one App Text: a text per language, saved with history. */
 export function TextsEditor({
   id,
+  languages,
   onSaved,
   onDeleted,
   onDirtyChange,
 }: {
   id: string;
+  languages: LanguageSettings;
   onSaved: () => void;
   onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
@@ -28,25 +30,21 @@ export function TextsEditor({
   }
 
   const isInstructions = content.type === 'assistantInstructions';
-  const text = content.texts[EDITING_LANGUAGE] ?? '';
+  const shown = allLanguages(languages.languages, Object.keys(content.texts));
 
   return (
     <div className="card-editor" onKeyDown={saveOnShortcut}>
       <div className="card-column">
-        <section className="card-sheet item-sheet" lang={EDITING_LANGUAGE}>
+        <section className="card-sheet item-sheet">
           {!isInstructions && <p className="card-place">App Text</p>}
           <h1 className="card-title">{isInstructions ? 'Assistant Instructions' : <code>{content.key}</code>}</h1>
-          <label htmlFor="item-text" className="item-label">
-            {isInstructions ? 'How the Assistant answers Citizens' : 'Wording shown in the app'}
-          </label>
-          <textarea
+          <p className="item-label">{isInstructions ? 'How the Assistant answers Citizens' : 'Wording shown in the app'}</p>
+          <TextsPerLanguage
             id="item-text"
-            className={isInstructions ? 'item-text long' : 'item-text'}
-            value={text}
-            onChange={(e) => {
-              const value = e.target.value;
-              editor.edit((c) => ({ ...c, texts: { ...c.texts, [EDITING_LANGUAGE]: value } }));
-            }}
+            texts={content.texts}
+            languages={shown}
+            long={isInstructions}
+            onChange={(language, text) => editor.edit((c) => ({ ...c, texts: withText(c.texts, language, text) }))}
           />
         </section>
         {conflict && (

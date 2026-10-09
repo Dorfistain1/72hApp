@@ -7,6 +7,7 @@ import {
   watchPresence,
   type EditingMember,
   type KnowledgeBaseTree,
+  type Language,
   type Member,
   type Presence,
   type TreeNode,
@@ -20,8 +21,11 @@ import { ReleasesPanel } from './ReleasesPanel';
 import { FolderPane } from './FolderPane';
 import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
+import { languageName } from './format';
+import { LanguagesPanel } from './LanguagesPanel';
 import { TeamPanel } from './TeamPanel';
 import { TextsEditor } from './TextsEditor';
+import { TranslateTexts } from './TranslateTexts';
 import { UploadImage } from './UploadImage';
 
 export type ItemKind = 'folder' | 'card' | 'assistantInstructions' | 'appText' | 'image';
@@ -32,6 +36,8 @@ type Pane =
   | { kind: 'deleted' }
   | { kind: 'devApp' }
   | { kind: 'releases' }
+  | { kind: 'languages' }
+  | { kind: 'translateTexts' }
   | { kind: 'item'; type: ItemKind; id: string };
 
 /** VS Code–like shell: tree on the left, editor pane on the right. */
@@ -134,6 +140,9 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         <button aria-current={pane.kind === 'devApp' ? 'page' : undefined} onClick={() => open({ kind: 'devApp' })}>
           <DevAppStatus draft={draftForDevApp} />
         </button>
+        <button aria-current={pane.kind === 'languages' ? 'page' : undefined} onClick={() => open({ kind: 'languages' })}>
+          Languages
+        </button>
         {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
             Releases
@@ -163,7 +172,9 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             Deleted items
           </button>
         </div>
-        {adding && <AddItem folders={folders} onAdded={added} onCancel={() => setAdding(false)} />}
+        {adding && tree && (
+          <AddItem language={tree.languages.languages[0]} folders={folders} onAdded={added} onCancel={() => setAdding(false)} />
+        )}
         {treeError && <p className="error">{treeError}</p>}
 
         <div className="tree-section">
@@ -212,6 +223,14 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 
         <div className="tree-section">
           <h2>App Texts</h2>
+          <button
+            type="button"
+            className="tree-add"
+            aria-current={pane.kind === 'translateTexts' ? 'page' : undefined}
+            onClick={() => open({ kind: 'translateTexts' })}
+          >
+            Translate…
+          </button>
         </div>
         {tree && tree.appTexts.length === 0 && <p className="hint tree-empty">No App Texts yet.</p>}
         {tree && (
@@ -220,6 +239,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
               <li key={t.id}>
                 <TreeLink id={t.id} selected={selected} editors={editing(t.id)} onOpen={openItem('appText')}>
                   <code>{t.key}</code>
+                  <Missing languages={t.missing} />
                 </TreeLink>
               </li>
             ))}
@@ -232,23 +252,31 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         {pane.kind === 'deleted' && <DeletedPanel onRestored={reload} />}
         {pane.kind === 'devApp' && <DevAppPanel draft={draftForDevApp} />}
         {pane.kind === 'releases' && <ReleasesPanel changes={changes} onRolledBack={reload} />}
-        {pane.kind === 'item' && pane.type === 'card' && (
+        {pane.kind === 'languages' && (
+          <LanguagesPanel settings={tree?.languages ?? null} isPublisher={member.role === 'publisher'} onChanged={reload} />
+        )}
+        {pane.kind === 'translateTexts' && tree && (
+          <TranslateTexts settings={tree.languages} onSaved={reload} onDirtyChange={setDirty} />
+        )}
+        {pane.kind === 'item' && pane.type === 'card' && tree && (
           <CardEditor
             key={pane.id}
             id={pane.id}
+            languages={tree.languages}
             folders={folders}
             folderName={folderName}
-            images={tree?.images ?? null}
+            images={tree.images}
             onSaved={reload}
             onDeleted={deleted}
             onDirtyChange={setDirty}
             onImagesChanged={reload}
           />
         )}
-        {pane.kind === 'item' && pane.type === 'image' && (
+        {pane.kind === 'item' && pane.type === 'image' && tree && (
           <ImageEditor
             key={pane.id}
             id={pane.id}
+            languages={tree.languages}
             onSaved={reload}
             onDeleted={deleted}
             onDirtyChange={setDirty}
@@ -258,8 +286,8 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         {pane.kind === 'item' && pane.type === 'folder' && (
           <FolderPane key={pane.id} id={pane.id} folders={folders} folderName={folderName} onSaved={reload} onDeleted={deleted} />
         )}
-        {pane.kind === 'item' && (pane.type === 'assistantInstructions' || pane.type === 'appText') && (
-          <TextsEditor key={pane.id} id={pane.id} onSaved={reload} onDeleted={deleted} onDirtyChange={setDirty} />
+        {pane.kind === 'item' && (pane.type === 'assistantInstructions' || pane.type === 'appText') && tree && (
+          <TextsEditor key={pane.id} id={pane.id} languages={tree.languages} onSaved={reload} onDeleted={deleted} onDirtyChange={setDirty} />
         )}
         {pane.kind === 'empty' && <p className="hint">Select an item in the tree.</p>}
       </main>
@@ -279,6 +307,18 @@ function EditingNotice({ editors }: { editors: EditingMember[] }) {
     <p className="editing-notice" role="status">
       {editingPhrase(editors)} this too.
     </p>
+  );
+}
+
+/** After an item in the tree: the languages it is not translated into yet. */
+function Missing({ languages }: { languages: Language[] }) {
+  if (languages.length === 0) return null;
+  const names = languages.map(languageName).join(', ');
+  return (
+    <span className="tree-missing" title={`Not translated into ${names} yet`}>
+      <span aria-hidden="true">{languages.join(' ')}</span>
+      <span className="visually-hidden">, not translated into {names} yet</span>
+    </span>
   );
 }
 
@@ -340,6 +380,7 @@ function Nodes({
           <li key={n.id}>
             <TreeLink id={n.id} selected={selected} editors={editing(n.id)} onOpen={(id) => onOpen('card', id)}>
               {n.title}
+              <Missing languages={n.missing} />
             </TreeLink>
           </li>
         ),

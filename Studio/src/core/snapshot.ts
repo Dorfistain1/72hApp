@@ -169,7 +169,8 @@ interface Wire {
 
 const HASH = /^sha256:[0-9a-f]{64}$/;
 const SHA256_HEX = /^[0-9a-f]{64}$/;
-const LANGUAGE_CODE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
+/** A language code the snapshot contract accepts, e.g. `cs` or `pt-BR`. */
+export const LANGUAGE_CODE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 // Ids become file names and Skill names on the phone, so keep them simple.
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const URL = /^https?:\/\/\S+$/;

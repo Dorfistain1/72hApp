@@ -11,7 +11,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
-import type { SnapshotCard, SnapshotImage } from './snapshot';
+import { byCodePoint, type SnapshotCard, type SnapshotImage } from './snapshot';
 import type { Studio } from './studio';
 
 /** A language code from the Knowledge Base's language list, e.g. `cs`. */
@@ -68,10 +68,28 @@ export interface ImageContent {
   description: Record<Language, string>;
 }
 
-export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent | ImageContent;
+/** Which languages the Knowledge Base offers, in the language picker's order, and its Fallback Language. */
+export interface LanguageSettings {
+  languages: Language[];
+  /** One of `languages`. */
+  fallback: Language;
+}
+
+/** The language settings: one fixed item, changed only by Publishers. */
+export interface LanguagesContent extends LanguageSettings {
+  type: 'languages';
+}
+
+export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent | ImageContent | LanguagesContent;
 
 /** The id of the one Assistant Instructions item. Ids with `:` never clash with card ids. */
 export const ASSISTANT_INSTRUCTIONS = 'assistant:instructions';
+
+/** The id of the one language settings item. */
+export const LANGUAGE_SETTINGS = 'settings:languages';
+
+/** The language settings until a Publisher first changes them. */
+export const DEFAULT_LANGUAGES: LanguageSettings = { languages: ['cs', 'en'], fallback: 'en' };
 
 /** What the Add action creates; each type lands in its own section. */
 export type NewItem =
@@ -84,7 +102,13 @@ export type HistoryAction = 'create' | 'save' | 'restore' | 'delete';
 
 export type TreeNode =
   | { kind: 'folder'; id: string; name: string; children: TreeNode[] }
-  | { kind: 'card'; id: string; title: string };
+  | {
+      kind: 'card';
+      id: string;
+      title: string;
+      /** The languages the card has no finished version in (a title and a body), in the languages' order. */
+      missing: Language[];
+    };
 
 /** An image as the Images section lists it. */
 export interface ImageNode {
@@ -103,7 +127,9 @@ export interface KnowledgeBaseTree {
   cards: TreeNode[];
   images: ImageNode[];
   assistantInstructions: { kind: 'assistantInstructions'; id: typeof ASSISTANT_INSTRUCTIONS };
-  appTexts: { kind: 'appText'; id: string; key: string }[];
+  /** `missing`: the languages the App Text has no wording in. */
+  appTexts: { kind: 'appText'; id: string; key: string; missing: Language[] }[];
+  languages: LanguageSettings;
 }
 
 /** An item of the Draft as last saved. */
@@ -242,6 +268,7 @@ export async function loadItem(studio: Studio, id: string): Promise<Item> {
   if (!snapshot.exists()) {
     // The Assistant Instructions always exist, empty until first saved.
     if (id === ASSISTANT_INSTRUCTIONS) return { id, content: { type: 'assistantInstructions', texts: {} }, version: 0, deleted: false };
+    if (id === LANGUAGE_SETTINGS) return { id, content: { type: 'languages', ...DEFAULT_LANGUAGES }, version: 0, deleted: false };
     throw new ItemNotFoundError(id);
   }
   return toItem(id, snapshot.data());
@@ -328,6 +355,7 @@ export class FolderNotEmptyError extends Error {
 /** Deletes an item: it leaves the tree, and the deletion is recorded in its history so it can be restored. */
 export async function deleteItem(studio: Studio, id: string): Promise<void> {
   if (id === ASSISTANT_INSTRUCTIONS) throw new Error('The Assistant Instructions cannot be deleted.');
+  if (id === LANGUAGE_SETTINGS) throw new Error('The language settings cannot be deleted.');
   const { content } = await loadItem(studio, id);
   if (content.type === 'folder') {
     const inside = (await liveItems(studio)).some(
@@ -386,6 +414,8 @@ export function itemLabel(id: string, content: ItemContent): string {
       return 'Assistant Instructions';
     case 'image':
       return content.name;
+    case 'languages':
+      return 'Languages';
   }
 }
 
@@ -442,8 +472,13 @@ async function memberNames(studio: Studio): Promise<Map<string, string>> {
 /** The current Draft, arranged as the tree's sections. Deleted items are left out. */
 export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTree> {
   const live = await liveItems(studio);
+  const languages = languagesOf(live);
   const appTexts = live
-    .flatMap((i) => (i.content.type === 'appText' ? [{ kind: 'appText' as const, id: i.id, key: i.content.key }] : []))
+    .flatMap((i) =>
+      i.content.type === 'appText'
+        ? [{ kind: 'appText' as const, id: i.id, key: i.content.key, missing: missingTexts(i.content.texts, languages.languages) }]
+        : [],
+    )
     .sort((a, b) => a.key.localeCompare(b.key));
   const images = live
     .flatMap((i) =>
@@ -453,11 +488,28 @@ export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTr
     )
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
   return {
-    cards: children(live, null),
+    cards: children(live, null, languages.languages),
     images,
     assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
     appTexts,
+    languages,
   };
+}
+
+/** The language settings among the Draft's `live` items. */
+export function languagesOf(live: Item[]): LanguageSettings {
+  const c = live.find((i) => i.id === LANGUAGE_SETTINGS)?.content;
+  return c?.type === 'languages' ? { languages: c.languages, fallback: c.fallback } : DEFAULT_LANGUAGES;
+}
+
+/** The `languages` a card has no finished version in: one with a title and a body. */
+export function missingVersions(card: CardContent, languages: Language[]): Language[] {
+  return languages.filter((l) => !card.versions[l]?.title.trim() || !card.versions[l]?.body.trim());
+}
+
+/** The `languages` with no text among `texts`. */
+export function missingTexts(texts: Record<Language, string>, languages: Language[]): Language[] {
+  return languages.filter((l) => !texts[l]?.trim());
 }
 
 /** The Draft's Knowledge Cards as the snapshot contract lists them. */
@@ -563,9 +615,20 @@ export async function describeImage(studio: Studio, imageId: string, language: L
   const id = imageItemId(imageId);
   const { content, version } = await loadItem(studio, id);
   if (content.type !== 'image') throw new Error(`"${id}" is not an image.`);
-  const { [language]: _replaced, ...others } = content.description;
-  const text = description.trim();
-  await save(studio, id, { ...content, description: text ? { ...others, [language]: text } : others }, 'save', { openedVersion: version });
+  await save(studio, id, { ...content, description: withText(content.description, language, description.trim()) }, 'save', {
+    openedVersion: version,
+  });
+}
+
+/** `texts` with `language` set to `text`; blank text removes the language. */
+export function withText(texts: Record<Language, string>, language: Language, text: string): Record<Language, string> {
+  const { [language]: _replaced, ...others } = texts;
+  return text.trim() ? { ...others, [language]: text } : others;
+}
+
+/** The Knowledge Base's `languages`, then any other in `used`, in code point order: how languages are listed everywhere. */
+export function allLanguages(languages: Language[], used: Iterable<Language>): Language[] {
+  return [...languages, ...[...new Set(used)].filter((l) => !languages.includes(l)).sort(byCodePoint)];
 }
 
 /** The cards showing an image, by title. */
@@ -596,15 +659,15 @@ export async function liveItems(studio: Studio): Promise<Item[]> {
 }
 
 /** Folders first, then cards; each alphabetically. */
-function children(live: Item[], parent: string | null): TreeNode[] {
+function children(live: Item[], parent: string | null, languages: Language[]): TreeNode[] {
   const folders: TreeNode[] = [];
   const cards: TreeNode[] = [];
   for (const item of live) {
     const c = item.content;
     if (c.type === 'folder' && c.parent === parent) {
-      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id) });
+      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id, languages) });
     } else if (c.type === 'card' && c.folder === parent) {
-      cards.push({ kind: 'card', id: item.id, title: cardTitle(c) ?? item.id });
+      cards.push({ kind: 'card', id: item.id, title: cardTitle(c) ?? item.id, missing: missingVersions(c, languages) });
     }
   }
   const label = (n: TreeNode) => (n.kind === 'folder' ? n.name : n.title);

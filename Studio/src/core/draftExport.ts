@@ -1,14 +1,8 @@
 import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
-import { ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, liveItems, type Item, type Language } from './knowledgeBase';
+import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, type Item, type Language } from './knowledgeBase';
 import { byCodePoint, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard } from './snapshot';
 import type { Studio } from './studio';
-
-/** The languages every Draft offers, in the language picker's order, until Publishers manage them (#19). */
-export const DRAFT_LANGUAGES: Language[] = ['cs', 'en'];
-
-/** The Fallback Language, until Publishers set it (#19). */
-export const FALLBACK_LANGUAGE: Language = 'en';
 
 /** Firestore keeps at most 1 MiB per document; the snapshot shares it with a few small fields. */
 export const MAX_SNAPSHOT_BYTES = 1_000_000;
@@ -71,14 +65,16 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
     ...cards.flatMap((c) => Object.keys(c.versions)),
     ...images.flatMap((m) => Object.keys(m.description)),
   ]);
-  const languages = [...DRAFT_LANGUAGES, ...[...used].filter((l) => !DRAFT_LANGUAGES.includes(l)).sort()];
+  // The Publishers' languages, in their order; a language some text is in but they never added comes after.
+  const settings = languagesOf(live);
+  const languages = allLanguages(settings.languages, used);
 
   const kind = releaseNumber === undefined ? { kind: 'draft' as const } : { kind: 'release' as const, releaseNumber };
   const unhashed: Omit<Snapshot, 'hash'> = {
     formatVersion: SNAPSHOT_FORMAT_VERSION,
     ...kind,
     languages,
-    fallbackLanguage: FALLBACK_LANGUAGE,
+    fallbackLanguage: settings.fallback,
     assistantInstructions,
     appTexts: sortedKeys(appTexts),
     images: images.sort(byId),

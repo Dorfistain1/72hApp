@@ -148,3 +148,16 @@ Not run on the A55 yet.
 - [ ] **Offline.** Open `prod` in airplane mode. Expected: no dialog, no error.
 - [ ] **Never half-replaced.** Cut a newer Release, start the download and switch on airplane mode during it. Expected: "The download failed. The guidance you had stays."; answers still follow the previous Release; the badge stays.
 - [ ] **dev never asks.** `dev` shows no Release dialog or badge; its Sync button still Syncs the Draft.
+
+## #19 Translations
+
+Studio checks run locally with `npm run dev` (signed in as the dev Publisher); the phone checks Sync the Draft as in #17.
+
+Not run yet.
+
+- [ ] **Languages.** Open Languages in the top bar. Expected: Czech (cs) and English (en), English marked as the Fallback Language. As an Author the page has no controls, only "Only a Publisher adds languages…".
+- [ ] **Add a language.** As a Publisher type `uk` and Add language. Expected: "Ukrainian (uk) added…"; every card and App Text in the tree gets an orange `uk` mark. `Ukrainian` or `en` again is refused with a message.
+- [ ] **Fallback Language.** Set it to Czech. Expected: the list marks Czech; Releases lists "Fallback Language: cs" among the changes. Set it back to English.
+- [ ] **Card side by side.** Open a card. Expected: a tab per language, missing ones dashed orange. Pick Czech in "Beside it" and the `uk` tab. Expected: the Czech card read-only on the left, an empty Ukrainian card on the right. Write a title and body, save. Expected: the `uk` mark leaves the card in the tree.
+- [ ] **App Texts side by side.** App Texts → Translate…, from Czech into Ukrainian. Expected: one row per App Text, Czech on the left, empty orange fields on the right, "N of M App Texts not translated". Translate two, Save translations. Expected: those rows lose the orange; "Only those not translated yet" hides them.
+- [ ] **On the phone.** Sync the `dev` app. Expected: the language picker offers Українська; picking it shows the two translated App Texts in Ukrainian and everything else in English; a question about the translated card is answered from its Ukrainian version.

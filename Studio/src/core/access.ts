@@ -98,6 +98,19 @@ export async function signIn(studio: Studio, email: string, password: string): P
   return member;
 }
 
+/** Only a Publisher manages languages, cuts Releases and rolls the Draft back. */
+export class NotAPublisherError extends Error {
+  constructor() {
+    super('Only a Publisher can do this.');
+    this.name = 'NotAPublisherError';
+  }
+}
+
+/** Throws [NotAPublisherError] unless a Publisher is signed in. */
+export async function requirePublisher(studio: Studio): Promise<void> {
+  if ((await currentMember(studio))?.role !== 'publisher') throw new NotAPublisherError();
+}
+
 /**
  * The team member signed in in this browser, or null when nobody is.
  * Signs out and throws when the account was removed or has no profile.

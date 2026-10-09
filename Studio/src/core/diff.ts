@@ -66,6 +66,11 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
         ['File', content.url],
         ...Object.entries(content.description).map(([language, text]): [string, string] => [`Description (${language})`, text]),
       ];
+    case 'languages':
+      return [
+        ['Languages', content.languages.join('\n')],
+        ['Fallback Language', content.fallback],
+      ];
   }
 }
 

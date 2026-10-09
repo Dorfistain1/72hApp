@@ -73,7 +73,7 @@ service cloud.firestore {
     }
 
     // The Draft: one document per item (topic folder, Knowledge Card,
-    // Assistant Instructions, App Text). Every save writes the item and a
+    // Assistant Instructions, App Text, image, language settings). Every save writes the item and a
     // history entry holding the same content, together; items are never
     // erased (a deletion is a save with `deleted`), history never changes.
     match /draft/kb/items/{id} {
@@ -101,11 +101,20 @@ service cloud.firestore {
           && recorded.deleted == saved.deleted;
       }
 
+      // Only Publishers decide which languages the Knowledge Base offers, in
+      // the one language settings item, which holds nothing else.
+      function mayWrite() {
+        let isSettings = id == 'settings:languages';
+        let holdsSettings = request.resource.data.content.type == 'languages';
+        return isSettings == holdsSettings && (!isSettings || isPublisher());
+      }
+
       allow read: if isMember();
-      allow create: if isMember() && isRecordedSave(1);
+      allow create: if isMember() && isRecordedSave(1) && mayWrite();
       allow update: if isMember()
         && isRecordedSave(resource.data.version + 1)
-        && request.resource.data.content.type == resource.data.content.type;
+        && request.resource.data.content.type == resource.data.content.type
+        && mayWrite();
       allow delete: if false;
 
       match /history/{version} {

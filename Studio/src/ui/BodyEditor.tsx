@@ -55,3 +55,15 @@ export function BodyEditor({ markdown, onChange }: { markdown: string; onChange:
     </div>
   );
 }
+
+/** A card's body shown as the Citizen reads it, not editable. Remount it (new `key`) to show other content. */
+export function BodyView({ markdown }: { markdown: string }) {
+  const editor = useEditor({
+    extensions: [StarterKit.configure({ code: false, codeBlock: false, link: false, underline: false, strike: false }), Markdown],
+    content: markdown,
+    contentType: 'markdown',
+    editable: false,
+    editorProps: { attributes: { class: 'body-text' } },
+  });
+  return <EditorContent editor={editor} />;
+}

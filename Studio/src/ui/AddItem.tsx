@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from 'react';
-import { addItem, ItemExistsError, type NewItem } from '../core';
+import { addItem, ItemExistsError, type Language, type NewItem } from '../core';
 import { studio } from '../firebase';
-import { EDITING_LANGUAGE } from './CardEditor';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import type { ItemKind } from './Shell';
 
@@ -13,12 +12,14 @@ const TYPES: { type: AddType; label: string; field: string }[] = [
   { type: 'appText', label: 'App Text', field: 'Key' },
 ];
 
-/** The Add action: choose a type, name the item; it lands in its own section. */
+/** The Add action: choose a type, name the item; it lands in its own section. A new card is written in `language`. */
 export function AddItem({
+  language,
   folders,
   onAdded,
   onCancel,
 }: {
+  language: Language;
   folders: FolderOption[];
   onAdded: (type: ItemKind, id: string) => void;
   onCancel: () => void;
@@ -35,7 +36,7 @@ export function AddItem({
     if (!text) return;
     const item: NewItem =
       type === 'card'
-        ? { type, folder, language: EDITING_LANGUAGE, title: text }
+        ? { type, folder, language, title: text }
         : type === 'folder'
           ? { type, name: text, parent: folder }
           : { type, key: text };

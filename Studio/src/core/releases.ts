@@ -10,7 +10,7 @@ import {
   type DocumentData,
   type Timestamp,
 } from 'firebase/firestore';
-import { currentMember, listMembers, memberName } from './access';
+import { listMembers, memberName, requirePublisher } from './access';
 import { DraftNotReadyError, MAX_SNAPSHOT_BYTES, snapshotOf } from './draftExport';
 import { liveItems, type HistoryAction, type Item, type ItemContent } from './knowledgeBase';
 import { byCodePoint, canonicalJson, type Snapshot, type SnapshotCard } from './snapshot';
@@ -35,14 +35,6 @@ export interface ReleasePreview {
   changes: string[];
   /** Unfinished work the Release leaves out, as in the dev app's Draft. */
   leftOut: string[];
-}
-
-/** Only a Publisher cuts Releases and rolls the Draft back. */
-export class NotAPublisherError extends Error {
-  constructor() {
-    super('Only a Publisher can do this.');
-    this.name = 'NotAPublisherError';
-  }
 }
 
 /** The Draft holds nothing new since the previous Release. */
@@ -256,10 +248,6 @@ function compare<T>(
 
 function same(a: unknown, b: unknown): boolean {
   return canonicalJson(a ?? null) === canonicalJson(b ?? null);
-}
-
-async function requirePublisher(studio: Studio): Promise<void> {
-  if ((await currentMember(studio))?.role !== 'publisher') throw new NotAPublisherError();
 }
 
 async function memberNames(studio: Studio): Promise<Map<string, string>> {
