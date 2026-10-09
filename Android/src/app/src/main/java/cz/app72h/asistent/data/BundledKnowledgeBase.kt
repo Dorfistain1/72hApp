@@ -17,12 +17,23 @@
 package cz.app72h.asistent.data
 
 /**
- * The Knowledge Base built into the APK, so the app works from first launch with no Sync.
- * Format: `contract/snapshot.md` at the repo root. For now it holds sample Knowledge Cards only.
+ * The Knowledge Bases built into the APK, so the app works from first launch with no Sync.
+ * Format: `contract/snapshot.md` at the repo root.
+ *
+ * - The latest Release, which the build fetches from the Studio (`bundleLatestRelease` in
+ *   `app/build.gradle.kts`); absent while no Release has been cut or no Studio is set up.
+ * - The sample Knowledge Base (Release 0), kept in the sources: sample Knowledge Cards and every
+ *   App Text the app shows in cs and en. The app answers from it when there is no Release, and
+ *   always takes from it an App Text that a Release lacks.
  */
-const val BUNDLED_KNOWLEDGE_BASE_DIR = "knowledge_base"
+class BundledKnowledgeBaseDir(val dir: String) {
+  val snapshot: String
+    get() = "$dir/snapshot.json"
 
-const val BUNDLED_SNAPSHOT_ASSET = "$BUNDLED_KNOWLEDGE_BASE_DIR/snapshot.json"
+  /** Images are stored under their image id, without a file extension. */
+  fun image(imageId: String) = "$dir/images/$imageId"
+}
 
-/** Images are stored under their image id, without a file extension. */
-fun bundledImageAsset(imageId: String) = "$BUNDLED_KNOWLEDGE_BASE_DIR/images/$imageId"
+val BUNDLED_RELEASE = BundledKnowledgeBaseDir("knowledge_base")
+
+val SAMPLE_KNOWLEDGE_BASE = BundledKnowledgeBaseDir("knowledge_base_sample")

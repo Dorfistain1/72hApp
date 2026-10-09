@@ -131,3 +131,20 @@ Not run on the A55 yet.
 - [ ] **Failure keeps the Knowledge Base.** Stop `npm run dev`, then tap Sync. Expected: "Sync failed, nothing changed: …"; questions are still answered from the Draft synced before.
 - [ ] **Survives a restart.** Force-stop `dev` and reopen. Expected: the Sync dialog still shows the synced Draft's code and time.
 - [ ] **prod has no Sync.** In `prod`, the chat's top bar has no Sync button.
+
+## #18 Releases and Citizen updates
+
+`prod` may not use plain HTTP, so these run against a real Firebase project (`studio.firebaseProjectId` set), not the local emulators. The Studio checks (Releases, rollback) also run locally with `npm run dev`.
+
+Not run on the A55 yet.
+
+- [ ] **First Release.** As a Publisher, open Releases. Expected: "Release 1" with "First Release: … Knowledge Cards, …" and the unfinished items it leaves out. Cut it. Expected: it is listed under Earlier Releases with your name.
+- [ ] **What changed.** Edit a card, add an App Text. Expected: Releases shows "Release 2" listing exactly those changes. With no change since the last Release it says "Nothing changed since Release N" and offers no cut button.
+- [ ] **Authors cannot.** As an Author there is no Releases button.
+- [ ] **Roll back.** Change a card's body and delete another card, then "Roll the Draft back to this" on Release 1. Expected: both cards are as in Release 1; each card's history shows the restore.
+- [ ] **Bundled in the APK.** Build `prod` (`./gradlew :app:installProdDebug -Pstudio.firebaseProjectId=<id>`). Expected: the build says "The APK bundles Release N"; in airplane mode a fresh install answers from that Release.
+- [ ] **Asked once at launch.** Cut a newer Release, then open `prod` online. Expected: "New guidance" dialog. Tap Later. Expected: no dialog on the next launches, only a badge (cloud icon with a dot) in the chat's top bar, or on the Tips screen.
+- [ ] **Download.** Tap the badge, then Download. Expected: "The guidance is up to date."; the badge is gone; answers follow the new Release.
+- [ ] **Offline.** Open `prod` in airplane mode. Expected: no dialog, no error.
+- [ ] **Never half-replaced.** Cut a newer Release, start the download and switch on airplane mode during it. Expected: "The download failed. The guidance you had stays."; answers still follow the previous Release; the badge stays.
+- [ ] **dev never asks.** `dev` shows no Release dialog or badge; its Sync button still Syncs the Draft.

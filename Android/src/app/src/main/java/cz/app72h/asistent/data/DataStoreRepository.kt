@@ -46,6 +46,11 @@ interface DataStoreRepository {
 
   fun saveAppLanguage(language: String)
 
+  /** The hash of the Release the Citizen postponed; null if none. */
+  fun readPostponedRelease(): String?
+
+  fun savePostponedRelease(hash: String)
+
   fun addSkill(skill: Skill)
 
   fun setSkills(skills: List<Skill>)
@@ -109,6 +114,15 @@ class DefaultDataStoreRepository(
   override fun saveAppLanguage(language: String) {
     runBlocking {
       dataStore.updateData { settings -> settings.toBuilder().setAppLanguage(language).build() }
+    }
+  }
+
+  override fun readPostponedRelease(): String? =
+    runBlocking { dataStore.data.first().postponedRelease.ifEmpty { null } }
+
+  override fun savePostponedRelease(hash: String) {
+    runBlocking {
+      dataStore.updateData { settings -> settings.toBuilder().setPostponedRelease(hash).build() }
     }
   }
 

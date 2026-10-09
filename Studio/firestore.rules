@@ -124,8 +124,10 @@ service cloud.firestore {
 
     // Snapshots in the contract format (contract/snapshot.md), which the apps
     // Sync without signing in. `draft` is the Draft as the Studio last
-    // exported it; any member writes it, in their own name, now. The app
-    // validates every snapshot, so the rules only check the document's shape.
+    // exported it; any member writes it, in their own name, now. `release` is
+    // the latest Release, which the prod app Syncs: it moves only together
+    // with a new Release, holding exactly that Release. The app validates
+    // every snapshot, so the rules only check the documents' shape.
     match /snapshots/{id} {
       allow read: if true;
       allow create, update: if id == 'draft'
@@ -135,7 +137,66 @@ service cloud.firestore {
         && request.resource.data.hash is string
         && request.resource.data.exportedBy == request.auth.uid
         && request.resource.data.exportedAt == request.time;
+      allow create, update: if id == 'release'
+        && isPublisher()
+        && request.resource.data.keys().hasOnly(['snapshot', 'hash', 'releaseNumber', 'exportedBy', 'exportedAt'])
+        && request.resource.data.releaseNumber is int
+        && isNewRelease(request.resource.data.releaseNumber)
+        && request.resource.data.hash == getAfter(release(request.resource.data.releaseNumber)).data.hash
+        && request.resource.data.snapshot == getAfter(releasePart(request.resource.data.releaseNumber, 'snapshot')).data.json
+        && request.resource.data.exportedBy == request.auth.uid
+        && request.resource.data.exportedAt == request.time;
       allow delete: if false;
+    }
+
+    function latestRelease() {
+      return /databases/$(database)/documents/snapshots/release;
+    }
+
+    function release(number) {
+      return /databases/$(database)/documents/releases/$(string(number));
+    }
+
+    function releasePart(number, part) {
+      return /databases/$(database)/documents/releases/$(string(number))/parts/$(part);
+    }
+
+    // A Release written by this very request: it did not exist before, it does after.
+    function isNewRelease(number) {
+      return !exists(release(number)) && existsAfter(release(number));
+    }
+
+    // Releases are numbered 1, 2, 3… (0 is the sample built into the APK) and,
+    // once cut, never changed or deleted. Each is cut together with its parts
+    // (`snapshot`: as the apps get it, `draft`: the Draft's items, for rolling
+    // back) and with `snapshots/release` pointing at it.
+    match /releases/{number} {
+      allow read: if isMember();
+      allow create: if isPublisher()
+        && request.resource.data.keys().hasOnly(['number', 'hash', 'changes', 'cutBy', 'cutAt'])
+        && request.resource.data.number is int
+        && number == string(request.resource.data.number)
+        && ((!exists(latestRelease()) && request.resource.data.number == 1)
+          || (exists(latestRelease()) && get(latestRelease()).data.releaseNumber + 1 == request.resource.data.number))
+        && getAfter(latestRelease()).data.releaseNumber == request.resource.data.number
+        && existsAfter(releasePart(request.resource.data.number, 'snapshot'))
+        && existsAfter(releasePart(request.resource.data.number, 'draft'))
+        && request.resource.data.hash is string
+        && request.resource.data.changes is list
+        && request.resource.data.cutBy == request.auth.uid
+        && request.resource.data.cutAt == request.time;
+      allow update, delete: if false;
+
+      match /parts/{part} {
+        allow read: if isMember();
+        allow create: if isPublisher()
+          && part in ['snapshot', 'draft']
+          && request.resource.data.keys().hasOnly(['json'])
+          && request.resource.data.json is string
+          && !exists(/databases/$(database)/documents/releases/$(number))
+          && existsAfter(/databases/$(database)/documents/releases/$(number));
+        allow update, delete: if false;
+      }
     }
   }
 }

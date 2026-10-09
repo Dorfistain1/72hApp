@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:79f0bdf64492d4da4cd53142d3045a3c1d5c8bfe54bec8f55600c6a6b40cd4ce",
+  "hash": "sha256:232430e1abaa08e9e6d328eabaa89ce70f979714f8b897e176a4c2b5fe288a80",
   "languages": [
     "cs",
     "en"
@@ -556,6 +556,34 @@
     "battery.low": {
       "cs": "Baterie je skoro vybitá ({percent} %). Šetřete ji: ztlumte jas obrazovky, ptejte se jen na to nejnutnější, nechte zapnuté zkracování odpovědí a zapněte úsporný režim telefonu.",
       "en": "The battery is almost empty ({percent} %). Save it: dim the screen, ask only what you need, keep answer shortening on and switch on the phone's power saving mode."
+    },
+    "release.updateTitle": {
+      "cs": "Nové informace",
+      "en": "New guidance"
+    },
+    "release.updateMessage": {
+      "cs": "Jsou k dispozici aktualizované krizové návody. Stáhnout je teď? Stažení potřebuje internet.",
+      "en": "Updated crisis guidance is available. Download it now? This needs the internet."
+    },
+    "release.updateLater": {
+      "cs": "Později",
+      "en": "Later"
+    },
+    "release.updating": {
+      "cs": "Stahuji návody…",
+      "en": "Downloading the guidance…"
+    },
+    "release.updated": {
+      "cs": "Návody jsou aktuální.",
+      "en": "The guidance is up to date."
+    },
+    "release.updateFailed": {
+      "cs": "Stažení se nepovedlo. Dosavadní návody zůstávají. Zkuste to později.",
+      "en": "The download failed. The guidance you had stays. Try again later."
+    },
+    "release.updateBadge": {
+      "cs": "Nové informace ke stažení",
+      "en": "New guidance to download"
     }
   },
   "images": [

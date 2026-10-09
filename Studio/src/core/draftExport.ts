@@ -1,6 +1,6 @@
 import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
-import { ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, liveItems, type Language } from './knowledgeBase';
+import { ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, liveItems, type Item, type Language } from './knowledgeBase';
 import { byCodePoint, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard } from './snapshot';
 import type { Studio } from './studio';
 
@@ -11,7 +11,7 @@ export const DRAFT_LANGUAGES: Language[] = ['cs', 'en'];
 export const FALLBACK_LANGUAGE: Language = 'en';
 
 /** Firestore keeps at most 1 MiB per document; the snapshot shares it with a few small fields. */
-const MAX_SNAPSHOT_BYTES = 1_000_000;
+export const MAX_SNAPSHOT_BYTES = 1_000_000;
 
 /** The Draft cannot be exported yet; `problems` say what to fix. */
 export class DraftNotReadyError extends Error {
@@ -34,7 +34,14 @@ export interface DraftSnapshot {
  * the rest still reaches the dev app. Only empty Assistant Instructions stop the export.
  */
 export async function draftSnapshot(studio: Studio): Promise<DraftSnapshot> {
-  const live = await liveItems(studio);
+  return snapshotOf(await liveItems(studio));
+}
+
+/**
+ * The Draft's `live` items as a snapshot: a Draft's, or with `releaseNumber` that Release's.
+ * Unfinished work is left out and listed, as in [draftSnapshot].
+ */
+export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<DraftSnapshot> {
   const leftOut: string[] = [];
 
   const instructionsItem = live.find((i) => i.id === ASSISTANT_INSTRUCTIONS)?.content;
@@ -66,9 +73,10 @@ export async function draftSnapshot(studio: Studio): Promise<DraftSnapshot> {
   ]);
   const languages = [...DRAFT_LANGUAGES, ...[...used].filter((l) => !DRAFT_LANGUAGES.includes(l)).sort()];
 
+  const kind = releaseNumber === undefined ? { kind: 'draft' as const } : { kind: 'release' as const, releaseNumber };
   const unhashed: Omit<Snapshot, 'hash'> = {
     formatVersion: SNAPSHOT_FORMAT_VERSION,
-    kind: 'draft',
+    ...kind,
     languages,
     fallbackLanguage: FALLBACK_LANGUAGE,
     assistantInstructions,
@@ -76,9 +84,9 @@ export async function draftSnapshot(studio: Studio): Promise<DraftSnapshot> {
     images: images.sort(byId),
     cards: cards.sort(byId),
   };
-  // The hash right after the kind, where a reader of the JSON looks for it.
-  const { formatVersion, kind, ...rest } = unhashed;
-  const snapshot: Snapshot = { formatVersion, kind, hash: await snapshotHash(unhashed), ...rest };
+  // The hash right after the kind (and number), where a reader of the JSON looks for it.
+  const { formatVersion, kind: _kind, releaseNumber: _number, ...rest } = unhashed;
+  const snapshot: Snapshot = { formatVersion, ...kind, hash: await snapshotHash(unhashed), ...rest };
 
   // Whatever else the contract refuses (e.g. an image id from before the rules) is not guessed away.
   const errors = validateSnapshot(snapshot);

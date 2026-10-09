@@ -29,11 +29,11 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** The APK must always contain a valid Knowledge Base with its images. */
+/** The APK must always contain a valid sample Knowledge Base with its images and every App Text. */
 class BundledKnowledgeBaseTest {
   private val kb: KnowledgeBase =
     // As prod loads it, so a bundled Draft fails here, not on a Citizen's phone.
-    when (val result = loadSnapshot(asset(BUNDLED_SNAPSHOT_ASSET).readText(), Flavour.PROD)) {
+    when (val result = loadSnapshot(asset(SAMPLE_KNOWLEDGE_BASE.snapshot).readText(), Flavour.PROD)) {
       is SnapshotResult.Loaded -> result.knowledgeBase
       is SnapshotResult.Rejected -> fail("bundled snapshot rejected: ${result.errors}") as Nothing
     }
@@ -71,7 +71,7 @@ class BundledKnowledgeBaseTest {
   @Test
   fun everyImageIsBundledWithTheRightContent() {
     for (image in kb.images) {
-      val file = asset(bundledImageAsset(image.id))
+      val file = asset(SAMPLE_KNOWLEDGE_BASE.image(image.id))
       assertTrue("missing $file", file.isFile)
       assertEquals(image.id, image.sha256, sha256(file.readBytes()))
     }

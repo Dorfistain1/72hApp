@@ -18,16 +18,17 @@ package cz.app72h.asistent.core
 
 import java.io.File
 import java.io.IOException
+import java.net.HttpURLConnection
+import java.net.URL
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
-import java.security.MessageDigest
 import java.util.UUID
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-/** Where Sync reads the latest Knowledge Base from: the Draft for `dev`, a Release for `prod`. */
+/** Where Sync reads the latest Knowledge Base from: the Draft for `dev`, the latest Release for `prod`. */
 interface KnowledgeBaseSource {
   /** The hash of the snapshot the source holds now, so an unchanged one is not downloaded. */
   fun hash(): String
@@ -38,9 +39,32 @@ interface KnowledgeBaseSource {
   fun image(url: String): ByteArray
 }
 
-/** Fetches the bytes at a URL; throws [IOException] when it cannot. The Android layer does HTTP. */
+/**
+ * Fetches the bytes at a URL; throws [IOException] when it cannot, [NotFoundException] when there
+ * is nothing at the URL.
+ */
 fun interface Http {
   fun get(url: String): ByteArray
+}
+
+/** Nothing at the URL (HTTP 404), e.g. the snapshot document of a Release before the first one. */
+class NotFoundException(message: String) : IOException(message)
+
+/** Plain HTTP GET over `java.net`; blocks, so call it off the main thread. */
+object UrlHttp : Http {
+  override fun get(url: String): ByteArray {
+    val connection = URL(url).openConnection() as HttpURLConnection
+    try {
+      connection.connectTimeout = 15_000
+      connection.readTimeout = 30_000
+      val code = connection.responseCode
+      if (code == HttpURLConnection.HTTP_NOT_FOUND) throw NotFoundException("Nothing at $url")
+      if (code !in 200..299) throw IOException("HTTP $code from $url")
+      return connection.inputStream.use { it.readBytes() }
+    } finally {
+      connection.disconnect()
+    }
+  }
 }
 
 /**
@@ -215,6 +239,3 @@ class SyncedKnowledgeBase(
     const val IMAGES_DIR = "images"
   }
 }
-
-private fun sha256(bytes: ByteArray): String =
-  MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }

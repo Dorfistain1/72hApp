@@ -54,12 +54,12 @@ android {
       applicationIdSuffix = ".dev"
       versionNameSuffix = "-dev"
       // Sync reads the Draft from the Studio's Firestore document snapshots/draft.
-      buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"${draftSnapshotUrl()}\"")
+      buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"${snapshotUrl("draft")}\"")
     }
     create("prod") {
       dimension = "audience"
-      // Release Sync comes with #18; until then prod has nowhere to Sync from.
-      buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"\"")
+      // Sync reads the latest Release from snapshots/release, asking the Citizen first.
+      buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"${snapshotUrl("release")}\"")
     }
   }
 
@@ -88,19 +88,73 @@ kotlin {
 }
 
 /**
- * The Studio's Draft snapshot over Firestore's REST interface; empty while no Firebase project is
- * set. Set `studio.firebaseProjectId` (and, for the local emulators, `studio.firestoreUrl`) in
- * `gradle.properties` or with `-P`; see `Android/README.md`.
+ * The Studio's snapshot document `snapshots/<id>` (`draft` or `release`) over Firestore's REST
+ * interface; empty while no Firebase project is set. Set `studio.firebaseProjectId` (and, for the
+ * local emulators, `studio.firestoreUrl`) in `gradle.properties` or with `-P`; see
+ * `Android/README.md`.
  */
-fun draftSnapshotUrl(): String {
+fun snapshotUrl(id: String): String {
   val project = providers.gradleProperty("studio.firebaseProjectId").orNull.orEmpty()
   if (project.isBlank()) return ""
   val firestore =
     providers.gradleProperty("studio.firestoreUrl").orNull ?: "https://firestore.googleapis.com"
-  return "${firestore.trimEnd('/')}/v1/projects/$project/databases/(default)/documents/snapshots/draft"
+  return "${firestore.trimEnd('/')}/v1/projects/$project/databases/(default)/documents/snapshots/$id"
+}
+
+/**
+ * Fetches the latest Release and its images into the APK's assets (`knowledge_base/`), checked by
+ * the app core's validator (`bundleRelease` in `:core`); an invalid Release fails the build. So
+ * does an unreachable Studio in a release build; a debug build then bundles no Release (so it can
+ * be built offline). With no Studio set up, no Release cut yet, or `-Pstudio.bundleRelease=false`,
+ * nothing is bundled and the app uses its sample Knowledge Base.
+ */
+abstract class BundleLatestRelease : JavaExec() {
+  @get:OutputDirectory abstract val assetsDir: DirectoryProperty
+
+  @get:Input abstract val releaseUrl: Property<String>
+
+  @get:Input abstract val mayBeOffline: Property<Boolean>
+
+  @TaskAction
+  override fun exec() {
+    val assets = assetsDir.get().asFile
+    assets.deleteRecursively()
+    assets.mkdirs()
+    if (releaseUrl.get().isEmpty()) {
+      logger.lifecycle("No Release is fetched: the APK bundles only the sample Knowledge Base.")
+      return
+    }
+    args(releaseUrl.get(), File(assets, "knowledge_base").path)
+    if (mayBeOffline.get()) args("--may-be-offline")
+    super.exec()
+  }
+}
+
+val releaseBundler: Configuration by
+  configurations.creating {
+    isCanBeConsumed = false
+    attributes { attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME)) }
+  }
+
+androidComponents {
+  onVariants { variant ->
+    // One task per variant, each with its own output folder.
+    val bundle =
+      tasks.register<BundleLatestRelease>("bundleLatestRelease${variant.name.replaceFirstChar { it.uppercase() }}") {
+        classpath = releaseBundler
+        mainClass.set("cz.app72h.asistent.core.ReleasesKt")
+        val wanted = providers.gradleProperty("studio.bundleRelease").orNull != "false"
+        releaseUrl.set(if (wanted) snapshotUrl("release") else "")
+        mayBeOffline.set(variant.buildType != "release")
+        // The latest Release may change at any time, so every build asks for it.
+        outputs.upToDateWhen { false }
+      }
+    variant.sources.assets?.addGeneratedSourceDirectory(bundle, BundleLatestRelease::assetsDir)
+  }
 }
 
 dependencies {
+  releaseBundler(project(":core"))
   implementation(project(":core"))
   implementation(libs.androidx.core.ktx)
   implementation(libs.androidx.lifecycle.runtime.ktx)

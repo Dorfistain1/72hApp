@@ -24,21 +24,23 @@ import cz.app72h.asistent.BuildConfig
 import cz.app72h.asistent.appFlavour
 import cz.app72h.asistent.core.AppTexts
 import cz.app72h.asistent.core.FirestoreKnowledgeBaseSource
-import cz.app72h.asistent.core.Http
+import cz.app72h.asistent.core.Flavour
 import cz.app72h.asistent.core.KnowledgeBase
 import cz.app72h.asistent.core.Language
+import cz.app72h.asistent.core.PostponedRelease
+import cz.app72h.asistent.core.ReleaseOffer
+import cz.app72h.asistent.core.ReleaseUpdates
 import cz.app72h.asistent.core.SnapshotResult
 import cz.app72h.asistent.core.SyncResult
 import cz.app72h.asistent.core.Synced
 import cz.app72h.asistent.core.SyncedKnowledgeBase
+import cz.app72h.asistent.core.UrlHttp
 import cz.app72h.asistent.core.citizenLanguage
 import cz.app72h.asistent.core.loadSnapshot
+import cz.app72h.asistent.core.prefersSynced
 import cz.app72h.asistent.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -53,7 +55,8 @@ private const val SYNCED_KNOWLEDGE_BASE_DIR = "knowledge_base"
 
 /**
  * The Knowledge Base the app answers from and the app's wording (App Texts) in the Citizen's
- * language. That is the one the last Sync brought, else the one in the APK.
+ * language. That is the one the last Sync brought, else the latest Release in the APK, else the
+ * APK's sample one.
  */
 @Singleton
 class KnowledgeBaseRepository
@@ -63,15 +66,33 @@ constructor(
   private val dataStoreRepository: DataStoreRepository,
   @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
+  /** The sample Knowledge Base in the APK: every App Text the app shows. */
+  private val sample: KnowledgeBase by lazy { loadAsset(SAMPLE_KNOWLEDGE_BASE) }
+
+  /** Where the APK's own Knowledge Base is: the latest Release the build bundled, else the sample. */
+  private val bundledDir: BundledKnowledgeBaseDir by lazy {
+    if (assetExists(BUNDLED_RELEASE.snapshot)) BUNDLED_RELEASE else SAMPLE_KNOWLEDGE_BASE
+  }
+
   private val bundled: KnowledgeBase by lazy {
-    val json = context.assets.open(BUNDLED_SNAPSHOT_ASSET).bufferedReader().use { it.readText() }
-    // In prod a Draft is rejected, so a Citizen never answers from one.
-    when (val result = loadSnapshot(json, appFlavour)) {
+    if (bundledDir == SAMPLE_KNOWLEDGE_BASE) sample else loadAsset(BUNDLED_RELEASE)
+  }
+
+  /**
+   * The snapshot in [dir] of the APK. In prod a Draft is rejected, so a Citizen never answers from
+   * one. BundledKnowledgeBaseTest (the sample) and the build's validation (a Release) keep a
+   * rejected one from ever being bundled.
+   */
+  private fun loadAsset(dir: BundledKnowledgeBaseDir): KnowledgeBase {
+    val json = context.assets.open(dir.snapshot).bufferedReader().use { it.readText() }
+    return when (val result = loadSnapshot(json, appFlavour)) {
       is SnapshotResult.Loaded -> result.knowledgeBase
-      // BundledKnowledgeBaseTest keeps this from happening in a built APK.
-      is SnapshotResult.Rejected -> error("Bundled Knowledge Base rejected: ${result.errors}")
+      is SnapshotResult.Rejected -> error("Bundled Knowledge Base ${dir.dir} rejected: ${result.errors}")
     }
   }
+
+  private fun assetExists(path: String): Boolean =
+    runCatching { context.assets.open(path).close() }.isSuccess
 
   private val store =
     SyncedKnowledgeBase(File(context.filesDir, SYNCED_KNOWLEDGE_BASE_DIR), appFlavour)
@@ -81,16 +102,20 @@ constructor(
   /** The Knowledge Base the last Sync brought; null while the app uses the one in the APK. */
   val synced: StateFlow<Synced?> = _synced.asStateFlow()
 
+  /** The synced Knowledge Base, unless an app update brought a newer Release. */
+  private val activeSynced: Synced?
+    get() = _synced.value?.takeIf { prefersSynced(bundled, it.knowledgeBase) }
+
   val knowledgeBase: KnowledgeBase
-    get() = _synced.value?.knowledgeBase ?: bundled
+    get() = activeSynced?.knowledgeBase ?: bundled
 
   /** Decodes the image with [imageId]; null if it is missing or unreadable. */
   fun loadImage(imageId: String): ImageBitmap? =
     runCatching {
-        val synced = _synced.value
+        val synced = activeSynced
         val stream =
           if (synced != null) synced.imageFile(imageId).inputStream()
-          else context.assets.open(bundledImageAsset(imageId))
+          else context.assets.open(bundledDir.image(imageId))
         stream.use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
       }
       .getOrNull()
@@ -100,29 +125,65 @@ constructor(
     get() = BuildConfig.KNOWLEDGE_BASE_URL.isNotEmpty()
 
   /**
-   * Brings the Knowledge Base up to date with the Studio: the Draft in `dev`. On success the app
-   * answers from the new one from the next question on; on failure nothing changes.
+   * Brings the Knowledge Base up to date with the Studio: the Draft in `dev`, the latest Release in
+   * `prod`. On success the app answers from the new one from the next question on; on failure
+   * nothing changes.
    */
   suspend fun sync(): SyncResult =
     withContext(ioDispatcher) {
       if (!canSync) return@withContext SyncResult.Failed("This build has no Studio address to Sync from")
-      val source = FirestoreKnowledgeBaseSource(BuildConfig.KNOWLEDGE_BASE_URL, HTTP)
-      val result = store.sync(knowledgeBase, source, builtInImage = ::bundledImage)
+      val result = store.sync(knowledgeBase, source(), builtInImage = ::bundledImage)
       if (result is SyncResult.NewKnowledgeBase) {
         _synced.value = result.synced
         _appTexts.value = appTexts()
       }
+      // Either way the phone now has the latest Release: nothing more to offer.
+      if (result !is SyncResult.Failed) _releaseOffer.value = ReleaseOffer.None
       result
     }
+
+  private fun source() = FirestoreKnowledgeBaseSource(BuildConfig.KNOWLEDGE_BASE_URL, UrlHttp)
 
   /** The file of a built-in image with this SHA-256, so Sync does not download it. */
   private fun bundledImage(sha256: String): ByteArray? =
     bundled.images
       .firstOrNull { it.sha256 == sha256 }
       ?.let { image ->
-        runCatching { context.assets.open(bundledImageAsset(image.id)).use { it.readBytes() } }
+        runCatching { context.assets.open(bundledDir.image(image.id)).use { it.readBytes() } }
           .getOrNull()
       }
+
+  private val releaseUpdates =
+    ReleaseUpdates(
+      object : PostponedRelease {
+        override fun read() = dataStoreRepository.readPostponedRelease()
+
+        override fun write(hash: String) = dataStoreRepository.savePostponedRelease(hash)
+      }
+    )
+
+  private val _releaseOffer = MutableStateFlow<ReleaseOffer>(ReleaseOffer.None)
+
+  /** What the prod app offers about a newer Release; always None in dev, which Syncs Drafts. */
+  val releaseOffer: StateFlow<ReleaseOffer> = _releaseOffer.asStateFlow()
+
+  private var checkedForRelease = false
+
+  /**
+   * Once per app run, in prod: asks the Studio whether a newer Release exists (reading only its
+   * hash). Offline, or before the first Release, nothing is offered.
+   */
+  suspend fun checkForRelease() {
+    if (appFlavour != Flavour.PROD || !canSync || checkedForRelease) return
+    checkedForRelease = true
+    _releaseOffer.value = withContext(ioDispatcher) { releaseUpdates.check(knowledgeBase, source()) }
+  }
+
+  /** The Citizen chose "later": the Release shows only as a badge, without asking again. */
+  fun postponeRelease() {
+    val offer = _releaseOffer.value as? ReleaseOffer.Ask ?: return
+    _releaseOffer.value = releaseUpdates.postpone(offer)
+  }
 
   @Volatile private var pickedLanguage = dataStoreRepository.readAppLanguage()
 
@@ -149,21 +210,7 @@ constructor(
   private fun appTexts() =
     AppTexts(
       knowledgeBase,
-      bundled,
+      sample,
       citizenLanguage(pickedLanguage, Locale.getDefault().language, knowledgeBase),
     )
-}
-
-/** Plain HTTP GET; Sync runs it on the IO dispatcher. */
-private val HTTP = Http { url ->
-  val connection = URL(url).openConnection() as HttpURLConnection
-  try {
-    connection.connectTimeout = 15_000
-    connection.readTimeout = 30_000
-    val code = connection.responseCode
-    if (code !in 200..299) throw IOException("HTTP $code from $url")
-    connection.inputStream.use { it.readBytes() }
-  } finally {
-    connection.disconnect()
-  }
 }

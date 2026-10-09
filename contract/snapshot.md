@@ -106,10 +106,11 @@ In the app this is `resolveLanguage` / `KnowledgeBase.resolve`, which also retur
 
 ## On the phone
 
-The APK bundles a snapshot at `app/src/main/assets/knowledge_base/snapshot.json` and its images at `knowledge_base/images/<image id>` (no file extension). It holds every App Text the app shows, in cs and en (the keys are `AppText` in the app); an App Text missing from a newer Knowledge Base is taken from it. Until the first real Release, that snapshot holds sample Knowledge Cards, marked `[UKÁZKA]` / `[SAMPLE]` with ids starting `sample-`.
+The APK build fetches the latest Release and bundles it in the assets at `knowledge_base/snapshot.json`, with its images at `knowledge_base/images/<image id>` (no file extension); the build fails if it does not validate. The APK also holds the sample Knowledge Base, Release 0, at `knowledge_base_sample/` in the same layout (in the sources: `Android/src/app/src/main/assets/knowledge_base_sample/`). The sample holds sample Knowledge Cards, marked `[UKÁZKA]` / `[SAMPLE]` with ids starting `sample-`, and every App Text the app shows, in cs and en (the keys are `AppText` in the app). The app answers from the sample while no Release is bundled, and an App Text missing from any other Knowledge Base is taken from it.
 
 ## Where the apps Sync from
 
 Snapshots are Firestore documents in the collection `snapshots`, readable by anyone without signing in. Each has a `hash` field (the snapshot's `hash`) and a `snapshot` field (the snapshot's JSON as text), so Sync first reads only the hash (`?mask.fieldPaths=hash`) and downloads the rest only when it differs.
 
 - `snapshots/draft`: the Draft, which the Studio exports a moment after every change. Only the `dev` app Syncs it. Unfinished items (a card version with no title or body, an App Text with no text) are left out; empty Assistant Instructions stop the export.
+- `snapshots/release`: the latest Release (`kind` `release`, numbered 1, 2, 3…), written only when a Publisher cuts one; it also has a `releaseNumber` field. The `prod` app checks its hash at launch and asks the Citizen before Syncing it; the APK build bundles it. Unfinished items are left out as for the Draft. Every Release also stays, never changed, in `releases/<number>` (members only).

@@ -293,6 +293,86 @@ describe('the Draft for the dev app', () => {
   });
 
   it('other snapshots are not the Draft\'s to write', async () => {
-    await assertFails(setDoc(doc(as('adam'), 'snapshots/release-1'), exported('adam')));
+    await assertFails(setDoc(doc(as('adam'), 'snapshots/release'), exported('adam')));
+    await assertFails(setDoc(doc(as('pavla'), 'snapshots/release'), exported('pavla')));
+  });
+});
+
+describe('Releases', () => {
+  beforeEach(seedTeam);
+
+  /** Everything cutting Release `number` writes, in one batch; `change` alters one part. */
+  function cut(db: Firestore, uid: string, number: number, change: { release?: object; latest?: object; skip?: string } = {}) {
+    const batch = writeBatch(db);
+    const parts = {
+      [`releases/${number}/parts/snapshot`]: { json: `{"n":${number}}` },
+      [`releases/${number}/parts/draft`]: { json: '{}' },
+      [`releases/${number}`]: { number, hash: `sha256:${number}`, changes: ['First Release'], cutBy: uid, cutAt: serverTimestamp(), ...change.release },
+      'snapshots/release': {
+        snapshot: `{"n":${number}}`,
+        hash: `sha256:${number}`,
+        releaseNumber: number,
+        exportedBy: uid,
+        exportedAt: serverTimestamp(),
+        ...change.latest,
+      },
+    };
+    for (const [path, data] of Object.entries(parts)) if (path !== change.skip) batch.set(doc(db, path), data);
+    return batch.commit();
+  }
+
+  it('a Publisher cuts Releases 1, 2…, which anyone reads as the latest without signing in', async () => {
+    const pavla = as('pavla');
+    await assertSucceeds(cut(pavla, 'pavla', 1));
+    await assertSucceeds(cut(pavla, 'pavla', 2));
+    await assertSucceeds(getDoc(doc(env.unauthenticatedContext().firestore() as unknown as Firestore, 'snapshots/release')));
+    await assertSucceeds(getDoc(doc(as('adam'), 'releases/1/parts/draft')));
+  });
+
+  it('an Author cannot cut a Release', async () => {
+    await assertFails(cut(as('adam'), 'adam', 1));
+  });
+
+  it('Releases are numbered one after another, starting at 1', async () => {
+    const pavla = as('pavla');
+    await assertFails(cut(pavla, 'pavla', 0));
+    await assertFails(cut(pavla, 'pavla', 2));
+    await assertSucceeds(cut(pavla, 'pavla', 1));
+    await assertFails(cut(pavla, 'pavla', 3));
+  });
+
+  it('a cut Release can be neither changed, cut again, nor deleted', async () => {
+    const pavla = as('pavla');
+    await assertSucceeds(cut(pavla, 'pavla', 1));
+    await assertFails(cut(pavla, 'pavla', 1));
+    await assertFails(updateDoc(doc(pavla, 'releases/1'), { changes: [] }));
+    await assertFails(setDoc(doc(pavla, 'releases/1/parts/snapshot'), { json: '{}' }));
+    await assertFails(deleteDoc(doc(pavla, 'releases/1')));
+    await assertFails(deleteDoc(doc(pavla, 'releases/1/parts/draft')));
+    await assertFails(deleteDoc(doc(pavla, 'snapshots/release')));
+  });
+
+  it('the latest Release moves only with a new Release, and holds exactly it', async () => {
+    const pavla = as('pavla');
+    await assertSucceeds(cut(pavla, 'pavla', 1));
+    await assertFails(setDoc(doc(pavla, 'snapshots/release'), { snapshot: '{"n":1}', hash: 'sha256:1', releaseNumber: 1, exportedBy: 'pavla', exportedAt: serverTimestamp() }));
+    await assertFails(cut(pavla, 'pavla', 2, { latest: { snapshot: '{"other":true}' } }));
+    await assertFails(cut(pavla, 'pavla', 2, { latest: { hash: 'sha256:other' } }));
+    await assertFails(cut(pavla, 'pavla', 2, { skip: 'snapshots/release' }));
+    await assertFails(cut(pavla, 'pavla', 2, { skip: 'releases/2/parts/draft' }));
+  });
+
+  it('a Release is cut in its Publisher\'s name, now', async () => {
+    const pavla = as('pavla');
+    await assertFails(cut(pavla, 'pavla', 1, { release: { cutBy: 'adam' } }));
+    await assertFails(cut(pavla, 'pavla', 1, { release: { cutAt: new Date(2000, 0, 1) } }));
+    await assertFails(cut(pavla, 'pavla', 1, { latest: { exportedBy: 'adam' } }));
+  });
+
+  it('only members read Releases and their Draft', async () => {
+    await assertSucceeds(cut(as('pavla'), 'pavla', 1));
+    const stranger = env.unauthenticatedContext().firestore() as unknown as Firestore;
+    await assertFails(getDoc(doc(stranger, 'releases/1')));
+    await assertFails(getDoc(doc(stranger, 'releases/1/parts/draft')));
   });
 });

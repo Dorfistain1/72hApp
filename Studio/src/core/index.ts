@@ -6,3 +6,4 @@ export * from './diff';
 export * from './presence';
 export * from './snapshot';
 export * from './draftExport';
+export * from './releases';

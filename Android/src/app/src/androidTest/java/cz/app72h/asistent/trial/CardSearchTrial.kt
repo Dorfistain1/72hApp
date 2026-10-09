@@ -36,7 +36,7 @@ import cz.app72h.asistent.core.LlmRuntime
 import cz.app72h.asistent.core.Skill
 import cz.app72h.asistent.core.SnapshotResult
 import cz.app72h.asistent.core.loadSnapshot
-import cz.app72h.asistent.data.BUNDLED_SNAPSHOT_ASSET
+import cz.app72h.asistent.data.SAMPLE_KNOWLEDGE_BASE
 import cz.app72h.asistent.data.EMBEDDING_MODEL_FILE
 import cz.app72h.asistent.runtime.LiteRtTextEmbedder
 import java.io.File
@@ -83,7 +83,7 @@ class CardSearchTrial {
     assumeTrue("No embedding model at $modelFile", modelFile.canRead())
 
     val knowledgeBase =
-      (loadSnapshot(appContext.assets.open(BUNDLED_SNAPSHOT_ASSET).bufferedReader().readText())
+      (loadSnapshot(appContext.assets.open(SAMPLE_KNOWLEDGE_BASE.snapshot).bufferedReader().readText())
           as SnapshotResult.Loaded)
         .knowledgeBase
     val questions = loadQuestions()

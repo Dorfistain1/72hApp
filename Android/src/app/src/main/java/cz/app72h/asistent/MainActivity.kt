@@ -50,6 +50,7 @@ import androidx.lifecycle.lifecycleScope
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
+import cz.app72h.asistent.ui.sync.ReleaseUpdateOnLaunch
 import cz.app72h.asistent.ui.text.LocalAppTexts
 import cz.app72h.asistent.ui.theme.GalleryTheme
 import dagger.hilt.android.AndroidEntryPoint
@@ -88,6 +89,8 @@ class MainActivity : ComponentActivity() {
           ) {
             Surface(modifier = Modifier.fillMaxSize()) {
               GalleryApp(modelManagerViewModel = modelManagerViewModel)
+              // prod: offers a newer Release once, at launch.
+              ReleaseUpdateOnLaunch(repository)
   
               // Fade out a "mask" that has the same color as the background of the splash screen
               // to reveal the actual app content.

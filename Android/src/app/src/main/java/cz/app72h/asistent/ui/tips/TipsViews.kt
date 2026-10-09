@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -54,6 +55,7 @@ import cz.app72h.asistent.ui.common.MarkdownText
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
 import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardDialog
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
+import cz.app72h.asistent.ui.sync.ReleaseUpdateBadge
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.LocalAppTexts
 import cz.app72h.asistent.ui.text.appText
@@ -87,6 +89,8 @@ fun TipsReaderScreen(onAdvancedClicked: () -> Unit) {
       ) {
         EmergencyNumbersButton(modifier = Modifier.fillMaxWidth())
         LowBatteryWarning(modifier = Modifier.fillMaxWidth())
+        // prod only: a postponed Release.
+        ReleaseUpdateBadge(repository, modifier = Modifier.align(Alignment.End))
       }
       LazyColumn(
         modifier = Modifier.weight(1f),

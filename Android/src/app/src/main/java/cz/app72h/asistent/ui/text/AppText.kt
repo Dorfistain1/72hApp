@@ -160,6 +160,13 @@ enum class AppText(val key: String) {
   EMERGENCY_N158("emergency.n158"),
   CHAT_NEW_CONVERSATION("chat.newConversation"),
   BATTERY_LOW("battery.low"),
+  RELEASE_UPDATE_TITLE("release.updateTitle"),
+  RELEASE_UPDATE_MESSAGE("release.updateMessage"),
+  RELEASE_UPDATE_LATER("release.updateLater"),
+  RELEASE_UPDATING("release.updating"),
+  RELEASE_UPDATED("release.updated"),
+  RELEASE_UPDATE_FAILED("release.updateFailed"),
+  RELEASE_UPDATE_BADGE("release.updateBadge"),
 }
 
 /** The app's wording in the Citizen's language; provided at the root of the UI. */

@@ -51,7 +51,7 @@ class CardSearchQuestionSetTest {
       }
 
   private val sampleCardIds =
-    (loadSnapshot(File("src/main/assets/$BUNDLED_SNAPSHOT_ASSET").readText())
+    (loadSnapshot(File("src/main/assets/${SAMPLE_KNOWLEDGE_BASE.snapshot}").readText())
         as SnapshotResult.Loaded)
       .knowledgeBase
       .cards

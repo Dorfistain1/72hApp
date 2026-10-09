@@ -752,7 +752,8 @@ button.danger:hover:not(:disabled) {
 
 .deleted,
 .team,
-.dev-app {
+.dev-app,
+.releases {
   max-width: 42rem;
   background: var(--paper);
   border: 1px solid var(--rule);
@@ -1183,4 +1184,33 @@ button.danger:hover:not(:disabled) {
   font-size: 1.125rem;
   font-weight: 700;
   letter-spacing: 0.05em;
+}
+
+/* Releases */
+
+.releases h1 {
+  font-size: 1.5rem;
+  margin: 0 0 1rem;
+}
+
+.releases h2 {
+  font-size: 1.25rem;
+  margin: 1.5rem 0 0.75rem;
+}
+
+.releases ul,
+.releases ol {
+  padding-left: 1.25rem;
+}
+
+.releases li {
+  margin: 0.3rem 0;
+}
+
+.release-list > li {
+  margin: 1rem 0;
+}
+
+.release-list > li > p {
+  margin: 0 0 0.4rem;
 }

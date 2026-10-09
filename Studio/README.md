@@ -16,6 +16,11 @@ bar's "Dev app" button shows which Draft that is, what was left out as
 unfinished, and the App Distribution link for the `dev` app
 (`VITE_DEV_APP_URL`).
 
+A Publisher's "Releases" button shows what changed since the previous Release,
+cuts the next one (written to `releases/<number>` and `snapshots/release`,
+where the `prod` app and the APK build get it; the rules make it immutable),
+and rolls the whole Draft back to any earlier Release.
+
 Images are uploaded through the Image Worker (`../Worker`). In dev, Vite
 serves a local one at `/image-worker` that keeps images in memory until the
 dev server stops.

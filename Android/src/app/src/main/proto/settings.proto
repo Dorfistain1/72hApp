@@ -48,6 +48,8 @@ message Settings {
   string developer_model = 15;
   // App language the Citizen picked, e.g. "cs". Empty means the phone's language.
   string app_language = 16;
+  // Hash of the Release the Citizen postponed (prod): it shows only a badge from then on.
+  string postponed_release = 17;
 }
 
 message UserData {

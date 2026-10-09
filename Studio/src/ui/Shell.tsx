@@ -16,6 +16,7 @@ import { AddItem } from './AddItem';
 import { CardEditor } from './CardEditor';
 import { DeletedPanel } from './DeletedPanel';
 import { DevAppPanel, DevAppStatus, useDraftForDevApp } from './DevApp';
+import { ReleasesPanel } from './ReleasesPanel';
 import { FolderPane } from './FolderPane';
 import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
@@ -30,6 +31,7 @@ type Pane =
   | { kind: 'team' }
   | { kind: 'deleted' }
   | { kind: 'devApp' }
+  | { kind: 'releases' }
   | { kind: 'item'; type: ItemKind; id: string };
 
 /** VS Code–like shell: tree on the left, editor pane on the right. */
@@ -133,6 +135,11 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <DevAppStatus draft={draftForDevApp} />
         </button>
         {member.role === 'publisher' && (
+          <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
+            Releases
+          </button>
+        )}
+        {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
             Team
           </button>
@@ -224,6 +231,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         {pane.kind === 'team' && <TeamPanel me={member} />}
         {pane.kind === 'deleted' && <DeletedPanel onRestored={reload} />}
         {pane.kind === 'devApp' && <DevAppPanel draft={draftForDevApp} />}
+        {pane.kind === 'releases' && <ReleasesPanel changes={changes} onRolledBack={reload} />}
         {pane.kind === 'item' && pane.type === 'card' && (
           <CardEditor
             key={pane.id}
