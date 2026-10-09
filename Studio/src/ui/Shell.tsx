@@ -232,7 +232,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             Translate…
           </button>
         </div>
-        {tree && tree.appTexts.length === 0 && <p className="hint tree-empty">No App Texts yet.</p>}
+        {tree && tree.appTexts.length === 0 && <p className="hint tree-empty">The app's own wording only. Translate… lists every text.</p>}
         {tree && (
           <ul>
             {tree.appTexts.map((t) => (
@@ -256,7 +256,13 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <LanguagesPanel settings={tree?.languages ?? null} isPublisher={member.role === 'publisher'} onChanged={reload} />
         )}
         {pane.kind === 'translateTexts' && tree && (
-          <TranslateTexts settings={tree.languages} onSaved={reload} onDirtyChange={setDirty} />
+          <TranslateTexts
+            settings={tree.languages}
+            isPublisher={member.role === 'publisher'}
+            onSaved={reload}
+            onLanguagesChanged={reload}
+            onDirtyChange={setDirty}
+          />
         )}
         {pane.kind === 'item' && pane.type === 'card' && tree && (
           <CardEditor

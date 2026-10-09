@@ -1360,11 +1360,51 @@ button.danger:hover:not(:disabled) {
   margin-top: 0;
 }
 
-.only-missing {
+.translate-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.translate-toolbar label {
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  margin-left: auto;
+}
+
+.import-report {
+  padding: 0.5rem 0.75rem;
+  background: var(--blue-wash);
+  border-left: 4px solid var(--blue);
+}
+
+.import-report p {
+  margin: 0.25rem 0;
+}
+
+.built-in {
+  display: block;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+}
+
+.translate-source {
+  white-space: pre-wrap;
+}
+
+.translate-table tr.warn textarea {
+  border: 2px solid var(--removed);
+}
+
+/* Save stays in reach under a long list. */
+.translate-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 0.75rem 0;
+  background: var(--paper);
+  border-top: 1px solid var(--rule);
 }
 
 .translate-table {

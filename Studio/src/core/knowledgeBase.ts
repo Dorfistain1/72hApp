@@ -95,7 +95,7 @@ export const DEFAULT_LANGUAGES: LanguageSettings = { languages: ['cs', 'en'], fa
 export type NewItem =
   | { type: 'folder'; name: string; parent: string | null }
   | { type: 'card'; folder: string | null; language: Language; title: string }
-  | { type: 'appText'; key: string };
+  | { type: 'appText'; key: string; texts?: Record<Language, string> };
 
 /** Why a version of an item was saved. */
 export type HistoryAction = 'create' | 'save' | 'restore' | 'delete';
@@ -199,7 +199,7 @@ export async function addItem(studio: Studio, item: NewItem): Promise<string> {
   }
   if (item.type === 'appText') {
     const id = `text:${item.key}`;
-    await save(studio, id, { type: 'appText', key: item.key, texts: {} }, 'create');
+    await save(studio, id, { type: 'appText', key: item.key, texts: item.texts ?? {} }, 'create');
     return id;
   }
   const card: CardContent = {

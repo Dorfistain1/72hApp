@@ -6,6 +6,8 @@ import { doc, getDoc, setDoc, updateDoc, type Firestore } from 'firebase/firesto
 import {
   addItem,
   addLanguage,
+  BUILT_IN_APP_TEXTS,
+  byCodePoint,
   ASSISTANT_INSTRUCTIONS,
   connectStudio,
   cutRelease,
@@ -225,22 +227,37 @@ describe('missing translations', () => {
 });
 
 describe('translating App Texts side by side', () => {
-  it('lists every App Text with its wording in each language', async () => {
+  it('lists every text the app shows, and those written in the Studio, by key', async () => {
     const jana = await member('Jana', 'author');
-    const send = await writeAppText(jana, 'chat.send', { cs: 'Odeslat', en: 'Send' });
-    await writeAppText(jana, 'chat.copy', { cs: 'Kopírovat' });
+    await writeAppText(jana, 'chat.send', { cs: 'Odeslat', en: 'Send' });
+    await writeAppText(jana, 'common.ok', { cs: 'Dobře' });
 
-    expect(await loadAppTexts(jana)).toEqual([
-      { id: 'text:chat.copy', key: 'chat.copy', texts: { cs: 'Kopírovat' } },
-      { id: send, key: 'chat.send', texts: { cs: 'Odeslat', en: 'Send' } },
-    ]);
+    const rows = await loadAppTexts(jana);
+
+    expect(rows.map((r) => r.key)).toEqual([...new Set([...Object.keys(BUILT_IN_APP_TEXTS), 'chat.send'])].sort(byCodePoint));
+    expect(rows.find((r) => r.key === 'common.cancel')).toEqual({ key: 'common.cancel', texts: { cs: 'Zrušit', en: 'Cancel' }, inStudio: false });
+    expect(rows.find((r) => r.key === 'common.ok')).toEqual({ key: 'common.ok', texts: { cs: 'Dobře' }, inStudio: true });
+    expect(rows.find((r) => r.key === 'chat.send')).toEqual({ key: 'chat.send', texts: { cs: 'Odeslat', en: 'Send' }, inStudio: true });
+  });
+
+  it("translating a text built into the app brings it into the Studio with the app's wording", async () => {
+    const jana = await member('Jana', 'author');
+
+    await translateAppText(jana, 'common.cancel', 'uk', '', 'Скасувати');
+
+    expect((await loadItem(jana, 'text:common.cancel')).content).toEqual({
+      type: 'appText',
+      key: 'common.cancel',
+      texts: { cs: 'Zrušit', en: 'Cancel', uk: 'Скасувати' },
+    });
+    expect((await itemHistory(jana, 'text:common.cancel'))[0]).toMatchObject({ action: 'create', author: 'Jana' });
   });
 
   it('saves one language of an App Text and keeps the others, with history', async () => {
     const jana = await member('Jana', 'author');
     const id = await writeAppText(jana, 'chat.send', { cs: 'Odeslat' });
 
-    await translateAppText(jana, id, 'en', '', 'Send');
+    await translateAppText(jana, 'chat.send', 'en', '', 'Send');
 
     expect((await loadItem(jana, id)).content).toEqual({ type: 'appText', key: 'chat.send', texts: { cs: 'Odeslat', en: 'Send' } });
     expect((await itemHistory(jana, id))[0].author).toBe('Jana');
@@ -250,7 +267,7 @@ describe('translating App Texts side by side', () => {
     const jana = await member('Jana', 'author');
     const id = await writeAppText(jana, 'chat.send', { cs: 'Odeslat', en: 'Send' });
 
-    await translateAppText(jana, id, 'en', 'Send', '  ');
+    await translateAppText(jana, 'chat.send', 'en', 'Send', '  ');
 
     expect((await loadItem(jana, id)).content).toEqual({ type: 'appText', key: 'chat.send', texts: { cs: 'Odeslat' } });
   });
@@ -259,9 +276,9 @@ describe('translating App Texts side by side', () => {
     const jana = await member('Jana', 'author');
     const eva = await member('Eva', 'author');
     const id = await writeAppText(jana, 'chat.send', { cs: 'Odeslat' });
-    await translateAppText(eva, id, 'en', '', 'Send');
+    await translateAppText(eva, 'chat.send', 'en', '', 'Send');
 
-    const refused = translateAppText(jana, id, 'en', '', 'Submit');
+    const refused = translateAppText(jana, 'chat.send', 'en', '', 'Submit');
 
     await expect(refused).rejects.toBeInstanceOf(TranslationChangedError);
     await expect(refused).rejects.toMatchObject({ current: 'Send' });
@@ -273,18 +290,18 @@ describe('translating App Texts side by side', () => {
     const id = await writeAppText(jana, 'chat.send', { cs: 'Odeslat' });
     await deleteItem(jana, id);
 
-    await expect(translateAppText(jana, id, 'en', '', 'Send')).rejects.toBeInstanceOf(ItemNotFoundError);
+    await expect(translateAppText(jana, 'chat.send', 'en', '', 'Send')).rejects.toBeInstanceOf(ItemNotFoundError);
     expect((await loadItem(jana, id)).deleted).toBe(true);
   });
 
   it('another language changed meanwhile does not stop the save, and is kept', async () => {
     const jana = await member('Jana', 'author');
     const eva = await member('Eva', 'author');
-    const id = await writeAppText(jana, 'chat.send', { cs: 'Odeslat' });
-    await translateAppText(eva, id, 'cs', 'Odeslat', 'Poslat');
+    await writeAppText(jana, 'chat.send', { cs: 'Odeslat' });
+    await translateAppText(eva, 'chat.send', 'cs', 'Odeslat', 'Poslat');
 
-    await translateAppText(jana, id, 'en', '', 'Send');
+    await translateAppText(jana, 'chat.send', 'en', '', 'Send');
 
-    expect((await loadItem(jana, id)).content).toMatchObject({ texts: { cs: 'Poslat', en: 'Send' } });
+    expect((await loadItem(jana, 'text:chat.send')).content).toMatchObject({ texts: { cs: 'Poslat', en: 'Send' } });
   });
 });

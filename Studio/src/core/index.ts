@@ -8,3 +8,4 @@ export * from './snapshot';
 export * from './draftExport';
 export * from './releases';
 export * from './languages';
+export * from './appTexts';
