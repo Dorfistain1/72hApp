@@ -37,7 +37,7 @@ All user-facing wording of the app itself (buttons, menus, messages), per langua
 _Avoid_: Strings, translations, localization
 
 **Studio Texts**:
-The Studio's own wording, per language, translated in the Studio beside the App Texts (their keys start with `studio.`). Never sent to phones. Each team member picks the language the Studio is shown in.
+The Studio's own wording, per language, translated in the Studio beside the App Texts (their keys start with `studio.`). Never sent to phones. Each team member picks the language the Studio is shown in. Those only Publishers see are worded only by Publishers, and the Studio's confirmations ("Delete…?", "Cut Release…?") are never Studio Texts: they stay in built-in English.
 _Avoid_: Studio strings, admin translations
 
 **Fallback Language**:

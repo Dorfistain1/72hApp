@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 import {
   appTextsFile,
+  isPublisherText,
   checkImport,
   loadAppTexts,
   missingTexts,
@@ -31,12 +32,15 @@ interface ImportReport {
  */
 export function TranslateTexts({
   scope,
+  isPublisher,
   into,
   settings,
   onSaved,
   onDirtyChange,
 }: {
   scope: TextScope;
+  /** Only a Publisher words the Studio Texts only Publishers see. */
+  isPublisher: boolean;
   into: Language;
   settings: LanguageSettings;
   onSaved: () => void;
@@ -132,7 +136,7 @@ export function TranslateTexts({
     setErrors([]);
     setNotice(null);
     try {
-      const check = checkImport(rows, from, readAppTextsFile(await file.text()));
+      const check = checkImport(rows.filter(mayWord), from, readAppTextsFile(await file.text()));
       setTyped((t) => {
         const next = new Map(t);
         for (const [key, text] of check.texts) {
@@ -148,6 +152,7 @@ export function TranslateTexts({
     }
   }
 
+  const mayWord = (r: AppTextRow) => isPublisher || !isPublisherText(r.key);
   const missing = (r: AppTextRow) => missingTexts(r.texts, [into]).length > 0;
   const shown = rows?.filter((r) => !onlyMissing || missing(r) || typed.has(r.key)) ?? [];
   const missingCount = rows?.filter(missing).length ?? 0;
@@ -247,6 +252,8 @@ export function TranslateTexts({
                       lang={into}
                       aria-label={t('studio.translate.inLanguage', { text: r.texts[from] || r.key, language: languageName(into) })}
                       value={typed.get(r.key) ?? r.texts[into] ?? ''}
+                      readOnly={!mayWord(r)}
+                      title={mayWord(r) ? undefined : t('studio.translate.publisherOnly')}
                       placeholder={missing(r) ? t('studio.texts.notTranslated') : undefined}
                       onChange={(e) => type(r.key, e.target.value)}
                     />

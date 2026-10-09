@@ -5,10 +5,14 @@ import {
   BUILT_IN_APP_TEXTS,
   BUILT_IN_STUDIO_TEXTS,
   builtInText,
+  CONFIRM_TEXTS,
+  isPublisherText,
+  PUBLISHER_TEXT_PREFIX,
   STUDIO_TEXT_PREFIX,
   studioTextsOf,
   textScope,
   type AppTextRow,
+  type ConfirmKey,
   type StudioCountKey,
   type StudioTextKey,
   type TextScope,
@@ -27,7 +31,22 @@ import {
 import { byCodePoint } from './snapshot';
 import type { Studio } from './studio';
 
-export { appTextRowsOf, BUILT_IN_APP_TEXTS, BUILT_IN_STUDIO_TEXTS, STUDIO_TEXT_PREFIX, studioTextsOf, textScope, type AppTextRow, type StudioCountKey, type StudioTextKey, type TextScope };
+export {
+  appTextRowsOf,
+  BUILT_IN_APP_TEXTS,
+  BUILT_IN_STUDIO_TEXTS,
+  CONFIRM_TEXTS,
+  isPublisherText,
+  PUBLISHER_TEXT_PREFIX,
+  STUDIO_TEXT_PREFIX,
+  studioTextsOf,
+  textScope,
+  type AppTextRow,
+  type ConfirmKey,
+  type StudioCountKey,
+  type StudioTextKey,
+  type TextScope,
+};
 
 /** Every text the app (or the Studio) shows and every such App Text of the Draft, by key. */
 export async function loadAppTexts(studio: Studio, scope: TextScope = 'app'): Promise<AppTextRow[]> {

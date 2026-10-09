@@ -17,7 +17,6 @@ const EN = {
   'studio.common.saved': 'Saved',
   'studio.common.notSaved': 'Not saved: {reason}',
   'studio.common.unsaved': 'Unsaved changes. Ctrl+S saves.',
-  'studio.common.restorable': '{question} It can be restored from Deleted items.',
   'studio.common.publisher': 'Publisher',
   'studio.common.author': 'Author',
   'studio.common.opening': 'Opening…',
@@ -32,8 +31,8 @@ const EN = {
   'studio.access.inviteInactive': 'This invite link is not active. Ask a Publisher for a new one.',
 
   'studio.topbar.languages': 'Languages',
-  'studio.topbar.releases': 'Releases',
-  'studio.topbar.team': 'Team',
+  'studio.publisher.topbar.releases': 'Releases',
+  'studio.publisher.topbar.team': 'Team',
   'studio.topbar.signOut': 'Sign out',
   'studio.topbar.member': '{name} ({role})',
   'studio.topbar.studioLanguage': 'Studio language',
@@ -42,9 +41,7 @@ const EN = {
   'studio.topbar.devAppFailed': 'Dev app: the Draft cannot be sent',
   'studio.topbar.devAppDraft': 'Dev app: Draft {code}',
 
-  'studio.shell.leaveUnsaved': 'This item has unsaved changes. Leave without saving?',
-  'studio.shell.signOutUnsaved': 'This item has unsaved changes. Sign out without saving?',
-  'studio.shell.newLanguagePrompt': 'Code of the new language, e.g. uk for Ukrainian, de for German:',
+  'studio.publisher.newLanguagePrompt': 'Code of the new language, e.g. uk for Ukrainian, de for German:',
   'studio.shell.selectItem': 'Select an item in the tree.',
   'studio.shell.editing.one': '{names} is editing',
   'studio.shell.editing.other': '{names} are editing',
@@ -71,7 +68,7 @@ const EN = {
   'studio.tree.appTexts': 'App Texts',
   'studio.tree.textsOfApp': 'App',
   'studio.tree.textsOfStudio': 'Studio',
-  'studio.tree.newLanguage': 'New language…',
+  'studio.publisher.newLanguage': 'New language…',
   'studio.tree.toTranslate': '{count} to translate',
   'studio.tree.toTranslateTitle': '{missing} of {total} texts not in {language} yet',
 
@@ -97,7 +94,6 @@ const EN = {
   'studio.folder.deleteHint': 'Only an empty folder can be deleted.',
   'studio.folder.renamed': 'Renamed',
   'studio.folder.moved': 'Moved',
-  'studio.folder.confirmDelete': 'Delete the folder "{name}"?',
 
   'studio.card.needsTitle': 'Give the card a title in {language} before saving.',
   'studio.card.opening': 'Opening card…',
@@ -109,7 +105,6 @@ const EN = {
   'studio.card.tipOff': 'Only used by the Assistant',
   'studio.card.save': 'Save card',
   'studio.card.delete': 'Delete card',
-  'studio.card.confirmDelete': 'Delete the card "{title}"?',
   'studio.card.inLanguage': 'The card in {language}',
   'studio.card.notWrittenIn': 'The card is not written in {language} yet.',
   'studio.card.keywords': 'Keywords and synonyms',
@@ -188,7 +183,6 @@ const EN = {
   'studio.history.notSaved': 'Not saved yet.',
   'studio.history.version': 'Version {version}',
   'studio.history.restore': 'Restore version {version}',
-  'studio.history.confirmRestore': 'Restoring version {version} replaces your unsaved changes. Restore anyway?',
   'studio.history.first': 'First version.',
   'studio.history.noChanges': 'No changes to the content.',
 
@@ -201,7 +195,6 @@ const EN = {
   'studio.image.onNoCard': "No card shows this image yet. Attach it in a card's Images.",
   'studio.image.save': 'Save image',
   'studio.image.delete': 'Delete image',
-  'studio.image.confirmDelete': 'Delete the image "{name}"?',
 
   'studio.languageBar.label': 'Language',
   'studio.languageBar.notTranslatedInto': 'Not translated into {language} yet',
@@ -210,56 +203,52 @@ const EN = {
   'studio.languageBar.nothing': 'Nothing',
   'studio.texts.notTranslated': 'Not translated yet',
 
-  'studio.languages.added':
+  'studio.publisher.languages.added':
     '{language} added. After the next Sync the app offers it; until it is translated, the app shows the Fallback Language.',
-  'studio.languages.nowFallback': '{language} is now the Fallback Language.',
+  'studio.publisher.languages.nowFallback': '{language} is now the Fallback Language.',
   'studio.languages.intro':
     "The languages Citizens can pick in the app, in the order the app lists them. Whatever is not translated into a Citizen's language is shown in the Fallback Language.",
   'studio.languages.fallback': 'Fallback Language',
-  'studio.languages.fallBackTo': 'Fall back to',
-  'studio.languages.addTitle': 'Add a language',
-  'studio.languages.code': 'Code',
-  'studio.languages.codeExample': 'e.g. uk',
-  'studio.languages.add': 'Add language',
-  'studio.languages.codeHint': 'A language code: uk for Ukrainian, de for German, vi for Vietnamese.',
-  'studio.languages.thisIs': 'This is {language}.',
+  'studio.publisher.languages.fallBackTo': 'Fall back to',
+  'studio.publisher.languages.addTitle': 'Add a language',
+  'studio.publisher.languages.code': 'Code',
+  'studio.publisher.languages.codeExample': 'e.g. uk',
+  'studio.publisher.languages.add': 'Add language',
+  'studio.publisher.languages.codeHint': 'A language code: uk for Ukrainian, de for German, vi for Vietnamese.',
+  'studio.publisher.languages.thisIs': 'This is {language}.',
   'studio.languages.onlyPublisher': 'Only a Publisher adds languages and sets the Fallback Language.',
 
-  'studio.releases.intro':
+  'studio.publisher.releases.intro':
     'A Release is a numbered, frozen copy of the Draft. Citizens’ apps are offered the latest one, and every new app build contains it.',
-  'studio.releases.next': 'The next Release',
-  'studio.releases.release': 'Release {number}',
-  'studio.releases.notReady': 'The Draft cannot be released yet:',
-  'studio.releases.nothingChanged': 'Nothing changed since Release {number}.',
-  'studio.releases.changesSince': 'Changes since Release {number}:',
-  'studio.releases.holds': 'What it holds:',
-  'studio.releases.unfinished': 'Unfinished, so not in the Release:',
-  'studio.releases.cut': 'Cut Release {number}',
-  'studio.releases.confirmCut': "Cut Release {number}? Citizens' apps will be offered it, and it can never be changed.",
-  'studio.releases.cutDone': "Release {number} is cut. Citizens' apps are offered it from now on.",
-  'studio.releases.confirmRollBack':
-    'Roll the whole Draft back to Release {number}? Every item becomes as it was then; items added since are deleted. Each change is kept in the item’s history.',
-  'studio.releases.alreadyThere': 'The Draft was already as in Release {number}.',
-  'studio.releases.rolledBack.one': 'The Draft is back to Release {number}: {count} item changed.',
-  'studio.releases.rolledBack.other': 'The Draft is back to Release {number}: {count} items changed.',
-  'studio.releases.earlier': 'Earlier Releases',
-  'studio.releases.none': 'No Release has been cut yet.',
-  'studio.releases.cutBy': 'cut {when} by {author}.',
-  'studio.releases.rollBack': 'Roll the Draft back to this',
+  'studio.publisher.releases.next': 'The next Release',
+  'studio.publisher.releases.release': 'Release {number}',
+  'studio.publisher.releases.notReady': 'The Draft cannot be released yet:',
+  'studio.publisher.releases.nothingChanged': 'Nothing changed since Release {number}.',
+  'studio.publisher.releases.changesSince': 'Changes since Release {number}:',
+  'studio.publisher.releases.holds': 'What it holds:',
+  'studio.publisher.releases.unfinished': 'Unfinished, so not in the Release:',
+  'studio.publisher.releases.cut': 'Cut Release {number}',
+  'studio.publisher.releases.cutDone': "Release {number} is cut. Citizens' apps are offered it from now on.",
+  'studio.publisher.releases.alreadyThere': 'The Draft was already as in Release {number}.',
+  'studio.publisher.releases.rolledBack.one': 'The Draft is back to Release {number}: {count} item changed.',
+  'studio.publisher.releases.rolledBack.other': 'The Draft is back to Release {number}: {count} items changed.',
+  'studio.publisher.releases.earlier': 'Earlier Releases',
+  'studio.publisher.releases.none': 'No Release has been cut yet.',
+  'studio.publisher.releases.cutBy': 'cut {when} by {author}.',
+  'studio.publisher.releases.rollBack': 'Roll the Draft back to this',
 
-  'studio.team.invites': 'Invite links',
-  'studio.team.newInvite': 'New invite link',
-  'studio.team.deactivate': 'Deactivate',
-  'studio.team.deactivated': 'deactivated',
-  'studio.team.title': 'Team',
-  'studio.team.removed': 'removed',
-  'studio.team.remove': 'Remove',
+  'studio.publisher.team.invites': 'Invite links',
+  'studio.publisher.team.newInvite': 'New invite link',
+  'studio.publisher.team.deactivate': 'Deactivate',
+  'studio.publisher.team.deactivated': 'deactivated',
+  'studio.publisher.team.title': 'Team',
+  'studio.publisher.team.removed': 'removed',
+  'studio.publisher.team.remove': 'Remove',
 
   'studio.textsEditor.howAnswers': 'How the Assistant answers Citizens',
   'studio.textsEditor.wordingApp': 'Wording shown in the app',
   'studio.textsEditor.wordingStudio': 'Wording shown in the Studio',
   'studio.textsEditor.delete': 'Delete App Text',
-  'studio.textsEditor.confirmDelete': 'Delete the App Text "{key}"?',
 
   'studio.upload.image': 'Upload image…',
   'studio.upload.uploading': 'Uploading…',
@@ -290,6 +279,7 @@ const EN = {
   'studio.translate.fromTitle': 'The language translated from',
   'studio.translate.notWrittenIn': 'Not written in {language}',
   'studio.translate.inLanguage': '{text} in {language}',
+  'studio.translate.publisherOnly': 'Only a Publisher words this text: only Publishers see it.',
   'studio.translate.save': 'Save translations',
   'studio.translate.discard': 'Discard',
   'studio.translate.unsaved': '{count} unsaved. Ctrl+S saves.',
@@ -299,6 +289,32 @@ const EN = {
 
 /** A text the Studio shows. */
 export type StudioTextKey = keyof typeof EN;
+
+/**
+ * What the Studio asks before something hard to undo, always in this built-in English: a Studio Text could be
+ * reworded by anyone on the team to make a confirmation say something other than what it does.
+ */
+const CONFIRMS = {
+  'confirm.restorable': '{question} It can be restored from Deleted items.',
+  'confirm.leaveUnsaved': 'This item has unsaved changes. Leave without saving?',
+  'confirm.signOutUnsaved': 'This item has unsaved changes. Sign out without saving?',
+  'confirm.deleteFolder': 'Delete the folder "{name}"?',
+  'confirm.deleteCard': 'Delete the card "{title}"?',
+  'confirm.deleteImage': 'Delete the image "{name}"?',
+  'confirm.deleteAppText': 'Delete the App Text "{key}"?',
+  'confirm.restoreVersion': 'Restoring version {version} replaces your unsaved changes. Restore anyway?',
+  'confirm.cutRelease': "Cut Release {number}? Citizens' apps will be offered it, and it can never be changed.",
+  'confirm.rollBack':
+    'Roll the whole Draft back to Release {number}? Every item becomes as it was then; items added since are deleted. Each change is kept in the item’s history.',
+} as const satisfies Record<string, string>;
+
+/** A confirmation the Studio asks. */
+export type ConfirmKey = keyof typeof CONFIRMS;
+
+export const CONFIRM_TEXTS: Record<ConfirmKey, string> = CONFIRMS;
+
+/** Studio Texts with this prefix only Publishers see, so only Publishers may word them (`firestore.rules`). */
+export const PUBLISHER_TEXT_PREFIX = 'studio.publisher.';
 
 /** A text the Studio shows in forms by a number: the key without its `.one` or `.other`. */
 export type StudioCountKey = StudioTextKey extends infer K ? (K extends `${infer Base}.one` ? Base : never) : never;

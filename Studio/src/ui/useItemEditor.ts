@@ -189,7 +189,7 @@ export function useItemEditor<C extends ItemContent>({
 
   const remove = useCallback(
     async (question: string) => {
-      if (!window.confirm(t('studio.common.restorable', { question }))) return;
+      if (!window.confirm(t.confirm('confirm.restorable', { question }))) return;
       try {
         await deleteItem(studio, id);
         setDirty(false);

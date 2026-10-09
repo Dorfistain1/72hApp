@@ -63,26 +63,26 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
   }
 
   function cut(p: ReleasePreview) {
-    if (!window.confirm(t('studio.releases.confirmCut', { number: p.number }))) return;
-    void act(async () => t('studio.releases.cutDone', { number: (await cutRelease(studio, p)).number }));
+    if (!window.confirm(t.confirm('confirm.cutRelease', { number: p.number }))) return;
+    void act(async () => t('studio.publisher.releases.cutDone', { number: (await cutRelease(studio, p)).number }));
   }
 
   function rollBack(r: Release) {
-    if (!window.confirm(t('studio.releases.confirmRollBack', { number: r.number }))) return;
+    if (!window.confirm(t.confirm('confirm.rollBack', { number: r.number }))) return;
     void act(async () => {
       const changed = await rollBackDraft(studio, r.number);
       onRolledBack();
       return changed === 0
-        ? t('studio.releases.alreadyThere', { number: r.number })
-        : t.count('studio.releases.rolledBack', changed, { number: r.number });
+        ? t('studio.publisher.releases.alreadyThere', { number: r.number })
+        : t.count('studio.publisher.releases.rolledBack', changed, { number: r.number });
     });
   }
 
   const latest = releases?.[0];
   return (
     <section className="releases">
-      <h1>{t('studio.topbar.releases')}</h1>
-      <p className="hint">{t('studio.releases.intro')}</p>
+      <h1>{t('studio.publisher.topbar.releases')}</h1>
+      <p className="hint">{t('studio.publisher.releases.intro')}</p>
       {notice && <p role="status">{notice}</p>}
       {[error, loadError].map(
         (e) =>
@@ -93,10 +93,10 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
           ),
       )}
 
-      <h2>{preview ? t('studio.releases.release', { number: preview.number }) : t('studio.releases.next')}</h2>
+      <h2>{preview ? t('studio.publisher.releases.release', { number: preview.number }) : t('studio.publisher.releases.next')}</h2>
       {notReady.length > 0 && (
         <div className="error" role="alert">
-          <p>{t('studio.releases.notReady')}</p>
+          <p>{t('studio.publisher.releases.notReady')}</p>
           <ul>
             {notReady.map((p) => (
               <li key={p}>{p}</li>
@@ -104,10 +104,10 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
           </ul>
         </div>
       )}
-      {preview && preview.changes.length === 0 && <p>{t('studio.releases.nothingChanged', { number: latest?.number ?? preview.number - 1 })}</p>}
+      {preview && preview.changes.length === 0 && <p>{t('studio.publisher.releases.nothingChanged', { number: latest?.number ?? preview.number - 1 })}</p>}
       {preview && preview.changes.length > 0 && (
         <>
-          <p>{latest ? t('studio.releases.changesSince', { number: latest.number }) : t('studio.releases.holds')}</p>
+          <p>{latest ? t('studio.publisher.releases.changesSince', { number: latest.number }) : t('studio.publisher.releases.holds')}</p>
           <ul className="release-changes">
             {preview.changes.map((c, i) => (
               <li key={i}>{c}</li>
@@ -115,7 +115,7 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
           </ul>
           {preview.leftOut.length > 0 && (
             <>
-              <p className="hint">{t('studio.releases.unfinished')}</p>
+              <p className="hint">{t('studio.publisher.releases.unfinished')}</p>
               <ul>
                 {preview.leftOut.map((l) => (
                   <li key={l}>{l}</li>
@@ -124,21 +124,21 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
             </>
           )}
           <button className="primary" disabled={busy} onClick={() => cut(preview)}>
-            {t('studio.releases.cut', { number: preview.number })}
+            {t('studio.publisher.releases.cut', { number: preview.number })}
           </button>
         </>
       )}
 
-      <h2>{t('studio.releases.earlier')}</h2>
-      {releases?.length === 0 && <p className="hint">{t('studio.releases.none')}</p>}
+      <h2>{t('studio.publisher.releases.earlier')}</h2>
+      {releases?.length === 0 && <p className="hint">{t('studio.publisher.releases.none')}</p>}
       <ol className="release-list" reversed>
         {releases?.map((r) => (
           <li key={r.number}>
             <p>
-              <strong>{t('studio.releases.release', { number: r.number })}</strong> <code className="draft-code">{shortHash(r.hash)}</code>,{' '}
-              {t('studio.releases.cutBy', { when: when.format(r.cutAt), author: r.author })}{' '}
+              <strong>{t('studio.publisher.releases.release', { number: r.number })}</strong> <code className="draft-code">{shortHash(r.hash)}</code>,{' '}
+              {t('studio.publisher.releases.cutBy', { when: when.format(r.cutAt), author: r.author })}{' '}
               <button disabled={busy} onClick={() => rollBack(r)}>
-                {t('studio.releases.rollBack')}
+                {t('studio.publisher.releases.rollBack')}
               </button>
             </p>
             <ul>

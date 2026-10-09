@@ -46,7 +46,7 @@ export function HistoryPanel({
   }, [id, version]);
 
   async function restore(v: number) {
-    if (dirty && !window.confirm(t('studio.history.confirmRestore', { version: v }))) return;
+    if (dirty && !window.confirm(t.confirm('confirm.restoreVersion', { version: v }))) return;
     setError(null);
     try {
       await restoreVersion(studio, id, v);

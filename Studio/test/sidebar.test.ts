@@ -4,7 +4,9 @@ import {
   ASSISTANT_INSTRUCTIONS,
   BUILT_IN_APP_TEXTS,
   BUILT_IN_STUDIO_TEXTS,
+  CONFIRM_TEXTS,
   imageTreeOf,
+  isPublisherText,
   snapshotOf,
   studioTextsOf,
   type ImageTreeNode,
@@ -89,6 +91,14 @@ describe('App Texts for the app and for the Studio', () => {
     expect(texts['studio.topbar.signOut']).toEqual({ en: 'Sign out', cs: 'Odhlásit' });
     const other = Object.keys(BUILT_IN_STUDIO_TEXTS).find((k) => k !== 'studio.topbar.signOut')!;
     expect(texts[other]).toEqual(BUILT_IN_STUDIO_TEXTS[other]);
+  });
+
+  it('keeps confirmations in built-in English, out of the texts anyone can reword', () => {
+    const keys = appTextRowsOf([], 'studio').map((r) => r.key);
+
+    expect(Object.keys(CONFIRM_TEXTS).length).toBeGreaterThan(0);
+    for (const confirm of Object.keys(CONFIRM_TEXTS)) expect(keys).not.toContain(confirm);
+    expect(keys.filter(isPublisherText)).toContain('studio.publisher.topbar.releases');
   });
 
   it('never sends the Studio’s texts to the phone', async () => {

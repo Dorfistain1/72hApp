@@ -175,7 +175,7 @@ export function Sidebar({
         tools={
           actions.newLanguage && (
             <button type="button" className="tree-add" onClick={actions.newLanguage}>
-              {t('studio.tree.newLanguage')}
+              {t('studio.publisher.newLanguage')}
             </button>
           )
         }

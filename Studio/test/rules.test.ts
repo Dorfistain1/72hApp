@@ -240,6 +240,36 @@ describe('every save of the Draft is recorded in history', () => {
   });
 });
 
+/** Saves the App Text `key` under the item id `id` as `uid`, at `version`. */
+function saveText(uid: string, id: string, key: string, version = 1) {
+  const db = as(uid);
+  const saved = { content: { type: 'appText', key, texts: { cs: 'x' } }, deleted: false, version, savedBy: uid, savedAt: serverTimestamp() };
+  const batch = writeBatch(db);
+  batch.set(doc(db, `draft/kb/items/${id}`), saved);
+  batch.set(doc(db, `draft/kb/items/${id}/history/${version}`), { ...saved, action: version === 1 ? 'create' : 'save' });
+  return batch.commit();
+}
+
+describe('the Studio texts only Publishers see', () => {
+  beforeEach(seedTeam);
+
+  it('only a Publisher words them, so nobody else rewords what a Publisher confirms', async () => {
+    const key = 'studio.publisher.releases.confirmCut';
+    await assertFails(saveText('adam', `text:${key}`, key));
+    await assertSucceeds(saveText('pavla', `text:${key}`, key));
+    await assertFails(saveText('adam', `text:${key}`, key, 2));
+  });
+
+  it('nor under another item id', async () => {
+    await assertFails(saveText('adam', 'text:anything', 'studio.publisher.releases.confirmCut'));
+  });
+
+  it('an Author words the other Studio texts and the app’s', async () => {
+    await assertSucceeds(saveText('adam', 'text:studio.common.save', 'studio.common.save'));
+    await assertSucceeds(saveText('adam', 'text:chat.send', 'chat.send'));
+  });
+});
+
 describe('who is editing', () => {
   beforeEach(seedTeam);
 

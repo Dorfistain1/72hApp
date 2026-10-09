@@ -95,7 +95,7 @@ export function ImageEditor({
           <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
             {t('studio.image.save')}
           </button>
-          <button type="button" className="danger" onClick={() => editor.remove(t('studio.image.confirmDelete', { name: image.name }))}>
+          <button type="button" className="danger" onClick={() => editor.remove(t.confirm('confirm.deleteImage', { name: image.name }))}>
             {t('studio.image.delete')}
           </button>
           <span className={`save-status ${status?.kind ?? ''}`} role="status">

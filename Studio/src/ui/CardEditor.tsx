@@ -144,7 +144,7 @@ export function CardEditor({
           <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
             {t('studio.card.save')}
           </button>
-          <button type="button" className="danger" onClick={() => editor.remove(t('studio.card.confirmDelete', { title: version.title || id }))}>
+          <button type="button" className="danger" onClick={() => editor.remove(t.confirm('confirm.deleteCard', { title: version.title || id }))}>
             {t('studio.card.delete')}
           </button>
           <span className={`save-status ${status?.kind ?? ''}`} role="status">

@@ -110,14 +110,14 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 
   function open(next: Pane) {
     if (sameView(next, pane)) return;
-    if (dirty && !window.confirm(t('studio.shell.leaveUnsaved'))) return;
+    if (dirty && !window.confirm(t.confirm('confirm.leaveUnsaved'))) return;
     setDirty(false);
     setPane(next);
   }
 
   /** A Publisher adds a language from the App Texts section; it opens for translating the app. */
   async function newLanguage() {
-    const code = window.prompt(t('studio.shell.newLanguagePrompt'));
+    const code = window.prompt(t('studio.publisher.newLanguagePrompt'));
     if (!code?.trim()) return;
     try {
       const language = await addLanguage(studio, code);
@@ -136,7 +136,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 
   /** Moving the open item saves it anew; unsaved changes would then only conflict with the move. */
   function mayMove(id: string) {
-    return id !== openId || !dirty || window.confirm(t('studio.shell.leaveUnsaved'));
+    return id !== openId || !dirty || window.confirm(t.confirm('confirm.leaveUnsaved'));
   }
 
   async function moved(id: string) {
@@ -155,7 +155,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   }
 
   async function signOut() {
-    if (dirty && !window.confirm(t('studio.shell.signOutUnsaved'))) return;
+    if (dirty && !window.confirm(t.confirm('confirm.signOutUnsaved'))) return;
     await leaveItem.current?.();
     await signOutOfStudio(studio);
     onSignedOut();
@@ -184,12 +184,12 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         </button>
         {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
-            {t('studio.topbar.releases')}
+            {t('studio.publisher.topbar.releases')}
           </button>
         )}
         {member.role === 'publisher' && (
           <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
-            {t('studio.topbar.team')}
+            {t('studio.publisher.topbar.team')}
           </button>
         )}
         <label className="topbar-language">
@@ -257,6 +257,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <TranslateTexts
             key={`${pane.scope}-${pane.language}`}
             scope={pane.scope}
+            isPublisher={member.role === 'publisher'}
             into={pane.language}
             settings={tree.languages}
             onSaved={reload}

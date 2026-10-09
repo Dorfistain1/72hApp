@@ -66,7 +66,7 @@ export function TextsEditor({
             {t('studio.common.save')}
           </button>
           {content.type === 'appText' && (
-            <button type="button" className="danger" onClick={() => editor.remove(t('studio.textsEditor.confirmDelete', { key: content.key }))}>
+            <button type="button" className="danger" onClick={() => editor.remove(t.confirm('confirm.deleteAppText', { key: content.key }))}>
               {t('studio.textsEditor.delete')}
             </button>
           )}

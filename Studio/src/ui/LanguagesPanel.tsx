@@ -38,14 +38,14 @@ export function LanguagesPanel({
     void act(async () => {
       const added = await addLanguage(studio, code);
       setCode('');
-      return t('studio.languages.added', { language: languageName(added) });
+      return t('studio.publisher.languages.added', { language: languageName(added) });
     });
   }
 
   function fallBackTo(language: string) {
     void act(async () => {
       await setFallbackLanguage(studio, language);
-      return t('studio.languages.nowFallback', { language: languageName(language) });
+      return t('studio.publisher.languages.nowFallback', { language: languageName(language) });
     });
   }
 
@@ -73,7 +73,7 @@ export function LanguagesPanel({
             <>
               <h2>{t('studio.languages.fallback')}</h2>
               <p className="item-row">
-                <label htmlFor="fallback-language">{t('studio.languages.fallBackTo')}</label>
+                <label htmlFor="fallback-language">{t('studio.publisher.languages.fallBackTo')}</label>
                 <select id="fallback-language" value={settings.fallback} disabled={busy} onChange={(e) => fallBackTo(e.target.value)}>
                   {settings.languages.map((l) => (
                     <option key={l} value={l}>
@@ -82,24 +82,24 @@ export function LanguagesPanel({
                   ))}
                 </select>
               </p>
-              <h2>{t('studio.languages.addTitle')}</h2>
+              <h2>{t('studio.publisher.languages.addTitle')}</h2>
               <form className="item-row" onSubmit={add}>
-                <label htmlFor="new-language">{t('studio.languages.code')}</label>
+                <label htmlFor="new-language">{t('studio.publisher.languages.code')}</label>
                 <input
                   id="new-language"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  placeholder={t('studio.languages.codeExample')}
+                  placeholder={t('studio.publisher.languages.codeExample')}
                   required
                   aria-describedby="new-language-hint"
                 />
                 <button type="submit" className="primary" disabled={busy}>
-                  {t('studio.languages.add')}
+                  {t('studio.publisher.languages.add')}
                 </button>
               </form>
               <p id="new-language-hint" className="hint">
-                {t('studio.languages.codeHint')}
-                {code.trim() && ` ${t('studio.languages.thisIs', { language: languageName(code.trim().toLowerCase()) })}`}
+                {t('studio.publisher.languages.codeHint')}
+                {code.trim() && ` ${t('studio.publisher.languages.thisIs', { language: languageName(code.trim().toLowerCase()) })}`}
               </p>
             </>
           ) : (

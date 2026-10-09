@@ -1,5 +1,5 @@
 import { createContext, Fragment, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { BUILT_IN_STUDIO_TEXTS, type Language, type StudioCountKey, type StudioTextKey } from '../core';
+import { BUILT_IN_STUDIO_TEXTS, CONFIRM_TEXTS, type ConfirmKey, type Language, type StudioCountKey, type StudioTextKey } from '../core';
 import { setDisplayLanguage } from './format';
 
 /** Values filled into a text's `{name}`s. */
@@ -12,6 +12,8 @@ export interface T {
   rich(key: StudioTextKey, values: Record<string, ReactNode>): ReactNode;
   /** The form of `key` for `count` in the Studio language (`key.one`, `key.few`…), with `count` filled into `{count}`. */
   count(key: StudioCountKey, count: number, values?: Values): string;
+  /** A confirmation, always in the Studio's built-in English, whatever the Studio language. */
+  confirm(key: ConfirmKey, values?: Values): string;
 }
 
 interface StudioTexts {
@@ -63,6 +65,7 @@ export function StudioTextsProvider({ children }: { children: ReactNode }) {
       const form = `${key}.${plural.select(count)}`;
       return fill(wording(form in BUILT_IN_STUDIO_TEXTS ? form : `${key}.other`), { ...values, count });
     };
+    t.confirm = (key, values) => fill(CONFIRM_TEXTS[key], values);
     return t;
   }, [language, texts]);
 

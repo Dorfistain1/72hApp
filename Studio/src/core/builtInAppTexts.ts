@@ -1,10 +1,23 @@
 // Every text the app and the Studio show: built into them, or written in the Studio.
 import sample from '../../../Android/src/app/src/main/assets/knowledge_base_sample/snapshot.json';
-import { BUILT_IN_STUDIO_TEXTS, STUDIO_TEXT_PREFIX, type StudioCountKey, type StudioTextKey } from './builtInStudioTexts';
+import {
+  BUILT_IN_STUDIO_TEXTS,
+  CONFIRM_TEXTS,
+  PUBLISHER_TEXT_PREFIX,
+  STUDIO_TEXT_PREFIX,
+  type ConfirmKey,
+  type StudioCountKey,
+  type StudioTextKey,
+} from './builtInStudioTexts';
 import type { Item, Language } from './knowledgeBase';
 import { byCodePoint } from './snapshot';
 
-export { BUILT_IN_STUDIO_TEXTS, STUDIO_TEXT_PREFIX, type StudioCountKey, type StudioTextKey };
+export { BUILT_IN_STUDIO_TEXTS, CONFIRM_TEXTS, PUBLISHER_TEXT_PREFIX, STUDIO_TEXT_PREFIX, type ConfirmKey, type StudioCountKey, type StudioTextKey };
+
+/** Whether only Publishers may word the text `key`: a Studio Text only they see. */
+export function isPublisherText(key: string): boolean {
+  return key.startsWith(PUBLISHER_TEXT_PREFIX);
+}
 
 /**
  * The wording built into the app (its sample Knowledge Base): every App Text it shows, in cs and en.

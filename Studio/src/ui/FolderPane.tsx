@@ -56,7 +56,7 @@ export function FolderPane({
   }
 
   async function remove() {
-    if (!item || !window.confirm(t('studio.common.restorable', { question: t('studio.folder.confirmDelete', { name: item.content.name }) }))) return;
+    if (!item || !window.confirm(t.confirm('confirm.restorable', { question: t.confirm('confirm.deleteFolder', { name: item.content.name }) }))) return;
     setStatus(null);
     try {
       await deleteItem(studio, id);

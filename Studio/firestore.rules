@@ -109,12 +109,22 @@ service cloud.firestore {
         return isSettings == holdsSettings && (!isSettings || isPublisher());
       }
 
+      // Studio Texts only Publishers see (e.g. what they confirm before cutting a Release) are worded only by
+      // Publishers, so nobody else can make the Studio tell a Publisher something other than what it does.
+      function mayWord() {
+        let content = request.resource.data.content;
+        let publisherText = id.matches('text:studio[.]publisher[.].*')
+          || (content.type == 'appText' && content.key.matches('studio[.]publisher[.].*'));
+        return !publisherText || isPublisher();
+      }
+
       allow read: if isMember();
-      allow create: if isMember() && isRecordedSave(1) && mayWrite();
+      allow create: if isMember() && isRecordedSave(1) && mayWrite() && mayWord();
       allow update: if isMember()
         && isRecordedSave(resource.data.version + 1)
         && request.resource.data.content.type == resource.data.content.type
-        && mayWrite();
+        && mayWrite()
+        && mayWord();
       allow delete: if false;
 
       match /history/{version} {
