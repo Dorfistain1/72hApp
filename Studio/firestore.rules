@@ -72,6 +72,29 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Feedback: a suggestion or bug report about the Studio or the app. Any
+    // member sends it in their own name, now, as new; nobody changes what it
+    // says. Only Publishers read it and mark it done (or new again).
+    match /feedback/{id} {
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['kind', 'about', 'text', 'page', 'status', 'sentBy', 'sentAt'])
+        && request.resource.data.kind in ['suggestion', 'bug']
+        && request.resource.data.about in ['studio', 'app']
+        && request.resource.data.text is string
+        && request.resource.data.text.size() > 0
+        && request.resource.data.text.size() <= 5000
+        && request.resource.data.page is string
+        && request.resource.data.page.size() <= 200
+        && request.resource.data.status == 'new'
+        && request.resource.data.sentBy == request.auth.uid
+        && request.resource.data.sentAt == request.time;
+      allow read: if isPublisher();
+      allow update: if isPublisher()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['new', 'done'];
+      allow delete: if false;
+    }
+
     // The Draft: one document per item (topic folder, Knowledge Card,
     // Assistant Instructions, App Text, image, language settings). Every save writes the item and a
     // history entry holding the same content, together; items are never

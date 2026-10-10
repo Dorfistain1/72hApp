@@ -212,3 +212,14 @@ Run in Chromium against `npm run dev` (emulators, seeded sample cards) at 1440×
 - [x] **Sign-in page.** The logo above the form, on a white sheet on navy.
 - [x] **Moving without dragging.** A card's "In" and a folder's "Inside" choose the folder (no drag needed on a touch screen).
 - [ ] **On a real phone.** Open the deployed Studio on a phone: sign in, open a card from the drawer, edit and save it, upload an image.
+
+## #29 Feedback
+
+Run in Chromium against `npm run dev` at 1440×900 and 390×844 on 2026-10-10, signed in as the seeded Publisher, except where marked.
+
+- [x] **Three steps.** Send feedback → "A suggestion" or "A bug" → "The Studio" or "The app" → the text → Send. Back returns one step; Send stays greyed while the text is empty. Expected: "Thanks, sent. The Publishers will look at it."
+- [x] **The Publishers' page.** Feedback (Publisher tab) shows a count of new items; the page lists them newest first with kind, what it is about, the text, who sent it, when and which page was open. Kind, About and Status filter it (Status starts at New).
+- [x] **Mark done.** Mark done drops the item from New and the count; Status: Done shows it greyed, with "Mark new again".
+- [x] **Rules.** `test/feedback.test.ts`: Authors cannot read any Feedback; nobody changes its text or deletes it; it is created only as new, in the sender's own name, now, in the expected shape.
+- [ ] **As an Author.** Join through the invite link as an Author: Send feedback works, there is no Feedback tab.
+- [ ] **Live.** After the rules are deployed to `happ-7b628`, send one from the live Studio and see it as a Publisher.

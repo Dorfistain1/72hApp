@@ -5,6 +5,7 @@ import {
   loadKnowledgeBase,
   signOutOfStudio,
   startEditing,
+  watchNewFeedback,
   watchPresence,
   type EditingMember,
   type KnowledgeBaseTree,
@@ -18,6 +19,7 @@ import { studio } from '../firebase';
 import { AddItem } from './AddItem';
 import { CardEditor } from './CardEditor';
 import { DeletedPanel } from './DeletedPanel';
+import { FeedbackButton, FeedbackPanel } from './Feedback';
 import { DevAppPanel, DevAppStatus, useDraftForDevApp } from './DevApp';
 import { ReleasesPanel } from './ReleasesPanel';
 import { FolderPane } from './FolderPane';
@@ -40,6 +42,7 @@ type Pane =
   | { kind: 'devApp' }
   | { kind: 'releases' }
   | { kind: 'languages' }
+  | { kind: 'feedback' }
   | { kind: 'translateTexts'; scope: TextScope; language: Language }
   | { kind: 'item'; type: ItemKind; id: string };
 
@@ -86,6 +89,11 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   useEffect(() => void reload(), [reload]);
 
   useEffect(() => watchPresence(studio, setPresence), []);
+
+  /** Publishers: how much Feedback is still new. */
+  const [newFeedback, setNewFeedback] = useState(0);
+  const isPublisher = member.role === 'publisher';
+  useEffect(() => (isPublisher ? watchNewFeedback(studio, setNewFeedback) : undefined), [isPublisher]);
 
   // The team sees which item is open here, until it is closed.
   const openId = pane.kind === 'item' ? pane.id : null;
@@ -214,7 +222,14 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
               {t('studio.publisher.topbar.team')}
             </button>
           )}
+          {member.role === 'publisher' && (
+            <button aria-current={pane.kind === 'feedback' ? 'page' : undefined} onClick={() => open({ kind: 'feedback' })}>
+              {t('studio.publisher.topbar.feedback')}
+              {newFeedback > 0 && <span className="count-badge">{newFeedback}</span>}
+            </button>
+          )}
         </nav>
+        <FeedbackButton page={pageName(pane)} />
         <AccountMenu
           member={member}
           studioLanguage={studioLanguage}
@@ -267,6 +282,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
       <main className="editor">
         {openId !== null && <EditingNotice editors={editing(openId)} />}
         {pane.kind === 'team' && <TeamPanel me={member} />}
+        {pane.kind === 'feedback' && <FeedbackPanel />}
         {pane.kind === 'deleted' && <DeletedPanel onRestored={reload} />}
         {pane.kind === 'devApp' && <DevAppPanel draft={draftForDevApp} />}
         {pane.kind === 'releases' && <ReleasesPanel changes={changes} onRolledBack={reload} />}
@@ -319,6 +335,13 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
       </main>
     </div>
   );
+}
+
+/** What the editor pane shows, for Feedback: where the sender was. */
+function pageName(pane: Pane): string {
+  if (pane.kind === 'item') return `${pane.type}: ${pane.id}`;
+  if (pane.kind === 'translateTexts') return `${pane.scope} texts: ${pane.language}`;
+  return pane.kind === 'empty' ? 'nothing open' : pane.kind;
 }
 
 /** Whether two views of the editor pane show the same thing. */

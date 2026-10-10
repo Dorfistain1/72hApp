@@ -70,6 +70,10 @@ _Avoid_: Editor, writer, user
 An Author who may also cut a Release.
 _Avoid_: Admin, maintainer
 
+**Feedback**:
+A suggestion or bug report an Author sends from the Studio about the Studio or the app; triaged by Publishers, who mark it done.
+_Avoid_: Ticket, issue, bug report
+
 ### Citizen-facing
 
 **Preparation**:

@@ -21,6 +21,10 @@ cuts the next one (written to `releases/<number>` and `snapshots/release`,
 where the `prod` app and the APK build get it; the rules make it immutable),
 and rolls the whole Draft back to any earlier Release.
 
+Every member's "Send feedback" button sends a suggestion or bug report about
+the Studio or the app to `feedback/`; only Publishers read it, on their
+"Feedback" page, and mark it done.
+
 Images are uploaded through the Image Worker (`../Worker`). In dev, Vite
 serves a local one at `/image-worker` that keeps images in memory until the
 dev server stops.
