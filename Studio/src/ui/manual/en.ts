@@ -52,6 +52,32 @@ export const en: Manual = {
       ],
     },
     {
+      id: 'what',
+      title: 'What is what',
+      blocks: [
+        {
+          p: 'Everything the app knows and says is edited here. Together it is called the **Knowledge Base**:',
+        },
+        {
+          list: [
+            '**Knowledge Cards**: short, vetted guidance on one topic each (what to do in a blackout, how to store water), with keywords and optionally images. The Assistant answers **only** from the cards: what no card says, the app does not know.',
+            '**Tips**: cards marked **Show as a Tip**. A Tip is shown on its own, without a question: one after another while the Assistant loads, and first in the list on phones too weak to run the Assistant, where Citizens read and search the cards themselves. Mark a card as a Tip when it is worth reading even without asking.',
+            '**Assistant Instructions**: one text per language that tells the Assistant how to answer every question: its tone, how long, what to stress. They hold no guidance; crisis advice belongs in cards. A change affects every answer, so agree on it with the team first.',
+            '**App Texts**: the words of the app’s buttons, menus and messages, per language. Those under Studio are the words of this Studio and never reach the phones.',
+          ],
+        },
+        {
+          p: 'When no card covers a question, the Assistant says it does not know. Only a Citizen who switches on **Guesses** in Answer settings gets an answer from the Assistant’s own knowledge, with a clear warning that it is a Guess. A question with no card is a gap to fill with a new card.',
+        },
+        {
+          p: 'What you save is the **Draft**: the team sees it in the dev app. Citizens get only a **Release**, a numbered frozen copy of the Draft that a Publisher approves. A card or language that is unfinished or marked **Work in progress** is left out of both until it is done.',
+        },
+        {
+          note: 'A card not translated into the Citizen’s language is shown in the **Fallback Language** (English unless a Publisher changes it).',
+        },
+      ],
+    },
+    {
       id: 'write',
       title: 'Writing a card',
       blocks: [

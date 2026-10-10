@@ -53,6 +53,32 @@ export const cs: Manual = {
       ],
     },
     {
+      id: 'what',
+      title: 'Co je co',
+      blocks: [
+        {
+          p: 'Všechno, co aplikace ví a říká, se upravuje tady. Dohromady se tomu říká **Knowledge Base** (znalostní báze):',
+        },
+        {
+          list: [
+            '**Knowledge Cards** (karty): krátké ověřené rady, každá k jednomu tématu (co dělat při výpadku proudu, jak skladovat vodu), s klíčovými slovy a případně obrázky. Asistent odpovídá **jen** z karet: co není v žádné kartě, to aplikace neví.',
+            '**Tipy**: karty označené **Show as a Tip**. Tip se ukazuje samostatně, bez otázky: jeden po druhém, když se Asistent načítá, a na začátku seznamu na telefonech, které Asistenta neutáhnou a kde si Občané karty čtou a hledají sami. Jako Tip označte kartu, která stojí za přečtení, i když se na ni nikdo nezeptá.',
+            '**Assistant Instructions** (pokyny pro Asistenta): jeden text pro každý jazyk, který Asistentovi říká, jak odpovídat na všechny otázky: jakým tónem, jak dlouze, co zdůraznit. Nejsou v nich rady; rady pro krizi patří do karet. Změna ovlivní každou odpověď, proto se na ní nejdřív domluvte s týmem.',
+            '**App Texts**: slova na tlačítkách, v nabídkách a hlášeních aplikace, pro každý jazyk. Ty pod Studio jsou slova tohoto Studia a do telefonů se nikdy nedostanou.',
+          ],
+        },
+        {
+          p: 'Když otázku nepokrývá žádná karta, Asistent řekne, že neví. Jen Občan, který si v Nastavení odpovědí zapne **odhady**, dostane odpověď z Asistentových vlastních znalostí, s jasným upozorněním, že jde o odhad. Otázka bez karty je mezera, kterou zaplní nová karta.',
+        },
+        {
+          p: 'Co uložíte, je **Draft**: tým ho vidí ve vývojové aplikaci. Občané dostanou jen **Release**, očíslovanou zmrazenou kopii Draftu, kterou schválí Publisher. Karta nebo jazyk, který je nedokončený nebo označený jako **Rozpracováno**, v obou chybí, dokud není hotový.',
+        },
+        {
+          note: 'Karta, která není přeložená do jazyka Občana, se ukáže v **Fallback Language** (záložním jazyce; angličtina, pokud ho Publisher nezmění).',
+        },
+      ],
+    },
+    {
       id: 'write',
       title: 'Psaní karty',
       blocks: [
