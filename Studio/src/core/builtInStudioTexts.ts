@@ -218,6 +218,10 @@ const EN = {
   'studio.languageBar.notTranslatedAfter': ', not translated yet',
   'studio.languageBar.beside': 'Beside it',
   'studio.languageBar.nothing': 'Nothing',
+  'studio.languageBar.swap': 'Swap',
+  'studio.languageBar.hide': 'Hide',
+  'studio.card.settings': 'Card settings',
+  'studio.card.source': 'Read only, to translate from',
   'studio.texts.notTranslated': 'Not translated yet',
 
   'studio.publisher.languages.added':
@@ -547,6 +551,10 @@ const CS: Record<CzechKey, string> = {
   'studio.languageBar.notTranslatedAfter': ', zatím nepřeloženo',
   'studio.languageBar.beside': 'Vedle',
   'studio.languageBar.nothing': 'Nic',
+  'studio.languageBar.swap': 'Prohodit',
+  'studio.languageBar.hide': 'Skrýt',
+  'studio.card.settings': 'Nastavení karty',
+  'studio.card.source': 'Předloha, jen ke čtení',
   'studio.texts.notTranslated': 'Zatím nepřeloženo',
 
   'studio.publisher.languages.added':

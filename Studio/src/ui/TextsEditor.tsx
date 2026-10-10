@@ -61,7 +61,7 @@ export function TextsEditor({
             onResolve={(choice) => void editor.resolve(choice)}
           />
         )}
-        <div className="card-actions">
+        <div className={dirty ? 'card-actions pending' : 'card-actions'}>
           <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
             {t('studio.common.save')}
           </button>

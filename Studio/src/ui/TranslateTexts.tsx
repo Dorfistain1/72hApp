@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
 import {
   appTextsFile,
   isPublisherText,
@@ -14,6 +14,7 @@ import {
 } from '../core';
 import { studio } from '../firebase';
 import { languageName } from './format';
+import { useScrollDock, useWidth } from './dock';
 import { useT } from './texts';
 
 /** What the last import brought, for the Author to review before saving. */
@@ -57,6 +58,10 @@ export function TranslateTexts({
   const [notice, setNotice] = useState<string | null>(null);
   const [report, setReport] = useState<ImportReport | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const measure = useWidth();
+  /** Room for a rail beside the list: the toolbar slides into it as the list scrolls. */
+  const wide = measure.width >= 900;
+  const dock = useScrollDock(wide);
 
   const reload = useCallback(async () => {
     try {
@@ -164,92 +169,168 @@ export function TranslateTexts({
       </option>
     ));
 
+  const progress = rows && (
+    <div className="translate-progress">
+      <span className="meter" aria-hidden="true">
+        <span style={{ width: `${rows.length === 0 ? 100 : ((rows.length - missingCount) / rows.length) * 100}%` }} />
+      </span>
+      {missingCount === 0
+        ? t('studio.translate.allWritten', { total: rows.length, language: languageName(into) })
+        : t('studio.translate.toTranslate', { missing: missingCount, total: rows.length })}
+    </div>
+  );
+
+  const fileHelp = (
+    <details className="hint translate-file-help">
+      <summary>{t('studio.translate.fileHelpTitle')}</summary>
+      {t('studio.translate.fileHelp', { language: languageName(from) })}
+    </details>
+  );
+
+  const exportButton = (
+    <button type="button" className="quiet" disabled={!rows} onClick={exportFile}>
+      {t('studio.translate.export', { language: languageName(from) })}
+    </button>
+  );
+  const importButton = (
+    <button type="button" className="quiet" disabled={!rows || busy} onClick={() => fileInput.current?.click()}>
+      {t('studio.translate.import', { language: languageName(into) })}
+    </button>
+  );
+  const saveButton = (
+    <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void save()}>
+      {t('studio.translate.save')}
+    </button>
+  );
+  const discardButton = (
+    <button
+      type="button"
+      disabled={!dirty || busy}
+      onClick={() => {
+        setTyped(new Map());
+        setReport(null);
+      }}
+    >
+      {t('studio.translate.discard')}
+    </button>
+  );
+  const saveStatus = (
+    <span className="save-status" role="status">
+      {busy ? t('studio.common.saving') : dirty ? t('studio.translate.unsaved', { count: typed.size }) : ''}
+    </span>
+  );
+  const filter = (
+    <label className="chip-toggle">
+      <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
+      {t('studio.translate.onlyMissing')}
+    </label>
+  );
+  /** The toolbar's controls, left to right; docked, top to bottom. */
+  const controls: [string, ReactNode][] = [
+    ['save', saveButton],
+    ['discard', discardButton],
+    ['status', saveStatus],
+    ['filter', filter],
+    ['export', exportButton],
+    ['import', importButton],
+  ];
+
   return (
-    <section className="translate-texts" onKeyDown={saveOnShortcut}>
-      <p className="card-place">
-        {t('studio.tree.appTexts')} / {t(scope === 'studio' ? 'studio.tree.textsOfStudio' : 'studio.tree.textsOfApp')}
-      </p>
-      <h1>{languageName(into)}</h1>
-      <p className="hint">
-        {t(scope === 'studio' ? 'studio.translate.introStudio' : 'studio.translate.introApp', { language: languageName(into) })}
-        {rows &&
-          ` ${
-            missingCount === 0
-              ? t('studio.translate.allWritten', { total: rows.length, language: languageName(into) })
-              : t('studio.translate.toTranslate', { missing: missingCount, total: rows.length })
-          }`}
-      </p>
-
-      <div className="translate-toolbar">
-        <label>
-          <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} />
-          {t('studio.translate.onlyMissing')}
-        </label>
-        <span className="spacer" />
-        <button type="button" disabled={!rows} onClick={exportFile}>
-          {t('studio.translate.export', { language: languageName(from) })}
-        </button>
-        <button type="button" disabled={!rows || busy} onClick={() => fileInput.current?.click()}>
-          {t('studio.translate.import', { language: languageName(into) })}
-        </button>
-        <input ref={fileInput} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => void importFile(e)} />
-      </div>
-      <details className="hint translate-file-help">
-        <summary>{t('studio.translate.fileHelpTitle')}</summary>
-        {t('studio.translate.fileHelp', { language: languageName(from) })}
-      </details>
-
-      {report && (
-        <div className="import-report" role="status">
-          <p>{t.count('studio.translate.imported', report.taken, { file: report.file, language: languageName(into) })}</p>
-          {report.placeholders.length > 0 && (
-            <p className="error">
-              {t('studio.translate.placeholders', { keys: report.placeholders.join(', '), language: languageName(from) })}
-            </p>
+    <div className="translate-workspace" ref={measure.ref}>
+      <section className={wide ? 'translate-texts with-rail' : 'translate-texts'} ref={dock} onKeyDown={saveOnShortcut}>
+        <header className="page-head">
+          <p className="card-place">
+            {t('studio.tree.appTexts')} / {t(scope === 'studio' ? 'studio.tree.textsOfStudio' : 'studio.tree.textsOfApp')}
+          </p>
+          <h1>{languageName(into)}</h1>
+          <p className="hint">
+            {t(scope === 'studio' ? 'studio.translate.introStudio' : 'studio.translate.introApp', { language: languageName(into) })}
+          </p>
+          {!wide && progress}
+          {!wide && fileHelp}
+          {!wide && (
+            <div className="translate-files">
+              {exportButton}
+              {importButton}
+            </div>
           )}
-          {report.leftOut.length > 0 && <p>{t('studio.translate.leftOut', { keys: report.leftOut.join(', ') })}</p>}
-        </div>
-      )}
-      {notice && <p role="status">{notice}</p>}
-      {errors.map((e) => (
-        <p key={e} className="error" role="alert">
-          {e}
-        </p>
-      ))}
-      {rows === null && errors.length === 0 && <p className="hint">{t('studio.translate.opening')}</p>}
+        </header>
+        <input ref={fileInput} type="file" accept=".json,.txt,application/json,text/plain" hidden onChange={(e) => void importFile(e)} />
 
-      {rows && (
-        <table className="translate-table">
-          <thead>
-            <tr>
-              <th scope="col" className="translate-source">
-                <label>
+        {wide ? (
+          <div className="translate-slot" data-dock-slot>
+            <div className="translate-toolbar dock-ghost" inert aria-hidden="true">
+              {controls.map(([name, control]) => (
+                <div key={name} data-dock-ghost={name}>
+                  {control}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="translate-slot">
+            <div className="translate-toolbar">
+              {saveButton}
+              {discardButton}
+              {saveStatus}
+              {filter}
+            </div>
+          </div>
+        )}
+
+        <div className="translate-main">
+          {report && (
+            <div className="import-report" role="status">
+              <p>{t.count('studio.translate.imported', report.taken, { file: report.file, language: languageName(into) })}</p>
+              {report.placeholders.length > 0 && (
+                <p className="error">
+                  {t('studio.translate.placeholders', { keys: report.placeholders.join(', '), language: languageName(from) })}
+                </p>
+              )}
+              {report.leftOut.length > 0 && <p>{t('studio.translate.leftOut', { keys: report.leftOut.join(', ') })}</p>}
+            </div>
+          )}
+          {notice && <p role="status">{notice}</p>}
+          {errors.map((e) => (
+            <p key={e} className="error" role="alert">
+              {e}
+            </p>
+          ))}
+          {rows === null && errors.length === 0 && <p className="hint">{t('studio.translate.opening')}</p>}
+
+          {rows && (
+            <div className="translate-list">
+              <div className="translate-row translate-columns">
+                <label className="translate-source">
                   <span className="visually-hidden">{t('studio.translate.from')}</span>
                   <select value={from} disabled={dirty} onChange={(e) => setFrom(e.target.value)} title={t('studio.translate.fromTitle')}>
                     {fromOptions}
                   </select>
                 </label>
-              </th>
-              <th scope="col" className="translate-target">
-                {languageName(into)}
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((r) => {
-              const warn = report?.placeholders.includes(r.key) && typed.has(r.key);
-              return (
-                <tr
-                  key={r.key}
-                  title={r.key}
-                  className={[missing(r) ? 'missing' : '', warn ? 'warn' : ''].join(' ').trim() || undefined}
-                >
-                  <td lang={from} className="translate-source">
-                    {r.texts[from]?.trim() ? r.texts[from] : <span className="hint">{t('studio.translate.notWrittenIn', { language: languageName(from) })}</span>}
-                  </td>
-                  <td className="translate-target">
+                <span className="translate-target">{languageName(into)}</span>
+              </div>
+              {shown.map((r) => {
+                const warn = report?.placeholders.includes(r.key) && typed.has(r.key);
+                const changed = typed.has(r.key);
+                return (
+                  <div
+                    key={r.key}
+                    title={r.key}
+                    className={['translate-row', missing(r) && !changed ? 'missing' : '', changed ? 'changed' : '', warn ? 'warn' : '']
+                      .join(' ')
+                      .trim()}
+                  >
+                    <p lang={from} className="translate-source">
+                      {r.texts[from]?.trim() ? (
+                        r.texts[from]
+                      ) : (
+                        <span className="hint">{t('studio.translate.notWrittenIn', { language: languageName(from) })}</span>
+                      )}
+                    </p>
                     <textarea
                       lang={into}
+                      className="translate-target"
+                      rows={1}
                       aria-label={t('studio.translate.inLanguage', { text: r.texts[from] || r.key, language: languageName(into) })}
                       value={typed.get(r.key) ?? r.texts[into] ?? ''}
                       readOnly={!mayWord(r)}
@@ -257,32 +338,29 @@ export function TranslateTexts({
                       placeholder={missing(r) ? t('studio.texts.notTranslated') : undefined}
                       onChange={(e) => type(r.key, e.target.value)}
                     />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
 
-      <div className="card-actions translate-actions">
-        <button type="button" className="primary" disabled={!dirty || busy} onClick={() => void save()}>
-          {t('studio.translate.save')}
-        </button>
-        <button
-          type="button"
-          disabled={!dirty || busy}
-          onClick={() => {
-            setTyped(new Map());
-            setReport(null);
-          }}
-        >
-          {t('studio.translate.discard')}
-        </button>
-        <span className="save-status" role="status">
-          {busy ? t('studio.common.saving') : dirty ? t('studio.translate.unsaved', { count: typed.size }) : ''}
-        </span>
-      </div>
-    </section>
+        {wide && (
+          <aside className="translate-rail">
+            <div className="card-panel">
+              <div className="dock-stack" data-dock-stack data-dock-grow>
+                {controls.map(([name, control]) => (
+                  <div key={name} data-dock-item={name}>
+                    <div className="dock-move">{control}</div>
+                  </div>
+                ))}
+              </div>
+              {progress}
+            </div>
+            {fileHelp}
+          </aside>
+        )}
+      </section>
+    </div>
   );
 }

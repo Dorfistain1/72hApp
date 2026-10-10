@@ -84,16 +84,18 @@ export function HelpPanel({ language, isPublisher }: { language: string; isPubli
   const firstPublisher = sections.findIndex((s) => s.publisher);
 
   return (
-    <article className="manual" lang={shown}>
-      <div className="manual-languages" role="group" aria-label="Language / Jazyk">
-        {(['cs', 'en'] as const).map((l) => (
-          <button key={l} type="button" lang={l} aria-pressed={l === shown} onClick={() => show(l)}>
-            {names[l]}
-          </button>
-        ))}
-      </div>
-      <h1>{manual.title}</h1>
-      <p className="manual-intro">{manual.intro}</p>
+    <div className="manual" lang={shown}>
+      <header className="manual-head">
+        <div className="manual-languages" role="group" aria-label="Language / Jazyk">
+          {(['cs', 'en'] as const).map((l) => (
+            <button key={l} type="button" lang={l} aria-pressed={l === shown} onClick={() => show(l)}>
+              {names[l]}
+            </button>
+          ))}
+        </div>
+        <h1>{manual.title}</h1>
+        <p className="manual-intro">{manual.intro}</p>
+      </header>
       <nav className="manual-contents" aria-label={manual.contents}>
         <h2>{manual.contents}</h2>
         <ol>
@@ -104,15 +106,17 @@ export function HelpPanel({ language, isPublisher }: { language: string; isPubli
           ))}
         </ol>
       </nav>
-      {sections.map((s, i) => (
-        <section key={s.id} id={`manual-${s.id}`}>
-          {i === firstPublisher && <p className="manual-publisher-part">{manual.forPublishers}</p>}
-          <h2>{s.title}</h2>
-          {s.blocks.map((b, j) => (
-            <BlockView key={j} block={b} />
-          ))}
-        </section>
-      ))}
-    </article>
+      <article className="manual-body">
+        {sections.map((s, i) => (
+          <section key={s.id} id={`manual-${s.id}`}>
+            {i === firstPublisher && <p className="manual-publisher-part">{manual.forPublishers}</p>}
+            <h2>{s.title}</h2>
+            {s.blocks.map((b, j) => (
+              <BlockView key={j} block={b} />
+            ))}
+          </section>
+        ))}
+      </article>
+    </div>
   );
 }

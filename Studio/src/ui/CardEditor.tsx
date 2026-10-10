@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type KeyboardEvent } from 'react';
+import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { allLanguages, missingVersions, type CardContent, type CardVersion, type ImageNode, type ItemContent, type Language, type LanguageSettings } from '../core';
 import { BodyEditor, BodyView } from './BodyEditor';
 import { CardImages } from './CardImages';
@@ -7,6 +7,7 @@ import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { languageName } from './format';
 import { LanguageBar } from './LanguageBar';
+import { useScrollDock, useWidth } from './dock';
 import { useT, type T } from './texts';
 import { useItemEditor } from './useItemEditor';
 
@@ -20,7 +21,11 @@ function needsTitle(card: CardContent, t: T): string | null {
 const EMPTY_VERSION: CardVersion = { title: '', body: '', keywords: [] };
 
 /**
- * A Knowledge Card: header form (title, keywords, Tip, images) above the body editor, its history beside them.
+ * A Knowledge Card: the sheet holds only what the Citizen reads (title and body); the toolbar (language, Save) and the
+ * settings (folder, keywords, Tip, images) sit in a rail right of it. The toolbar starts above the sheet and the
+ * formatting tools above the text; as the page scrolls they move control by control into stacks, the toolbar into
+ * the right rail's panel, the formatting tools into a rail left of the sheet.
+ * On a narrow screen the settings are pulled down from under a sticky toolbar.
  * One language is edited at a time; another can be shown beside it to translate from.
  */
 export function CardEditor({
@@ -51,6 +56,16 @@ export function CardEditor({
   const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
   const [chosen, setChosen] = useState<Language | null>(null);
   const [reference, setReference] = useState<Language | null>(null);
+  /** On a narrow screen the settings are pulled down from under the toolbar. */
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const measure = useWidth();
+  // The rail needs room beside the sheet, and beside both sheets when another language is shown.
+  const wide = measure.width >= (reference === null ? 920 : 1080);
+  // Beside another language each column scrolls on its own, so there is no page scroll to dock on.
+  const docking = wide && reference === null;
+  const dock = useScrollDock(docking);
+  /** Where the formatting tools dock: a stack left of the sheet. */
+  const [toolsHost, setToolsHost] = useState<HTMLElement | null>(null);
 
   if (!item || !card) {
     return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">{t('studio.card.opening')}</p>;
@@ -61,6 +76,12 @@ export function CardEditor({
   const language = chosen ?? shown.find((l) => l in item.content.versions) ?? shown[0];
   const version = card.versions[language] ?? EMPTY_VERSION;
   const beside = reference !== null && reference !== language ? reference : null;
+
+  /** Opening the language shown beside swaps the two, so the one edited until now moves beside. */
+  function choose(next: Language) {
+    if (next === beside) setReference(language);
+    setChosen(next);
+  }
 
   function edit(change: Partial<CardContent>) {
     editor.edit((c) => ({ ...c, ...change }));
@@ -78,23 +99,139 @@ export function CardEditor({
     });
   }
 
-  return (
-    <div className={beside ? 'card-editor side-by-side' : 'card-editor'} onKeyDown={saveOnShortcut}>
-      <LanguageBar
-        languages={shown}
-        current={language}
-        missing={missingVersions(card, shown)}
-        onChange={setChosen}
-        reference={{ language: beside, onChange: setReference }}
+  const besideSelect = (
+    <label className="language-reference">
+      {t('studio.languageBar.beside')}
+      <select value={beside ?? ''} onChange={(e) => setReference(e.target.value === '' ? null : e.target.value)}>
+        <option value="">{t('studio.languageBar.nothing')}</option>
+        {shown
+          .filter((l) => l !== language)
+          .map((l) => (
+            <option key={l} value={l}>
+              {languageName(l)}
+            </option>
+          ))}
+      </select>
+    </label>
+  );
+
+  const saveStatus = (
+    <span className={`save-status ${status?.kind ?? ''}`} role="status">
+      {status?.text ?? (dirty ? t('studio.common.unsaved') : '')}
+    </span>
+  );
+  const saveButton = (
+    <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
+      {t('studio.card.save')}
+    </button>
+  );
+  const languageBar = <LanguageBar languages={shown} current={language} missing={missingVersions(card, shown)} onChange={choose} />;
+  /** The toolbar's controls, left to right; docked, top to bottom. */
+  const controls: [string, ReactNode][] = [
+    ['languages', languageBar],
+    ['beside', besideSelect],
+    ['status', saveStatus],
+    ['save', saveButton],
+  ];
+
+  const settings = (
+    <div className="card-settings" id="card-settings">
+      <div className="card-setting">
+        <label className="item-label" htmlFor="card-folder">
+          {t('studio.card.in')}
+        </label>
+        <FolderSelect id="card-folder" folders={folders} value={card.folder} onChange={(folder) => edit({ folder })} />
+      </div>
+      {!wide && <div className="card-setting">{besideSelect}</div>}
+      <Keywords key={language} keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
+      <div className="card-setting">
+        {/* Per language; a version not started yet has nothing to hold back. */}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={version.workInProgress === true}
+          className="switch"
+          disabled={!(language in card.versions)}
+          onClick={() => editVersion({ workInProgress: !version.workInProgress })}
+        >
+          <span className="switch-knob" aria-hidden="true" />
+          {t('studio.card.workInProgress')}
+          <span className="switch-explain">
+            {version.workInProgress ? t('studio.card.workInProgressOn') : t('studio.card.workInProgressOff')}
+          </span>
+        </button>
+        <button type="button" role="switch" aria-checked={card.isTip} className="switch tip-switch" onClick={() => edit({ isTip: !card.isTip })}>
+          <span className="switch-knob" aria-hidden="true" />
+          {t('studio.card.tip')}
+          <span className="switch-explain">{card.isTip ? t('studio.card.tipOn') : t('studio.card.tipOff')}</span>
+        </button>
+      </div>
+      <CardImages
+        attached={card.images}
+        images={images}
+        language={language}
+        onChange={(attached) => edit({ images: attached })}
+        onImagesChanged={onImagesChanged}
       />
-      {beside && <ReferenceSheet language={beside} version={card.versions[beside]} />}
-      <div className="card-column">
-        <article className={card.isTip ? 'card-sheet is-tip' : 'card-sheet'} lang={language}>
-          <header className="card-head">
-            <p className="card-place">
-              <label htmlFor="card-folder">{t('studio.card.in')}</label>
-              <FolderSelect id="card-folder" folders={folders} value={card.folder} onChange={(folder) => edit({ folder })} />
-            </p>
+      <button
+        type="button"
+        className="danger card-delete"
+        onClick={() => editor.remove(t.confirm('confirm.deleteCard', { title: version.title || id }))}
+      >
+        {t('studio.card.delete')}
+      </button>
+    </div>
+  );
+
+  const history = <HistoryPanel id={id} version={item.version} folderName={folderName} dirty={dirty} onRestored={editor.restored} />;
+  const layout = ['card-layout', wide ? 'with-rail' : 'narrow', beside ? 'side-by-side' : ''].join(' ').trim();
+  const besideWide = wide && !docking;
+
+  return (
+    <div className="card-workspace" ref={measure.ref} onKeyDown={saveOnShortcut}>
+      <div className={layout} ref={dock}>
+        {besideWide ? (
+          <div className="card-slot">
+            <div className="card-toolbar">
+              {controls.map(([name, control]) => (
+                <div key={name} className={`card-control-${name}`}>
+                  {control}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : wide ? (
+          <div className="card-slot" data-dock-slot>
+            <div className="card-toolbar dock-ghost" inert aria-hidden="true">
+              {controls.map(([name, control]) => (
+                <div key={name} data-dock-ghost={name}>
+                  {control}
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className={settingsOpen ? 'card-pull open' : 'card-pull'}>
+            <div className="card-toolbar">
+              {languageBar}
+              <div className="card-save">
+                {saveStatus}
+                {saveButton}
+              </div>
+            </div>
+            <div className="card-pull-panel" inert={!settingsOpen}>
+              <div>{settings}</div>
+            </div>
+            <Grip open={settingsOpen} onOpen={setSettingsOpen} />
+          </div>
+        )}
+        {docking && (
+          <div className="tools-rail">
+            <div className="dock-stack" data-dock-stack data-dock-from="start" ref={setToolsHost} />
+          </div>
+        )}
+        <div className="card-main">
+          <article className={card.isTip ? 'card-sheet is-tip' : 'card-sheet'} lang={language}>
             <label className="visually-hidden" htmlFor="card-title">
               {t('studio.card.title')}
             </label>
@@ -108,94 +245,125 @@ export function CardEditor({
               onChange={(e) => editVersion({ title: e.target.value.replace(/\s*\n\s*/g, ' ') })}
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
-            <Keywords key={language} keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
-            {/* Per language; a version not started yet has nothing to hold back. */}
-            <button
-              type="button"
-              role="switch"
-              aria-checked={version.workInProgress === true}
-              className="switch"
-              disabled={!(language in card.versions)}
-              onClick={() => editVersion({ workInProgress: !version.workInProgress })}
-            >
-              <span className="switch-knob" aria-hidden="true" />
-              {t('studio.card.workInProgress')}
-              <span className="switch-explain">
-                {version.workInProgress ? t('studio.card.workInProgressOn') : t('studio.card.workInProgressOff')}
-              </span>
-            </button>
-            <button
-              type="button"
-              role="switch"
-              aria-checked={card.isTip}
-              className="switch tip-switch"
-              onClick={() => edit({ isTip: !card.isTip })}
-            >
-              <span className="switch-knob" aria-hidden="true" />
-              {t('studio.card.tip')}
-              <span className="switch-explain">
-                {card.isTip ? t('studio.card.tipOn') : t('studio.card.tipOff')}
-              </span>
-            </button>
-            <CardImages
-              attached={card.images}
-              images={images}
-              language={language}
-              onChange={(attached) => edit({ images: attached })}
-              onImagesChanged={onImagesChanged}
+            <BodyEditor
+              key={`${revision}-${language}`}
+              markdown={version.body}
+              onChange={(body) => editVersion({ body })}
+              dockTools={docking ? { into: toolsHost } : undefined}
             />
-          </header>
-          <BodyEditor key={`${revision}-${language}`} markdown={version.body} onChange={(body) => editVersion({ body })} />
-        </article>
-        {conflict && (
-          <ConflictPanel
-            conflict={conflict}
-            mine={card}
-            combining={combining}
-            busy={status?.kind === 'saving'}
-            folderName={folderName}
-            onResolve={(choice) => void editor.resolve(choice)}
-          />
-        )}
-        <div className="card-actions">
-          <button type="button" className="primary" disabled={!editor.canSave} onClick={save}>
-            {t('studio.card.save')}
-          </button>
-          <button type="button" className="danger" onClick={() => editor.remove(t.confirm('confirm.deleteCard', { title: version.title || id }))}>
-            {t('studio.card.delete')}
-          </button>
-          <span className={`save-status ${status?.kind ?? ''}`} role="status">
-            {status?.text ?? (dirty ? t('studio.common.unsaved') : '')}
-          </span>
+          </article>
+          {conflict && (
+            <ConflictPanel
+              conflict={conflict}
+              mine={card}
+              combining={combining}
+              busy={status?.kind === 'saving'}
+              folderName={folderName}
+              onResolve={(choice) => void editor.resolve(choice)}
+            />
+          )}
         </div>
+        {beside && (
+          <ReferenceSheet language={beside} version={card.versions[beside]} onSwap={() => choose(beside)} onHide={() => setReference(null)} />
+        )}
+        {wide ? (
+          <aside className="card-rail">
+            <div className="card-panel">
+              {docking && (
+                <div className="dock-stack" data-dock-stack data-dock-grow>
+                  {controls.map(([name, control]) => (
+                    <div key={name} data-dock-item={name}>
+                      <div className="dock-move">{control}</div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {settings}
+            </div>
+            {history}
+          </aside>
+        ) : (
+          history
+        )}
       </div>
-      <HistoryPanel
-        id={id}
-        version={item.version}
-        folderName={folderName}
-        dirty={dirty}
-        onRestored={editor.restored}
-      />
     </div>
   );
 }
 
+/** Opens and closes the card settings on a narrow screen: tapped, or pulled down and pushed back up like a sheet. */
+function Grip({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void }) {
+  const t = useT();
+  const start = useRef<number | null>(null);
+  const pulled = useRef(false);
+  return (
+    <button
+      type="button"
+      className="card-grip"
+      aria-expanded={open}
+      aria-controls="card-settings"
+      onPointerDown={(e) => {
+        start.current = e.clientY;
+        pulled.current = false;
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerUp={(e) => {
+        if (start.current === null) return;
+        const by = e.clientY - start.current;
+        start.current = null;
+        if (Math.abs(by) < 24) return;
+        pulled.current = true;
+        onOpen(by > 0);
+      }}
+      onClick={() => {
+        if (pulled.current) pulled.current = false;
+        else onOpen(!open);
+      }}
+    >
+      <span className="grip-lines" aria-hidden="true" />
+      {t('studio.card.settings')}
+    </button>
+  );
+}
+
 /** A card's version in the language translated from, beside the one being edited; read only. */
-function ReferenceSheet({ language, version }: { language: Language; version: CardVersion | undefined }) {
+function ReferenceSheet({
+  language,
+  version,
+  onSwap,
+  onHide,
+}: {
+  language: Language;
+  version: CardVersion | undefined;
+  onSwap: () => void;
+  onHide: () => void;
+}) {
   const t = useT();
   return (
-    <section className="card-sheet reference-sheet" lang={language} aria-label={t('studio.card.inLanguage', { language: languageName(language) })}>
-      <p className="card-place">{languageName(language)}</p>
-      {version ? (
-        <>
-          <h2 className="card-title">{version.title}</h2>
-          {version.keywords.length > 0 && <p className="reference-keywords">{version.keywords.join(', ')}</p>}
-          {version.workInProgress && <p className="hint">{t('studio.card.workInProgressOn')}</p>}
-          <BodyView key={version.body} markdown={version.body} />
-        </>
-      ) : (
-        <p className="hint">{t('studio.card.notWrittenIn', { language: languageName(language) })}</p>
-      )}
+    <section className="reference-sheet" lang={language} aria-label={t('studio.card.inLanguage', { language: languageName(language) })}>
+      <header className="reference-bar">
+        <span className="reference-name">
+          <strong>{languageName(language)}</strong>
+          <span>{t('studio.card.source')}</span>
+        </span>
+        <button type="button" className="quiet" onClick={onSwap}>
+          {t('studio.languageBar.swap')}
+        </button>
+        <button type="button" className="quiet" onClick={onHide}>
+          {t('studio.languageBar.hide')}
+        </button>
+      </header>
+      <div className="reference-body">
+        {version ? (
+          <>
+            <h2 className="card-title">{version.title}</h2>
+            {version.keywords.length > 0 && <p className="reference-keywords">{version.keywords.join(', ')}</p>}
+            {version.workInProgress && <p className="hint">{t('studio.card.workInProgressOn')}</p>}
+            <BodyView key={version.body} markdown={version.body} />
+          </>
+        ) : (
+          <p className="hint">{t('studio.card.notWrittenIn', { language: languageName(language) })}</p>
+        )}
+      </div>
     </section>
   );
 }

@@ -248,16 +248,6 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             {t('studio.topbar.closeTree')}
           </button>
         </div>
-        <div className="tree-toolbar">
-          <button
-            type="button"
-            className="tree-add"
-            aria-current={pane.kind === 'deleted' ? 'page' : undefined}
-            onClick={() => open({ kind: 'deleted' })}
-          >
-            {t('studio.tree.deleted')}
-          </button>
-        </div>
         {treeError && <p className="error">{treeError}</p>}
         {tree && (
           <Sidebar
@@ -274,6 +264,16 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             }}
           />
         )}
+        <div className="tree-toolbar">
+          <button
+            type="button"
+            className="tree-add"
+            aria-current={pane.kind === 'deleted' ? 'page' : undefined}
+            onClick={() => open({ kind: 'deleted' })}
+          >
+            {t('studio.tree.deleted')}
+          </button>
+        </div>
       </nav>
       <main className="editor">
         {openId !== null && <EditingNotice editors={editing(openId)} />}

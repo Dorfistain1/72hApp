@@ -204,8 +204,13 @@ Run on the A55 (`dev`) on 2026-10-10, except where marked.
 
 Run in Chromium against `npm run dev` (emulators, seeded sample cards) at 1440×900 and 390×844 on 2026-10-10, except where marked.
 
-- [x] **Navy top bar.** The logo and "72h Studio", then Dev app, Languages, Releases and Team as tabs (the open one underlined), then the member's initial and name. The member's name, role, the Studio language and Sign out are in the menu under the initial; it closes on Escape or a click elsewhere.
-- [x] **Card tabs.** Over a card, the language tabs are joined to the sheet; the open one has a navy top edge, missing ones stay orange.
+- [x] **Navy top bar.** The logo and "72h Studio", then Dev app, Languages, Releases and Team as tabs (the open one lit), then the member's initial and name. The member's name, role, the Studio language and Sign out are in the menu under the initial; it closes on Escape or a click elsewhere.
+- [x] **Card tabs.** Over a card, the language tabs are one segmented control; the open one is white, a missing one has an orange dot.
+- [x] **Card rails.** (Redesign, run at 1920×900.) The card sheet holds only the title and the body. At the top of the page the languages, Beside it and Save sit above the sheet, the formatting tools above the text. One turn of the wheel docks them control by control, the page holding still until they are in place: the toolbar into the panel right of the sheet (above the settings), the formatting tools into a column left of it; what was turned meanwhile is scrolled afterwards. Back at the top they return on their own. A page too short to scroll keeps them on top.
+- [x] **Beside it.** The language beside is right of the card, under a hatched "Read only" band with Swap and Hide; opening its tab swaps the two instead of closing it. Nothing docks: the card, the language beside and the settings each scroll on their own, the page does not.
+- [x] **History.** Under the settings, a long history scrolls on its own; the settings stay whole.
+- [x] **App Texts.** One row per text beside the language translated from, a progress bar; Save, Discard, the filter, Export and Import dock into the panel on the right the same way.
+- [x] **Phone card settings.** On a phone a card's folder, keywords, switches, images and Beside it are under the grip below the sticky toolbar; tapping it or pulling it down opens them.
 - [x] **No sideways scrolling on a phone.** At 390 px wide, the page is never wider than the screen on: a card, a card beside another language, Assistant Instructions, translating Studio Texts, Releases, Languages, Team, Dev app, Deleted items.
 - [x] **Tree drawer.** On a phone the tree is behind the ☰ button; it opens over the editor with a dimmed backdrop, closes with Close, a tap on the backdrop or opening an item.
 - [x] **Places row.** On a phone, Dev app, Languages, Releases and Team are one row under the bar that scrolls sideways; the open one scrolls into sight.

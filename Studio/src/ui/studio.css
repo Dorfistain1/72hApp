@@ -1,16 +1,21 @@
 :root {
   /* The logo's navy: the Studio's frame */
   --navy: #012c61;
-  --navy-line: #2a4d7e;
+  --navy-raised: #12407c;
+  --navy-text: #c3d0e3;
   /* Workspace and ink */
-  --desk: #e8ecf0;
+  --canvas: #eef2f6;
   --paper: #ffffff;
-  --ink: #1b2430;
-  --ink-soft: #4f5b69;
-  --rule: #cdd4dc;
+  --field: #f5f7fa;
+  --ink: #141c27;
+  --ink-soft: #566273;
+  --ink-faint: #8a95a5;
+  --rule: #dfe4ea;
+  --rule-strong: #c5ced9;
   /* Civil-protection blue: focus and the main action */
-  --blue: #1f4e8c;
-  --blue-wash: #e3ebf6;
+  --blue: #2456c9;
+  --blue-deep: #1a3f98;
+  --blue-wash: #e9effb;
   /* Signal yellow: only ever marks a Tip */
   --signal: #f2c230;
   /* Differences */
@@ -19,14 +24,23 @@
   --added: #2e6b3f;
   --added-wash: #e6f2e9;
   /* Not translated yet */
-  --missing: #8a4b08;
-  --missing-wash: #fbefdf;
+  --missing: #96520a;
+  --missing-wash: #fff3e0;
+
+  /* Radii by size: the sheets, the controls on them, the small chips. */
+  --r-sheet: 14px;
+  --r-control: 8px;
+  --r-round: 999px;
+  /* Only things that float over the page cast a shadow. */
+  --float: 0 10px 30px rgb(1 44 97 / 0.14), 0 2px 6px rgb(1 44 97 / 0.08);
+  --ring: 0 0 0 3px rgb(36 86 201 / 0.28);
 
   font-family: 'Atkinson Hyperlegible Next Variable', system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.45;
   color: var(--ink);
-  background: var(--paper);
+  background: var(--canvas);
+  -webkit-font-smoothing: antialiased;
 }
 
 body {
@@ -42,7 +56,7 @@ textarea {
 }
 
 :focus-visible {
-  outline: 3px solid var(--blue);
+  outline: 2px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -53,35 +67,66 @@ code {
 
 /* Plain controls. :where() keeps them at zero specificity so every component class wins. */
 :where(button) {
-  border: 1px solid var(--rule);
-  border-radius: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
   background: var(--paper);
-  padding: 0.3125rem 0.875rem;
+  padding: 0 0.875rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
   cursor: pointer;
+  transition:
+    background 120ms,
+    border-color 120ms,
+    color 120ms;
 }
 
 :where(button):hover:not(:disabled) {
-  border-color: var(--blue);
-  color: var(--blue);
+  background: var(--field);
+  border-color: var(--ink-faint);
 }
 
 :where(button):disabled {
-  color: var(--ink-soft);
+  color: var(--ink-faint);
   cursor: default;
 }
 
 :where(input:not([type='radio'], [type='checkbox']), select, textarea) {
-  border: 1px solid var(--rule);
-  border-radius: 2px;
+  box-sizing: border-box;
+  min-height: 2.25rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
   background: var(--paper);
-  padding: 0.3125rem 0.5rem;
+  padding: 0.375rem 0.625rem;
+  transition:
+    border-color 120ms,
+    box-shadow 120ms;
 }
 
-:where(input, select, textarea):hover:not(:focus) {
-  border-color: var(--ink-soft);
+:where(select) {
+  padding-right: 2rem;
+  appearance: none;
+  background: var(--paper)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23566273' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    right 0.625rem center / 0.625rem no-repeat;
+  cursor: pointer;
 }
 
-:where(input[type='radio']) {
+:where(input, select, textarea):hover:not(:focus, :disabled, [readonly]) {
+  border-color: var(--ink-faint);
+}
+
+:where(input:not([type='radio'], [type='checkbox']), select, textarea):focus-visible {
+  outline: 0;
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+}
+
+:where(input[type='radio'], input[type='checkbox']) {
   accent-color: var(--blue);
 }
 
@@ -94,6 +139,66 @@ code {
   white-space: nowrap;
 }
 
+.error {
+  color: var(--removed);
+}
+
+.hint {
+  color: var(--ink-soft);
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* Buttons by weight: one primary per screen, quiet ones for everything else, danger only where something goes. */
+button.primary {
+  border-color: var(--blue);
+  background: var(--blue);
+  color: var(--paper);
+  padding: 0 1.25rem;
+  font-weight: 700;
+}
+
+button.primary:hover:not(:disabled) {
+  border-color: var(--blue-deep);
+  background: var(--blue-deep);
+  color: var(--paper);
+}
+
+/* Nothing to save: the button steps back to an outline. */
+button.primary:disabled {
+  border-color: var(--rule);
+  background: var(--field);
+  color: var(--ink-faint);
+}
+
+button.quiet {
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+}
+
+button.quiet:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+/* Deleting is rarer than saving: quiet until pointed at. */
+button.danger {
+  border-color: transparent;
+  background: none;
+  color: var(--removed);
+}
+
+button.danger:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--removed-wash);
+  color: var(--removed);
+}
+
+/* Signing in and joining: a sheet on the Studio's navy, under the logo. */
 .centered,
 .access {
   max-width: 22rem;
@@ -104,32 +209,40 @@ code {
 .access {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.875rem;
 }
 
-/* Signing in and joining: a sheet of paper on the Studio's navy, under the logo. */
 :root:has(form.access) {
-  background: var(--navy);
+  background: var(--navy) radial-gradient(60rem 40rem at 50% -10%, #0d4384, transparent 70%);
+  min-height: 100%;
+}
+
+:root:has(form.access) .centered {
+  color: var(--paper);
 }
 
 form.access {
-  max-width: 22rem;
-  margin: max(2rem, 12vh) auto 2rem;
-  padding: 2rem 1.5rem 1.75rem;
+  box-sizing: border-box;
+  max-width: 24rem;
+  margin: max(2rem, 14vh) auto 2rem;
+  padding: 2.25rem 2rem 2rem;
   background: var(--paper);
+  border-radius: var(--r-sheet);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
 }
 
 @media (max-width: 26rem) {
   form.access {
     margin: 1.5rem 0.75rem;
+    padding: 1.75rem 1.25rem 1.5rem;
   }
 }
 
 form.access h1::before {
   content: '';
   display: block;
-  width: 3.5rem;
-  height: 3.5rem;
+  width: 3.25rem;
+  height: 3.25rem;
   margin-bottom: 1.25rem;
   background: url('/icon-180.png') center / contain no-repeat;
   border-radius: 0.75rem;
@@ -138,51 +251,56 @@ form.access h1::before {
 .access label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.access label input {
+  min-height: 2.75rem;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 400;
 }
 
 .access h1 {
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.25rem;
   font-size: 1.75rem;
   font-weight: 800;
+  letter-spacing: -0.02em;
 }
 
 .access button {
+  min-height: 2.75rem;
   margin-top: 0.5rem;
-  padding: 0.5rem;
-  border: 0;
+  border-color: var(--blue);
   background: var(--blue);
   color: var(--paper);
   font-weight: 700;
 }
 
 .access button:hover:not(:disabled) {
+  border-color: var(--blue-deep);
+  background: var(--blue-deep);
   color: var(--paper);
-  background: var(--ink);
-}
-
-.error {
-  color: var(--removed);
-}
-
-.hint {
-  color: var(--ink-soft);
 }
 
 /* Shell */
 
 .shell {
   display: grid;
-  grid-template-columns: 17.5rem 1fr;
-  grid-template-rows: auto 1fr;
+  grid-template-columns: 19.5rem minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
   height: 100vh;
+  height: 100dvh;
 }
 
 .topbar {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 1rem;
   min-height: 3.25rem;
   padding: 0 0.75rem 0 1rem;
   background: var(--navy);
@@ -197,47 +315,49 @@ form.access h1::before {
 .topbar-brand {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
+  margin-right: 0.5rem;
   font-weight: 800;
   font-size: 1.0625rem;
   letter-spacing: -0.01em;
 }
 
 .topbar-brand img {
-  border-radius: 5px;
+  border-radius: 6px;
 }
 
-/* The Studio's places, as tabs along the bar; the open one is underlined. */
+/* The Studio's places, as pills along the bar; the open one is lit. */
 .topbar-nav {
   flex: 1;
   display: flex;
-  align-self: stretch;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 0.125rem;
   min-width: 0;
 }
 
 .topbar-nav button {
   flex: none;
+  min-height: 2rem;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-control);
   background: none;
-  color: #c9d5e6;
+  color: var(--navy-text);
   padding: 0 0.75rem;
-  box-shadow: inset 0 -3px 0 transparent;
+  font-weight: 600;
 }
 
 /* Only where there is a pointer: on a touch screen a tapped tab would stay lit. */
 @media (hover: hover) {
   .topbar-nav button:hover:not(:disabled) {
     color: var(--paper);
-    background: var(--navy-line);
+    background: rgb(255 255 255 / 0.08);
   }
 }
 
-.topbar-nav button[aria-current] {
+.topbar-nav button[aria-current],
+.topbar-nav button[aria-current]:hover:not(:disabled) {
   color: var(--paper);
-  font-weight: 700;
-  box-shadow: inset 0 -3px 0 var(--paper);
+  background: rgb(255 255 255 / 0.16);
 }
 
 .topbar-tree-toggle {
@@ -251,6 +371,7 @@ form.access h1::before {
   display: block;
   width: 1.125rem;
   height: 2px;
+  border-radius: 1px;
   background: currentColor;
 }
 
@@ -282,9 +403,10 @@ form.access h1::before {
   align-items: center;
   gap: 0.5rem;
   list-style: none;
-  padding: 0.25rem 0.625rem 0.25rem 0.25rem;
-  border-radius: 2rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border-radius: var(--r-round);
   cursor: pointer;
+  font-weight: 600;
 }
 
 .account summary::-webkit-details-marker {
@@ -293,7 +415,7 @@ form.access h1::before {
 
 .account summary:hover,
 .account[open] summary {
-  background: var(--navy-line);
+  background: rgb(255 255 255 / 0.12);
 }
 
 .account-initial {
@@ -302,7 +424,7 @@ form.access h1::before {
   width: 1.875rem;
   height: 1.875rem;
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--signal);
   color: var(--navy);
   font-weight: 800;
 }
@@ -320,15 +442,15 @@ form.access h1::before {
   z-index: 20;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
-  width: 15rem;
+  gap: 0.875rem;
+  width: 16rem;
   padding: 1rem;
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--rule);
-  border-top: 3px solid var(--navy);
+  border-radius: var(--r-sheet);
   white-space: normal;
-  box-shadow: 0 0.5rem 1.5rem rgb(1 44 97 / 0.18);
+  box-shadow: var(--float);
 }
 
 .account-panel :focus-visible {
@@ -339,6 +461,8 @@ form.access h1::before {
   display: flex;
   flex-direction: column;
   margin: 0;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rule);
 }
 
 .account-who span,
@@ -350,7 +474,7 @@ form.access h1::before {
 .account-panel label {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.375rem;
 }
 
 .account-panel label select {
@@ -362,15 +486,14 @@ form.access h1::before {
   display: none;
 }
 
-.spacer {
-  flex: 1;
-}
+/* The tree: a file explorer on its own white strip. */
 
 .tree {
   background: var(--paper);
   border-right: 1px solid var(--rule);
   overflow: auto;
-  padding-bottom: 1rem;
+  padding: 0 0.5rem 1.5rem;
+  scrollbar-width: thin;
 }
 
 .tree ul {
@@ -385,39 +508,58 @@ form.access h1::before {
   border-left: 1px solid var(--rule);
 }
 
+.tree-block:first-child {
+  padding-top: 0.5rem;
+}
+
+.tree-block + .tree-block {
+  margin-top: 0.5rem;
+  padding-top: 0.25rem;
+  border-top: 1px solid var(--rule);
+}
+
 .tree-section {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem 0.75rem 0.25rem 0.125rem;
+  gap: 0.25rem;
+  padding: 0.5rem 0 0.25rem;
+  border-radius: var(--r-control);
 }
 
 .tree-section h2 {
   flex: 1;
   min-width: 0;
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   font-weight: 700;
 }
 
 .tree-section-toggle {
-  display: flex;
-  align-items: center;
+  justify-content: flex-start;
   width: 100%;
+  min-height: 1.75rem;
   border: 0;
   background: none;
-  padding: 0.125rem 0;
+  padding: 0;
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
   text-align: left;
 }
 
+.tree-section-toggle:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+
 .tree-section-toggle .tree-twisty {
-  margin: 0 0.5rem 0 0.375rem;
+  margin: 0 0.375rem 0 0.4375rem;
 }
 
 .tree-section-tools {
   display: flex;
-  gap: 0.75rem;
+  gap: 0;
   flex: none;
 }
 
@@ -425,6 +567,7 @@ form.access h1::before {
 .tree-row {
   display: flex;
   align-items: stretch;
+  border-radius: var(--r-control);
 }
 
 .tree-row > .tree-card {
@@ -438,15 +581,16 @@ form.access h1::before {
   align-items: center;
   justify-content: center;
   width: 1.375rem;
+  min-height: 0;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-control);
   background: none;
   padding: 0;
-  color: var(--ink-soft);
+  color: var(--ink-faint);
 }
 
 button.tree-toggle:hover:not(:disabled) {
-  background: var(--desk);
+  background: var(--canvas);
   color: var(--ink);
 }
 
@@ -458,7 +602,7 @@ button.tree-toggle:hover:not(:disabled) {
   border-left: 0.3125rem solid currentColor;
   border-top: 0.25rem solid transparent;
   border-bottom: 0.25rem solid transparent;
-  transition: transform 0.1s;
+  transition: transform 0.12s;
 }
 
 .tree-twisty.open {
@@ -481,15 +625,17 @@ button.tree-toggle:hover:not(:disabled) {
   display: flex;
   align-items: center;
   min-width: 0;
-  padding: 0.125rem 0.75rem 0.125rem 0.5625rem;
+  padding: 0.125rem 0.25rem 0.125rem 0.5rem;
   font-size: 0.875rem;
 }
 
 .tree-name-input input {
   flex: 1;
   min-width: 0;
-  padding: 0.125rem 0.375rem;
+  min-height: 1.875rem;
+  padding: 0.125rem 0.5rem;
   border-color: var(--blue);
+  box-shadow: var(--ring);
 }
 
 .tree-section.muted h2 {
@@ -497,62 +643,69 @@ button.tree-toggle:hover:not(:disabled) {
   font-weight: 400;
 }
 
+/* The small actions next to a section: add a card, a folder, upload. */
 .tree-add {
+  min-height: 1.75rem;
   border: 0;
+  border-radius: var(--r-control);
   background: none;
   color: var(--blue);
-  font-size: 0.875rem;
-  padding: 0.25rem 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: 0 0.375rem;
+  white-space: nowrap;
 }
 
-.tree-add:hover {
-  text-decoration: underline;
-}
-
-.tree-toolbar .tree-add:first-child {
-  border: 1px solid var(--blue);
-  padding: 0.25rem 0.75rem;
-  font-weight: 700;
-}
-
-.tree-toolbar .tree-add:first-child:hover,
-.tree-toolbar .tree-add[aria-expanded='true'] {
-  background: var(--blue);
-  color: var(--paper);
-  text-decoration: none;
+.tree-add:hover:not(:disabled) {
+  background: var(--blue-wash);
+  color: var(--blue-deep);
 }
 
 .tree-toolbar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0.75rem 0.75rem 0;
+  justify-content: flex-start;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+}
+
+.tree-toolbar .tree-add {
+  color: var(--ink-soft);
+  padding: 0 0.625rem;
+}
+
+.tree-toolbar .tree-add:hover:not(:disabled) {
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 .tree-toolbar .tree-add[aria-current] {
-  font-weight: 700;
+  background: var(--blue-wash);
+  color: var(--blue-deep);
 }
 
 .tree-empty {
-  margin: 0.25rem 0.75rem;
+  margin: 0.25rem 0.5rem 0.5rem 1.625rem;
   font-size: 0.875rem;
 }
 
 .tree-card {
   display: block;
   width: 100%;
+  min-height: 0;
   text-align: left;
   border: 0;
-  border-left: 3px solid transparent;
-  border-radius: 0;
+  border-radius: var(--r-control);
   background: none;
-  padding: 0.25rem 0.75rem 0.25rem 0.5625rem;
+  padding: 0.3125rem 0.5rem;
+  font-size: 0.9375rem;
+  font-weight: 400;
   line-height: 1.3;
 }
 
 .tree-card:hover:not(:disabled) {
-  background: var(--desk);
-  color: inherit;
+  background: var(--canvas);
 }
 
 /* A folder is a container: its name in the weight of a section, with a folder tab. */
@@ -568,80 +721,159 @@ button.tree-toggle:hover:not(:disabled) {
   display: inline-block;
   width: 0.875rem;
   height: 0.6875rem;
-  margin-right: 0.375rem;
+  margin-right: 0.4375rem;
   background: currentColor;
+  opacity: 0.7;
   clip-path: polygon(0 0, 40% 0, 52% 20%, 100% 20%, 100% 100%, 0 100%);
   vertical-align: -0.0625rem;
 }
 
 .tree-card[aria-current] {
-  border-left-color: var(--blue);
   background: var(--blue-wash);
-  color: var(--ink);
+  color: var(--blue-deep);
   font-weight: 700;
 }
 
+/* The editor pane: whatever is open, centred on the canvas. */
+
 .editor {
   overflow: auto;
-  background: var(--desk);
-  padding: 2rem 2rem 3rem;
+  background: var(--canvas);
+  padding: 2rem 2.5rem 4rem;
 }
 
 .editor > .hint {
+  display: grid;
+  place-items: center;
+  min-height: 60%;
   margin: 0;
+  text-align: center;
 }
 
-.team li {
-  margin: 0.4rem 0;
+.editor > * {
+  margin-inline: auto;
 }
 
-/* Card editor: the card as a sheet of paper on the desk, history beside it */
+/* One sheet for every page that is not an item. */
+.deleted,
+.team,
+.dev-app,
+.releases,
+.languages,
+.feedback {
+  box-sizing: border-box;
+  max-width: 48rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sheet);
+  padding: 2rem 2.5rem 2.5rem;
+}
+
+:is(.deleted, .team, .dev-app, .releases, .languages, .feedback, .translate-texts) h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.75rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+:is(.deleted, .team, .dev-app, .releases, .languages, .feedback) h2 {
+  margin: 2rem 0 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+:is(.deleted, .team, .dev-app, .releases, .languages, .feedback) > h2:first-child {
+  margin-top: 0;
+}
+
+:is(.team, .dev-app, .releases) :is(ul, ol) {
+  padding-left: 1.25rem;
+}
+
+:is(.team, .dev-app, .releases) li {
+  margin: 0.375rem 0;
+}
+
+/* Card editor: the card as a sheet on the canvas, history in a rail beside it */
 
 .card-editor {
   display: grid;
-  grid-template-columns: minmax(0, 42rem) minmax(16rem, 22rem);
-  gap: 2rem;
+  grid-template-columns: minmax(0, 46rem) minmax(15rem, 19rem);
+  column-gap: 2rem;
+  row-gap: 1rem;
   align-items: start;
+  justify-content: center;
+  max-width: 68rem;
+}
+
+.card-editor > .language-bar,
+.card-editor > .card-column {
+  grid-column: 1;
+}
+
+.card-editor > .history {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  position: sticky;
+  top: 0;
+}
+
+.card-column {
+  min-width: 0;
 }
 
 .card-sheet {
   position: relative;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-left-width: 0;
-  padding: 2rem 2.5rem 2.5rem 3rem;
+  border-radius: var(--r-sheet);
+  padding: 2.25rem 2.75rem 2.5rem 3rem;
+  overflow: clip;
 }
 
 /* The left edge of the card. A Tip wears the hazard band of emergency signage. */
 .card-sheet::before {
   content: '';
   position: absolute;
-  inset: -1px auto -1px 0;
-  width: 0.375rem;
-  background: var(--rule);
+  inset: 0 auto 0 0;
+  width: 0.3125rem;
+  background: var(--navy);
   transition: width 180ms ease-out;
 }
 
 .card-sheet.is-tip::before {
-  width: 1.25rem;
+  width: 1.125rem;
   background: repeating-linear-gradient(-45deg, var(--signal) 0 0.75rem, var(--ink) 0.75rem 1.125rem);
 }
 
 .card-place {
-  margin: 0 0 0.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.75rem;
   font-size: 0.875rem;
   color: var(--ink-soft);
+}
+
+.card-place select {
+  min-height: 2rem;
+  max-width: 100%;
+  border-color: var(--rule);
+  background-color: var(--field);
+  font-size: 0.875rem;
+  color: var(--ink);
 }
 
 .card-title {
   display: block;
   width: 100%;
   box-sizing: border-box;
-  margin: 0 0 1rem;
+  margin: 0 0 1.25rem;
   padding: 0;
   border: 0;
   border-radius: 0;
-  border-bottom: 2px solid transparent;
   background: none;
   resize: none;
   field-sizing: content;
@@ -649,113 +881,151 @@ button.tree-toggle:hover:not(:disabled) {
   font-size: 2.25rem;
   font-weight: 800;
   line-height: 1.15;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
 }
 
-.card-title:hover:not(:focus) {
-  border-bottom-color: var(--rule);
+textarea.card-title {
+  min-height: 0;
+  overflow: hidden;
+  box-shadow: none;
 }
 
-.card-title:focus-visible {
+textarea.card-title:hover:not(:focus) {
+  border: 0;
+}
+
+textarea.card-title:focus-visible {
   outline: 0;
-  border-bottom-color: var(--blue);
+  box-shadow: none;
+  border: 0;
 }
 
 .card-title::placeholder {
-  color: var(--rule);
+  color: var(--rule-strong);
+}
+
+/* The form under the title: keywords, switches, images, each a labelled row. */
+.card-head {
+  display: flex;
+  flex-direction: column;
 }
 
 .keywords {
-  margin-bottom: 1rem;
+  margin-bottom: 1.25rem;
   cursor: text;
 }
 
-.keywords label {
+.keywords label,
+.card-images-label,
+.item-label {
   display: block;
-  font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
   color: var(--ink-soft);
-  margin-bottom: 0.375rem;
 }
 
 .keywords ul {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.375rem;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0.375rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+  background: var(--field);
+}
+
+.keywords ul:focus-within {
+  border-color: var(--blue);
+  box-shadow: var(--ring);
+  background: var(--paper);
 }
 
 .keywords li {
   display: inline-flex;
   align-items: center;
   gap: 0.125rem;
-  padding: 0.125rem 0.125rem 0.125rem 0.5rem;
-  background: var(--desk);
-  border-radius: 1rem;
+  padding: 0.125rem 0.125rem 0.125rem 0.625rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-round);
   font-size: 0.875rem;
 }
 
 .keywords li button {
+  min-height: 0;
   border: 0;
   background: none;
-  width: 1.5rem;
-  height: 1.5rem;
+  width: 1.375rem;
+  height: 1.375rem;
   padding: 0;
   border-radius: 50%;
-  color: var(--ink-soft);
+  color: var(--ink-faint);
+  font-weight: 400;
 }
 
 .keywords li button:hover:not(:disabled) {
-  background: var(--rule);
+  background: var(--canvas);
   color: var(--ink);
 }
 
 .keywords li.keywords-input {
   flex: 1;
-  min-width: 10rem;
+  min-width: 9rem;
   background: none;
+  border: 0;
   padding: 0;
 }
 
 .keywords-input input {
   width: 100%;
+  min-height: 1.75rem;
   border: 0;
-  border-radius: 0;
-  border-bottom: 1px dashed var(--rule);
-  padding: 0.125rem 0;
+  background: none;
+  padding: 0 0.375rem;
   font-size: 0.875rem;
 }
 
 .keywords-input input:focus-visible {
   outline: 0;
-  border-bottom: 1px solid var(--blue);
+  box-shadow: none;
 }
 
 .switch {
   display: grid;
   grid-template-columns: auto 1fr;
-  column-gap: 0.625rem;
+  justify-content: start;
+  column-gap: 0.75rem;
   align-items: center;
+  min-height: 0;
   border: 0;
   background: none;
-  padding: 0.25rem 0;
+  padding: 0.375rem 0;
   text-align: left;
   font-weight: 700;
 }
 
 .switch:hover:not(:disabled) {
-  color: inherit;
+  background: none;
+}
+
+.switch:hover:not(:disabled) .switch-knob {
+  box-shadow: 0 0 0 4px var(--canvas);
 }
 
 .switch-knob {
   grid-row: span 2;
   width: 2.5rem;
   height: 1.375rem;
-  border-radius: 1rem;
-  background: var(--rule);
+  border-radius: var(--r-round);
+  background: var(--rule-strong);
   position: relative;
-  transition: background 180ms ease-out;
+  transition:
+    background 180ms ease-out,
+    box-shadow 120ms;
 }
 
 .switch-knob::after {
@@ -767,16 +1037,24 @@ button.tree-toggle:hover:not(:disabled) {
   height: 1rem;
   border-radius: 50%;
   background: var(--paper);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
   transition: transform 180ms ease-out;
 }
 
 .switch[aria-checked='true'] .switch-knob {
+  background: var(--blue);
+}
+
+.switch.tip-switch[aria-checked='true'] .switch-knob {
   background: var(--ink);
 }
 
 .switch[aria-checked='true'] .switch-knob::after {
-  background: var(--signal);
   transform: translateX(1.125rem);
+}
+
+.switch.tip-switch[aria-checked='true'] .switch-knob::after {
+  background: var(--signal);
 }
 
 .switch-explain {
@@ -789,68 +1067,85 @@ button.tree-toggle:hover:not(:disabled) {
 
 .body-editor {
   margin-top: 1.5rem;
+  padding-top: 1rem;
   border-top: 1px solid var(--rule);
 }
 
+/* The formatting tools stay at hand while a long body scrolls. */
 .body-tools {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
-  padding: 0.5rem 0;
+  gap: 0.125rem;
+  margin-bottom: 1rem;
+  padding: 0.25rem;
   position: sticky;
-  top: -2rem;
+  top: 0.75rem;
+  z-index: 2;
   background: var(--paper);
-  z-index: 1;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
 }
 
 .body-tools button {
-  border: 1px solid transparent;
+  min-height: 2rem;
+  border: 0;
+  border-radius: 6px;
   background: none;
-  padding: 0.125rem 0.5rem;
+  padding: 0 0.75rem;
   font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--ink-soft);
 }
 
 .body-tools button:hover:not(:disabled) {
-  border-color: var(--rule);
-  color: inherit;
+  background: var(--canvas);
+  color: var(--ink);
 }
 
-/* Each tool shows what it does to the text. */
-.body-tools .tool-bold {
-  font-weight: 800;
+/* Each tool is a picture of what it does to the text. */
+.body-tools button.tool {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-height: 0;
+  padding: 0;
 }
 
-.body-tools .tool-italic {
-  font-style: italic;
+.body-tools .tool svg {
+  width: 1.125rem;
+  height: 1.125rem;
 }
 
 .body-tools button[aria-pressed='true'] {
   background: var(--blue-wash);
-  border-color: var(--blue);
-  color: var(--blue);
+  color: var(--blue-deep);
 }
 
 .body-text {
   min-height: 14rem;
-  max-width: 36rem;
+  max-width: 38rem;
   font-size: 1.125rem;
-  line-height: 1.55;
+  line-height: 1.6;
   outline: 0;
+}
+
+.body-text > :first-child {
+  margin-top: 0;
 }
 
 .body-text h2 {
   font-size: 1.3125rem;
-  margin: 1.5rem 0 0.5rem;
+  letter-spacing: -0.01em;
+  margin: 1.75rem 0 0.5rem;
 }
 
 .body-text p {
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.875rem;
 }
 
 .body-text ul,
 .body-text ol {
   padding-left: 1.5rem;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.875rem;
 }
 
 .body-text li p {
@@ -863,43 +1158,40 @@ button.tree-toggle:hover:not(:disabled) {
 
 .body-text p.is-editor-empty:first-child::before {
   content: 'Write the guidance: short sentences, one step per line.';
-  color: var(--ink-soft);
+  color: var(--ink-faint);
   float: left;
   height: 0;
   pointer-events: none;
 }
 
+/* Save under the sheet. With something to save it floats along the window's bottom edge, in reach under a long card.
+   The editor's bottom padding (4rem) counts as part of the window there, hence the negative offset. */
 .card-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 1rem;
+  gap: 0.75rem;
   margin-top: 1rem;
+  padding: 0.625rem 0;
+  border: 1px solid transparent;
+  border-radius: var(--r-sheet);
+}
+
+.card-actions.pending {
+  position: sticky;
+  bottom: -3rem;
+  z-index: 3;
+  padding-inline: 0.75rem;
+  background: rgb(255 255 255 / 0.94);
+  backdrop-filter: blur(8px);
+  border-color: var(--rule);
+  box-shadow: var(--float);
 }
 
 /* Save, its status, then Delete at the far end. */
 .card-actions .danger {
   order: 1;
   margin-left: auto;
-}
-
-button.primary {
-  background: var(--blue);
-  color: var(--paper);
-  border: 0;
-  padding: 0.5rem 1.25rem;
-  font-weight: 700;
-}
-
-button.primary:hover:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-/* Nothing to save: the button steps back to an outline. */
-button.primary:disabled {
-  background: none;
-  box-shadow: inset 0 0 0 1px var(--rule);
-  color: var(--ink-soft);
 }
 
 .save-status {
@@ -911,36 +1203,20 @@ button.primary:disabled {
   color: var(--removed);
 }
 
-/* Deleting is rarer than saving: quiet until pointed at. */
-button.danger {
-  border: 1px solid transparent;
-  color: var(--removed);
-  background: none;
-  padding: 0.4rem 0.875rem;
-}
-
-button.danger:hover:not(:disabled) {
-  border-color: var(--removed);
-  background: var(--removed-wash);
-  color: var(--removed);
-}
-
-.card-place label {
-  margin-right: 0.375rem;
-}
-
-.item-row input,
-.item-row select {
-  width: 16rem;
-  max-width: 100%;
-}
-
 /* Folders, App Texts and the Assistant Instructions on the same sheet as a card */
 
 .item-sheet {
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  gap: 0.875rem;
+}
+
+.item-sheet .card-title {
+  margin-bottom: 0.25rem;
+}
+
+.item-sheet .item-label {
+  margin: 0;
 }
 
 .item-row {
@@ -955,19 +1231,25 @@ button.danger:hover:not(:disabled) {
   color: var(--ink-soft);
 }
 
-.item-label {
-  color: var(--ink-soft);
-  font-size: 0.875rem;
+.item-row input,
+.item-row select {
+  width: 16rem;
+  max-width: 100%;
 }
 
 .item-text {
   width: 100%;
-  box-sizing: border-box;
   min-height: 6rem;
-  padding: 0.5rem 0.625rem;
+  padding: 0.625rem 0.75rem;
+  background: var(--field);
+  border-color: var(--rule);
   font-size: 1.0625rem;
   line-height: 1.5;
   resize: vertical;
+}
+
+.item-text:focus-visible {
+  background: var(--paper);
 }
 
 .item-text.long {
@@ -976,38 +1258,9 @@ button.danger:hover:not(:disabled) {
 
 /* Deleted items */
 
-.deleted,
-.team,
-.dev-app,
-.releases,
-.languages {
-  max-width: 42rem;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  padding: 1.5rem 2rem;
-}
-
-.team h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.75rem;
-}
-
-.team h2:first-child {
-  margin-top: 0;
-}
-
-.team ul {
-  padding-left: 1.25rem;
-}
-
-.deleted h1 {
-  font-size: 1.5rem;
-  margin: 0 0 1rem;
-}
-
 .deleted ul {
   list-style: none;
-  margin: 0;
+  margin: 1rem 0 0;
   padding: 0;
 }
 
@@ -1015,7 +1268,7 @@ button.danger:hover:not(:disabled) {
   display: grid;
   grid-template-columns: 1fr auto;
   column-gap: 1rem;
-  padding: 0.625rem 0;
+  padding: 0.75rem 0;
   border-top: 1px solid var(--rule);
 }
 
@@ -1028,66 +1281,95 @@ button.danger:hover:not(:disabled) {
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
-  border-color: var(--blue);
-  color: var(--blue);
-  padding: 0.25rem 0.75rem;
 }
 
-.deleted li > button:hover {
-  background: var(--blue-wash);
-}
+/* History: a timeline in the rail beside the sheet */
 
-/* History */
+.history {
+  min-width: 0;
+}
 
 .history h2 {
-  font-size: 1rem;
-  margin: 0 0 0.75rem;
+  margin: 0.5rem 0 0.75rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--ink-soft);
 }
 
 .history ol {
   list-style: none;
   margin: 0;
   padding: 0;
-  border-left: 2px solid var(--rule);
 }
 
 .history li {
   position: relative;
-  padding-left: 1rem;
+  padding-left: 1.25rem;
+}
+
+/* The line through the entries, then each entry's dot on it. */
+.history li::after {
+  content: '';
+  position: absolute;
+  left: 0.3125rem;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: var(--rule);
+}
+
+.history li:first-child::after {
+  top: 1rem;
+}
+
+.history li:last-child::after {
+  bottom: auto;
+  height: 1rem;
+}
+
+.history li:only-child::after {
+  display: none;
 }
 
 .history li::before {
   content: '';
   position: absolute;
-  left: -0.375rem;
+  z-index: 1;
+  left: 0;
   top: 0.75rem;
-  width: 0.625rem;
-  height: 0.625rem;
+  width: 0.75rem;
+  height: 0.75rem;
   border-radius: 50%;
-  background: var(--desk);
-  border: 2px solid var(--ink-soft);
+  background: var(--canvas);
+  border: 2px solid var(--ink-faint);
   box-sizing: border-box;
 }
 
 .history li:first-child::before {
-  background: var(--ink);
-  border-color: var(--ink);
+  background: var(--blue);
+  border-color: var(--blue);
 }
 
 .history-entry {
   display: grid;
+  justify-content: stretch;
   width: 100%;
+  min-height: 0;
   text-align: left;
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-control);
   background: none;
-  padding: 0.5rem 0.5rem;
+  padding: 0.5rem 0.625rem;
+  font-weight: 400;
 }
 
 .history-entry:hover:not(:disabled),
 .history li.open .history-entry {
   background: var(--paper);
-  color: inherit;
+}
+
+.history li.open .history-entry {
+  border-radius: var(--r-control) var(--r-control) 0 0;
 }
 
 .history-what {
@@ -1096,29 +1378,23 @@ button.danger:hover:not(:disabled) {
 
 .history-who,
 .history-version {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   color: var(--ink-soft);
 }
 
 .history-detail {
   background: var(--paper);
-  padding: 0 0.5rem 0.75rem;
+  padding: 0 0.625rem 0.75rem;
   margin-bottom: 0.5rem;
+  border-radius: 0 0 var(--r-control) var(--r-control);
 }
 
 .history-detail > button {
   margin-top: 0.75rem;
-  border-color: var(--blue);
-  color: var(--blue);
-  padding: 0.25rem 0.75rem;
-}
-
-.history-detail > button:hover {
-  background: var(--blue-wash);
 }
 
 .diff h3 {
-  font-size: 0.875rem;
+  font-size: 0.8125rem;
   margin: 0 0 0.25rem;
   padding-top: 0.5rem;
 }
@@ -1155,10 +1431,11 @@ button.danger:hover:not(:disabled) {
 /* A save conflict: their version against the Author's, and the choice. */
 .conflict {
   margin-top: 1rem;
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 1.25rem 1.5rem 1.5rem;
   background: var(--paper);
   border: 1px solid var(--rule);
   border-left: 4px solid var(--removed);
+  border-radius: var(--r-sheet);
 }
 
 .conflict h2 {
@@ -1206,11 +1483,12 @@ button.danger:hover:not(:disabled) {
 
 /* Someone else has the open item open. */
 .editing-notice {
-  max-width: 42rem;
-  margin: 0 0 1rem;
-  padding: 0.5rem 0.75rem;
+  max-width: 46rem;
+  margin: 0 auto 1rem;
+  padding: 0.625rem 0.875rem;
   background: var(--blue-wash);
-  border-left: 4px solid var(--blue);
+  border-radius: var(--r-control);
+  color: var(--blue-deep);
 }
 
 /* In the tree: a dot after an item someone else has open. */
@@ -1224,160 +1502,6 @@ button.danger:hover:not(:disabled) {
   vertical-align: 0.0625rem;
 }
 
-@media (max-width: 70rem) {
-  .card-editor {
-    grid-template-columns: minmax(0, 42rem);
-  }
-}
-
-/* Phones and narrow windows: the tree becomes a drawer, the Studio's places a scrolling row. */
-@media (max-width: 48rem) {
-  .shell {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr;
-  }
-
-  .topbar {
-    flex-wrap: wrap;
-    gap: 0 0.5rem;
-    padding: 0.375rem 0.5rem 0;
-  }
-
-  .topbar-tree-toggle {
-    display: grid;
-    place-items: center;
-    width: 2.75rem;
-    height: 2.75rem;
-    border: 0;
-    border-radius: 50%;
-    background: none;
-    color: var(--paper);
-  }
-
-  .topbar-tree-toggle:hover:not(:disabled),
-  .topbar-tree-toggle[aria-expanded='true'] {
-    background: var(--navy-line);
-    color: var(--paper);
-  }
-
-  .topbar-brand {
-    flex: 1;
-  }
-
-  .account-name {
-    display: none;
-  }
-
-  .account summary {
-    padding: 0.375rem;
-  }
-
-  .topbar-nav {
-    order: 1;
-    flex: 1 0 100%;
-    min-height: 2.75rem;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin: 0 -0.5rem;
-    padding: 0 0.25rem;
-  }
-
-  .tree {
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 30;
-    width: min(20rem, 85vw);
-    border-right: 1px solid var(--rule);
-    transform: translateX(-100%);
-    visibility: hidden;
-    transition:
-      transform 200ms ease-out,
-      visibility 0s 200ms;
-  }
-
-  .tree.open {
-    transform: none;
-    visibility: visible;
-    transition: transform 200ms ease-out;
-    box-shadow: 0 0 2rem rgb(1 44 97 / 0.3);
-  }
-
-  .tree-drawer-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-height: 3.25rem;
-    padding: 0 0.5rem 0 0.75rem;
-    background: var(--navy);
-    color: var(--paper);
-  }
-
-  .tree-drawer-head button {
-    border: 0;
-    background: none;
-    color: var(--paper);
-    min-height: 2.75rem;
-  }
-
-  .tree-drawer-head button:hover:not(:disabled) {
-    background: var(--navy-line);
-    color: var(--paper);
-  }
-
-  .tree-drawer-head :focus-visible {
-    outline-color: var(--paper);
-  }
-
-  .card-body blockquote,
-  .ProseMirror blockquote {
-    margin-inline: 0.75rem 0;
-  }
-
-  .tree-scrim {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 29;
-    background: rgb(1 44 97 / 0.4);
-  }
-
-  .editor {
-    padding: 1rem 0.75rem 2rem;
-  }
-
-  .card-editor {
-    gap: 1.25rem;
-  }
-
-  .card-editor > .language-bar {
-    margin-bottom: -1.25rem;
-  }
-
-  .card-editor > .language-bar .language-reference {
-    order: -1;
-    flex-basis: 100%;
-  }
-
-  .card-sheet {
-    padding: 1.25rem 1rem 1.5rem 1.75rem;
-  }
-
-  .card-title {
-    font-size: 1.75rem;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tree,
-  .tree.open,
-  .tree-twisty,
-  .card-sheet::before,
-  .switch-knob,
-  .switch-knob::after {
-    transition: none;
-  }
-}
-
 /* Images: thumbnails in the tree, the card form's image list, the image editor. */
 .tree-section .error {
   font-size: 0.8125rem;
@@ -1387,7 +1511,7 @@ button.danger:hover:not(:disabled) {
 .tree-card.tree-image {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.625rem;
 }
 
 .tree-image img {
@@ -1395,6 +1519,7 @@ button.danger:hover:not(:disabled) {
   height: 2rem;
   object-fit: cover;
   border: 1px solid var(--rule);
+  border-radius: 6px;
   flex: none;
 }
 
@@ -1402,33 +1527,32 @@ button.danger:hover:not(:disabled) {
   margin-top: 1rem;
 }
 
-.card-images-label {
-  font-size: 0.875rem;
-  color: var(--ink-soft);
-  margin: 0 0 0.375rem;
-}
-
 .card-images ol {
   list-style: none;
-  margin: 0 0 0.5rem;
+  margin: 0 0 0.625rem;
   padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
 }
 
 .card-image {
   display: grid;
-  grid-template-columns: 4.5rem 1fr auto;
-  gap: 0.75rem;
-  align-items: start;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--rule);
+  grid-template-columns: 4rem minmax(0, 1fr) auto;
+  gap: 0.875rem;
+  align-items: center;
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
 }
 
 .card-image img,
 .card-image-missing {
-  width: 4.5rem;
-  height: 4.5rem;
+  width: 4rem;
+  height: 4rem;
   object-fit: cover;
-  border: 1px solid var(--rule);
+  border-radius: 6px;
+  background: var(--field);
 }
 
 .card-image-missing {
@@ -1446,9 +1570,18 @@ button.danger:hover:not(:disabled) {
   min-width: 0;
 }
 
+.card-image-text strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.9375rem;
+}
+
 .card-image-text input {
   width: 100%;
-  box-sizing: border-box;
+  min-height: 2rem;
+  border-color: var(--rule);
+  background: var(--field);
   font-size: 0.875rem;
 }
 
@@ -1459,12 +1592,22 @@ button.danger:hover:not(:disabled) {
 
 .card-image-actions {
   display: flex;
-  gap: 0.25rem;
+  gap: 0.125rem;
 }
 
 .card-image-actions button {
   width: 2rem;
-  padding: 0.25rem 0;
+  min-height: 2rem;
+  padding: 0;
+  border-color: transparent;
+  background: none;
+  color: var(--ink-soft);
+}
+
+.card-image-actions button:hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--canvas);
+  color: var(--ink);
 }
 
 .card-images-add {
@@ -1472,6 +1615,10 @@ button.danger:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 0.5rem;
   align-items: center;
+}
+
+.card-images-add select {
+  max-width: 100%;
 }
 
 .image-preview {
@@ -1482,13 +1629,13 @@ button.danger:hover:not(:disabled) {
   max-height: 24rem;
   align-self: flex-start;
   object-fit: contain;
-  margin: 0.5rem 0 1rem;
+  margin: 0.25rem 0 0.75rem;
   border: 1px solid var(--rule);
+  border-radius: var(--r-control);
 }
 
 .image-name {
   width: 100%;
-  box-sizing: border-box;
   font-size: 1.125rem;
   font-weight: 700;
 }
@@ -1499,54 +1646,17 @@ button.danger:hover:not(:disabled) {
   padding: 0;
 }
 
-/* Test on a phone: the dev app's Draft */
-
-.dev-app h1 {
-  font-size: 1.5rem;
-  margin: 0 0 1rem;
-}
-
-.dev-app h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.75rem;
-}
-
-.dev-app ol,
-.dev-app ul {
-  padding-left: 1.25rem;
-}
-
-.dev-app li {
-  margin: 0.4rem 0;
-}
-
 /* The code an Author compares with the one the dev app shows. */
 .draft-code {
-  font-size: 1.125rem;
+  padding: 0.0625rem 0.375rem;
+  border-radius: 6px;
+  background: var(--canvas);
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.05em;
 }
 
 /* Releases */
-
-.releases h1 {
-  font-size: 1.5rem;
-  margin: 0 0 1rem;
-}
-
-.releases h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.75rem;
-}
-
-.releases ul,
-.releases ol {
-  padding-left: 1.25rem;
-}
-
-.releases li {
-  margin: 0.3rem 0;
-}
 
 .release-list > li {
   margin: 1rem 0;
@@ -1559,7 +1669,6 @@ button.danger:hover:not(:disabled) {
 /* Translations: language tabs, a card's other language beside it, App Texts side by side.
    Orange marks what is not translated yet. */
 .language-bar {
-  grid-column: 1 / -1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1567,70 +1676,52 @@ button.danger:hover:not(:disabled) {
   gap: 0.5rem 1rem;
 }
 
+/* The languages as one segmented control. */
 .language-tabs {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 0.25rem;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  background: #e1e7ee;
+  border-radius: calc(var(--r-control) + 3px);
 }
 
 .language-tabs button {
-  border: 1px solid var(--rule);
-  background: var(--paper);
-  padding: 0.25rem 0.75rem;
-}
-
-/* Over the card, the tabs are the card's own: one per language version, the open one joined to the sheet. */
-.card-editor > .language-bar {
-  align-items: end;
-  margin-bottom: -2rem;
-}
-
-.card-editor > .language-bar .language-tabs {
-  gap: 0;
-  align-self: end;
-}
-
-.card-editor > .language-bar .language-tabs button {
-  position: relative;
-  border-bottom: 0;
-  border-radius: 6px 6px 0 0;
-  margin-right: -1px;
-  padding: 0.5rem 1rem 0.4375rem;
-  background: var(--desk);
+  min-height: 2rem;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  padding: 0 0.875rem;
   color: var(--ink-soft);
+  font-weight: 600;
 }
 
-.card-editor > .language-bar .language-tabs button.missing {
-  background: var(--missing-wash);
-  color: var(--missing);
-  border-bottom: 0;
-}
-
-.card-editor > .language-bar .language-tabs button[aria-pressed='true'] {
-  z-index: 1;
-  background: var(--paper);
+.language-tabs button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.6);
   color: var(--ink);
-  border-color: var(--rule);
-  box-shadow:
-    inset 0 3px 0 var(--navy),
-    0 1px 0 var(--paper);
 }
 
-.card-editor > .language-bar .language-reference {
-  align-self: center;
-}
-
+/* Not translated yet: an amber dot before the name. */
 .language-tabs button.missing {
   color: var(--missing);
-  background: var(--missing-wash);
-  border-style: dashed;
-  border-color: var(--missing);
+}
+
+.language-tabs button.missing::before {
+  content: '';
+  width: 0.4375rem;
+  height: 0.4375rem;
+  border-radius: 50%;
+  background: currentColor;
 }
 
 .language-tabs button[aria-pressed='true'] {
-  border: 1px solid var(--blue);
-  box-shadow: inset 0 -3px 0 var(--blue);
-  font-weight: 700;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(20 28 39 / 0.12);
+}
+
+.language-tabs button.missing[aria-pressed='true'] {
+  color: var(--missing);
 }
 
 .language-reference {
@@ -1641,45 +1732,24 @@ button.danger:hover:not(:disabled) {
   font-size: 0.875rem;
 }
 
-.card-editor.side-by-side {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-}
-
-.card-editor.side-by-side > .history {
-  grid-column: 1 / -1;
-  max-width: 42rem;
-}
-
-.reference-sheet {
-  background: var(--desk);
-  border-left-width: 1px;
-}
-
-.reference-sheet::before {
-  display: none;
-}
-
-.reference-sheet .card-title {
-  font-size: 1.75rem;
-}
-
-.reference-keywords {
-  color: var(--ink-soft);
+.language-reference select {
+  min-height: 2rem;
+  border-color: var(--rule);
   font-size: 0.875rem;
-  margin: 0 0 1rem;
+  color: var(--ink);
 }
 
 .language-texts {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .language-text label {
   display: flex;
   gap: 0.75rem;
   align-items: baseline;
-  margin-bottom: 0.25rem;
+  margin-bottom: 0.375rem;
   font-weight: 700;
 }
 
@@ -1690,18 +1760,20 @@ button.danger:hover:not(:disabled) {
 }
 
 .language-text.missing .item-text {
-  border-color: var(--missing);
+  border-color: #f0c98f;
   border-style: dashed;
   background: var(--missing-wash);
 }
 
 .tree-missing {
+  display: inline-block;
   margin-left: 0.5rem;
-  padding-block: 0;
-  padding: 0 0.3125rem;
-  border: 1px dashed var(--missing);
+  padding: 0 0.375rem;
+  border-radius: var(--r-round);
+  background: var(--missing-wash);
   color: var(--missing);
   font-size: 0.6875rem;
+  font-weight: 700;
   white-space: nowrap;
   vertical-align: 0.0625rem;
 }
@@ -1711,168 +1783,339 @@ button.danger:hover:not(:disabled) {
 }
 
 .language-list li {
-  margin: 0.25rem 0;
+  margin: 0.375rem 0;
 }
 
 .fallback-mark {
   margin-left: 0.5rem;
-  font-size: 0.8125rem;
-  color: var(--blue);
+  padding: 0.0625rem 0.5rem;
+  border-radius: var(--r-round);
+  background: var(--blue-wash);
+  font-size: 0.75rem;
+  color: var(--blue-deep);
 }
 
-.languages h2 {
-  font-size: 1.25rem;
-  margin: 1.5rem 0 0.75rem;
-}
-
+/* App Texts: every text of the app or the Studio in one language, each beside the language translated from. */
 .translate-texts {
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  padding: 1.5rem 2rem;
+  box-sizing: border-box;
+  max-width: 68rem;
 }
 
-.translate-texts h1 {
-  margin-top: 0;
+.translate-workspace > .translate-texts {
+  margin-inline: auto;
+}
+
+.translate-texts.with-rail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  column-gap: 2rem;
+  align-items: start;
+  max-width: 86rem;
+}
+
+.translate-texts.with-rail > .page-head,
+.translate-texts.with-rail > .translate-slot {
+  grid-column: 1 / -1;
+}
+
+.translate-texts.with-rail > .translate-main {
+  grid-column: 1;
+  grid-row: 3;
+}
+
+/* The editor's top padding (2rem) counts as part of the window for sticky things, hence the negative offsets. */
+.translate-rail {
+  grid-column: 2;
+  grid-row: 3;
+  position: sticky;
+  z-index: 5;
+  top: -1rem;
+  max-height: calc(100dvh - 3.25rem - 5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.translate-texts[data-docked] .translate-rail {
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.translate-slot {
+  margin-bottom: 1rem;
 }
 
 .translate-toolbar {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  margin: 0.75rem 0;
+  gap: 0.5rem 0.75rem;
 }
 
-.translate-toolbar label {
+.translate-toolbar > [data-dock-ghost] {
+  flex: none;
+}
+
+.translate-toolbar > [data-dock-ghost='export'] {
+  margin-left: auto;
+}
+
+.translate-texts .save-status {
+  font-size: 0.8125rem;
+}
+
+.translate-files {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0.5rem 0 0 -0.875rem;
+}
+
+.translate-rail .translate-progress {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.translate-rail .meter {
+  width: 100%;
+}
+
+.translate-rail .translate-file-help {
+  margin: 0;
+  padding: 0 0.25rem;
+}
+
+/* Without a rail the actions stay along the top edge while the list scrolls under them. */
+.translate-texts:not(.with-rail) .translate-slot {
+  position: sticky;
+  top: -2rem;
+  z-index: 4;
+  margin: 0 -2.5rem 1rem;
+  padding: 2rem 2.5rem 0.75rem;
+  background: rgb(238 242 246 / 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.translate-texts:not(.with-rail) .translate-columns {
+  position: static;
+}
+
+.page-head {
+  margin-bottom: 1.25rem;
+}
+
+.page-head .card-place {
+  margin-bottom: 0.25rem;
+}
+
+.page-head > .hint {
+  max-width: 44rem;
+  margin: 0;
+}
+
+.translate-progress {
   display: flex;
   align-items: center;
-  gap: 0.375rem;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.meter {
+  flex: none;
+  width: 12rem;
+  height: 0.5rem;
+  border-radius: var(--r-round);
+  background: #dbe2ea;
+  overflow: hidden;
+}
+
+.meter > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+}
+
+/* A filter that reads as a chip: lit while on. */
+.chip-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.875rem 0 0.75rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-round);
+  background: var(--paper);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.chip-toggle:hover {
+  border-color: var(--ink-faint);
+}
+
+.chip-toggle:has(input:checked) {
+  border-color: var(--blue);
+  background: var(--blue-wash);
+  color: var(--blue-deep);
+}
+
+.chip-toggle:has(input:focus-visible) {
+  box-shadow: var(--ring);
+}
+
+.chip-toggle input {
+  margin: 0;
+}
+
+.translate-file-help {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+}
+
+.translate-file-help summary {
+  cursor: pointer;
+  width: fit-content;
+  color: var(--blue);
+  font-weight: 600;
 }
 
 .import-report {
-  padding: 0.5rem 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.625rem 0.875rem;
   background: var(--blue-wash);
-  border-left: 4px solid var(--blue);
+  border-radius: var(--r-control);
 }
 
 .import-report p {
   margin: 0.25rem 0;
 }
 
-td.translate-source {
-  white-space: pre-wrap;
-}
-
-.translate-table tr.warn textarea {
-  border: 2px solid var(--removed);
-}
-
-/* Save stays in reach under a long list: a bar along the window's bottom edge, across the sheet.
-   The editor's bottom padding (3rem) is filled in, so no row shows below the bar. */
-.translate-actions {
-  position: sticky;
-  bottom: -3rem;
-  z-index: 1;
-  margin: 0 -2rem -1.5rem;
-  padding: 0.75rem 2rem 3.75rem;
+.translate-list {
   background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sheet);
+}
+
+.translate-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+  padding: 0.625rem 1.25rem;
   border-top: 1px solid var(--rule);
-  box-shadow: 0 -0.25rem 0.75rem rgb(27 36 48 / 0.08);
 }
 
-.translate-table {
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: collapse;
-  margin: 1rem 0;
+.translate-row:hover:not(.translate-columns) {
+  background: #fafbfd;
 }
 
-.translate-table th,
-.translate-table td {
-  width: 50%;
-  padding: 0.625rem 0.875rem;
-  border-top: 1px solid var(--rule);
-  text-align: left;
-  vertical-align: top;
-}
-
-.translate-table thead th {
+/* The heads of the two columns stay in sight above a long list. */
+.translate-row.translate-columns {
+  position: sticky;
+  top: -2rem;
+  z-index: 2;
+  align-items: center;
+  padding-block: 0.75rem;
   border-top: 0;
-  border-bottom: 2px solid var(--ink);
-  font-size: 1rem;
-}
-
-/* The language translated from: greyed, read only. */
-.translate-table .translate-source {
-  background: var(--desk);
-  color: var(--ink-soft);
-}
-
-.translate-table thead .translate-source select {
+  border-bottom: 1px solid var(--rule-strong);
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  background: var(--paper);
   font-weight: 700;
 }
 
-/* The language being written: a strong line divides it from the one translated from. */
-.translate-table .translate-target {
-  border-left: 3px solid var(--blue);
+.translate-columns + .translate-row {
+  border-top: 0;
 }
 
-.translate-table thead .translate-target {
-  color: var(--blue);
+.translate-columns select {
+  min-height: 2rem;
+  font-weight: 700;
 }
 
-.translate-table textarea {
+.translate-columns .translate-target {
+  padding-left: 0.75rem;
+}
+
+p.translate-source {
+  margin: 0;
+  padding: 0.4375rem 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--ink-soft);
+}
+
+textarea.translate-target {
   width: 100%;
-  box-sizing: border-box;
-  min-height: 2.5rem;
+  min-height: 2.375rem;
   field-sizing: content;
-  resize: vertical;
+  resize: none;
+  border-color: transparent;
+  background: var(--field);
   font-size: 1rem;
 }
 
-.translate-file-help {
-  margin: 0 0 0.5rem;
+textarea.translate-target:hover:not(:focus, [readonly]) {
+  border-color: var(--rule-strong);
 }
 
-.translate-file-help summary {
-  cursor: pointer;
-  color: var(--blue);
+textarea.translate-target:focus-visible {
+  background: var(--paper);
 }
 
-.translate-table tr.missing textarea {
-  border-color: var(--missing);
+textarea.translate-target[readonly] {
+  background: none;
+  color: var(--ink-soft);
+}
+
+.translate-row.missing textarea {
+  border-color: #f0c98f;
   border-style: dashed;
   background: var(--missing-wash);
 }
 
-@media (max-width: 50rem) {
-  .card-editor.side-by-side {
-    grid-template-columns: minmax(0, 1fr);
-  }
+.translate-row.missing textarea::placeholder {
+  color: var(--missing);
+}
+
+/* Typed but not saved yet: a blue mark on the row's edge. */
+.translate-row.changed {
+  box-shadow: inset 3px 0 0 var(--blue);
+}
+
+.translate-row.warn textarea {
+  border: 2px solid var(--removed);
 }
 
 /* Feedback: the top bar's button, its three-step dialog, and the Publishers' list. */
 .topbar-feedback {
-  border: 1px solid #6f8bb3;
-  border-radius: 2rem;
+  min-height: 2rem;
+  border: 1px solid rgb(255 255 255 / 0.28);
+  border-radius: var(--r-round);
   background: none;
   color: var(--paper);
-  padding: 0.25rem 0.875rem;
+  padding: 0 0.875rem;
 }
 
 .topbar-feedback:hover:not(:disabled) {
   border-color: var(--paper);
-  background: var(--navy-line);
+  background: rgb(255 255 255 / 0.08);
   color: var(--paper);
 }
 
 .count-badge {
   display: inline-block;
   min-width: 1.25rem;
-  margin-left: 0.375rem;
+  margin-left: 0.25rem;
   padding: 0 0.3125rem;
-  border-radius: 1rem;
-  background: var(--paper);
+  border-radius: var(--r-round);
+  background: var(--signal);
   color: var(--navy);
   font-size: 0.75rem;
   font-weight: 800;
@@ -1883,10 +2126,11 @@ td.translate-source {
 .feedback-dialog {
   width: min(30rem, calc(100vw - 2rem));
   box-sizing: border-box;
-  padding: 1.5rem;
+  padding: 1.75rem;
   border: 0;
-  border-top: 4px solid var(--navy);
+  border-radius: var(--r-sheet);
   color: var(--ink);
+  box-shadow: var(--float);
 }
 
 .feedback-dialog::backdrop {
@@ -1896,6 +2140,7 @@ td.translate-source {
 .feedback-dialog h2 {
   margin: 0 0 1rem;
   font-size: 1.375rem;
+  letter-spacing: -0.01em;
 }
 
 .feedback-choice {
@@ -1914,23 +2159,23 @@ td.translate-source {
 }
 
 .feedback-choice button {
-  display: flex;
   flex-direction: column;
+  align-items: flex-start;
   gap: 0.125rem;
-  padding: 0.75rem 1rem;
+  padding: 0.875rem 1rem;
   text-align: left;
   border: 1px solid var(--rule);
-  border-left: 4px solid var(--blue);
 }
 
 .feedback-choice button span {
   color: var(--ink-soft);
   font-size: 0.875rem;
+  font-weight: 400;
 }
 
 .feedback-choice button:hover:not(:disabled) {
+  border-color: var(--blue);
   background: var(--blue-wash);
-  color: var(--ink);
 }
 
 .feedback-text {
@@ -1961,25 +2206,14 @@ td.translate-source {
 }
 
 .feedback-actions .primary:hover:not(:disabled) {
-  background: var(--navy);
+  border-color: var(--blue-deep);
+  background: var(--blue-deep);
   color: var(--paper);
 }
 
 .feedback-actions .primary:disabled {
   opacity: 0.5;
   color: var(--paper);
-}
-
-.feedback {
-  max-width: 42rem;
-  background: var(--paper);
-  border: 1px solid var(--rule);
-  padding: 1.5rem 2rem;
-}
-
-.feedback h1 {
-  font-size: 1.5rem;
-  margin: 0 0 1rem;
 }
 
 .feedback-filters {
@@ -2045,70 +2279,97 @@ td.translate-source {
   color: var(--ink-soft);
 }
 
-@media (max-width: 48rem) {
-  .topbar-feedback {
-    padding: 0.25rem 0.75rem;
-  }
-
-  .feedback {
-    padding: 1.25rem 1rem;
-  }
+/* The team manual: one readable column of text and pictures, its contents in a rail beside it. */
+.manual {
+  display: grid;
+  grid-template-columns: minmax(0, 46rem) 15rem;
+  grid-template-areas:
+    'head contents'
+    'body contents';
+  column-gap: 2.5rem;
+  align-items: start;
+  justify-content: center;
+  max-width: 64rem;
+  line-height: 1.6;
 }
 
-/* The team manual: one readable column of text and pictures on the paper. */
-.manual {
-  max-width: 46rem;
+.manual-head,
+.manual-body {
   background: var(--paper);
   border: 1px solid var(--rule);
-  padding: 2rem 2.5rem 3rem;
-  line-height: 1.55;
+  padding: 2.25rem 3rem;
+}
+
+.manual-head {
+  grid-area: head;
+  border-bottom: 0;
+  border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  padding-bottom: 0.5rem;
+}
+
+.manual-body {
+  grid-area: body;
+  border-top: 0;
+  border-radius: 0 0 var(--r-sheet) var(--r-sheet);
+  padding-top: 0;
+  padding-bottom: 3rem;
 }
 
 .manual-languages {
-  display: flex;
-  justify-content: flex-end;
-  gap: 0;
-  margin: -0.5rem 0 0.75rem;
+  display: inline-flex;
+  float: right;
+  gap: 0.125rem;
+  padding: 0.1875rem;
+  margin: -0.5rem -1rem 0 1rem;
+  background: #e1e7ee;
+  border-radius: calc(var(--r-control) + 3px);
 }
 
 .manual-languages button {
-  padding: 0.25rem 0.875rem;
+  min-height: 1.875rem;
+  border: 0;
+  background: none;
+  padding: 0 0.75rem;
   font-size: 0.875rem;
+  color: var(--ink-soft);
 }
 
-.manual-languages button + button {
-  margin-left: -1px;
+.manual-languages button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.6);
 }
 
 .manual-languages button[aria-pressed='true'] {
-  border-color: var(--navy);
-  background: var(--navy);
-  color: var(--paper);
-  font-weight: 700;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgb(20 28 39 / 0.12);
 }
 
 .manual h1 {
-  margin: 0 0 0.5rem;
-  font-size: 2rem;
+  margin: 0 0 0.75rem;
+  font-size: 2.25rem;
   font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
 }
 
 .manual-intro {
-  margin: 0 0 1.5rem;
-  font-size: 1.0625rem;
+  margin: 0;
+  font-size: 1.125rem;
   color: var(--ink-soft);
 }
 
 .manual h2 {
-  margin: 2.5rem 0 0.75rem;
+  margin: 2.75rem 0 0.75rem;
   font-size: 1.375rem;
-  scroll-margin-top: 1rem;
+  letter-spacing: -0.01em;
 }
 
 .manual section {
   scroll-margin-top: 1rem;
+}
+
+.manual-body > section:first-child > h2 {
+  margin-top: 2rem;
 }
 
 .manual p,
@@ -2122,27 +2383,55 @@ td.translate-source {
 }
 
 .manual-contents {
-  padding: 1rem 1.25rem;
-  background: var(--desk);
+  grid-area: contents;
+  position: sticky;
+  top: 0;
+  max-height: calc(100dvh - 3.25rem - 4rem);
+  overflow: auto;
+  padding: 0.5rem 0;
+  font-size: 0.875rem;
+  line-height: 1.4;
 }
 
 .manual-contents h2 {
-  margin: 0 0 0.5rem;
-  font-size: 1rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
 }
 
 .manual-contents ol {
   margin: 0;
-  columns: 2 14rem;
-  column-gap: 2rem;
+  padding: 0;
+  list-style: none;
+  counter-reset: contents;
+  border-left: 2px solid var(--rule);
 }
 
-.manual a {
+.manual-contents li {
+  margin: 0;
+  counter-increment: contents;
+}
+
+.manual-contents a {
+  display: block;
+  margin-left: -2px;
+  padding: 0.3125rem 0.75rem;
+  border-left: 2px solid transparent;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.manual-contents a:hover {
+  border-left-color: var(--blue);
+  color: var(--ink);
+}
+
+.manual-body a {
   color: var(--blue);
 }
 
 .manual-publisher-part {
-  margin: 3rem 0 -1.5rem;
+  margin: 3.5rem 0 -1.75rem;
   padding-top: 1rem;
   border-top: 3px solid var(--navy);
   color: var(--navy);
@@ -2150,13 +2439,14 @@ td.translate-source {
 }
 
 .manual-note {
-  padding: 0.625rem 0.875rem;
+  padding: 0.75rem 1rem;
   background: var(--blue-wash);
-  border-left: 4px solid var(--blue);
+  border-radius: var(--r-control);
+  color: var(--blue-deep);
 }
 
 .manual-figure {
-  margin: 0 0 1.25rem;
+  margin: 0 0 1.5rem;
 }
 
 .manual-figure img {
@@ -2164,25 +2454,790 @@ td.translate-source {
   max-width: 100%;
   height: auto;
   border: 1px solid var(--rule);
+  border-radius: var(--r-control);
 }
 
 .manual-figure.phone img {
   max-width: min(100%, 17rem);
-  border-radius: 0.75rem;
+  border-radius: 1rem;
 }
 
 .manual-figure figcaption {
-  margin-top: 0.375rem;
+  margin-top: 0.5rem;
   font-size: 0.875rem;
   color: var(--ink-soft);
 }
 
-@media (max-width: 48rem) {
+/* Narrower windows: the history and the manual's contents fall in under the sheet. */
+@media (max-width: 80rem) {
+  .card-editor {
+    grid-template-columns: minmax(0, 46rem);
+  }
+
+  .card-editor > .history {
+    grid-column: 1;
+    grid-row: auto;
+    position: static;
+    margin-top: 1.5rem;
+  }
+
   .manual {
-    padding: 1.25rem 1rem 2rem;
+    grid-template-columns: minmax(0, 46rem);
+    grid-template-areas:
+      'head'
+      'contents'
+      'body';
+  }
+
+  .manual-contents {
+    position: static;
+    max-height: none;
+    padding: 1.25rem 3rem 1.5rem;
+    background: var(--paper);
+    border-inline: 1px solid var(--rule);
+  }
+
+  .manual-contents ol {
+    columns: 2 13rem;
+    column-gap: 2rem;
+  }
+
+  .manual-contents li {
+    break-inside: avoid;
+  }
+
+  .manual-body {
+    padding-top: 0.5rem;
+  }
+}
+
+/* A Knowledge Card: the sheet holds only what the Citizen reads; the toolbar and the settings sit in a rail beside it.
+   The toolbar starts above the sheet and docks at the top of the rail once scrolled past. */
+
+.card-workspace {
+  width: 100%;
+}
+
+.card-layout {
+  display: grid;
+  gap: 1.25rem 2rem;
+  align-items: start;
+  justify-content: center;
+}
+
+.card-layout.with-rail {
+  grid-template-columns: 2.5rem minmax(0, 46rem) 19rem;
+}
+
+
+.card-layout.narrow {
+  grid-template-columns: minmax(0, 46rem);
+}
+
+.card-slot {
+  grid-column: 1 / -1;
+}
+
+.card-layout.with-rail > .card-slot {
+  grid-column: 2 / -1;
+}
+
+.card-layout.with-rail > .card-main {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.card-layout.with-rail > .reference-sheet {
+  grid-column: 3;
+  grid-row: 2;
+  position: sticky;
+  top: -1rem;
+  max-height: calc(100dvh - 3.25rem - 6.5rem);
+  overflow: auto;
+}
+
+/* Right of the sheet: one panel with the toolbar's controls on top and the settings under them, then the history.
+   The editor's top padding (2rem) counts as part of the window for sticky things, hence the negative offsets. */
+.card-rail {
+  grid-column: -2;
+  grid-row: 2;
+  position: sticky;
+  z-index: 5;
+  top: -1rem;
+  max-height: calc(100dvh - 3.25rem - 5rem);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.card-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sheet);
+}
+
+.card-panel .card-settings {
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+/* Left of the sheet: the formatting tools, one under another. */
+.tools-rail {
+  grid-column: 1;
+  grid-row: 2;
+  align-self: stretch;
+}
+
+.tools-rail > .dock-stack {
+  position: sticky;
+  top: -1rem;
+  z-index: 5;
+}
+
+/* The toolbar: languages, the language beside, Save. One row at the top; a stack in the rail. */
+.card-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.25rem;
+}
+
+.card-toolbar > [data-dock-ghost] {
+  flex: none;
+}
+
+.card-toolbar > [data-dock-ghost='status'] {
+  margin-left: auto;
+}
+
+.card-save {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.card-layout .save-status {
+  max-width: 15rem;
+  font-size: 0.8125rem;
+}
+
+/* Controls that move from the top of the page into stacks as the page scrolls (dock.ts). Each is drawn over its
+   invisible twin at the top until it sets off. */
+.dock-ghost {
+  visibility: hidden;
+}
+
+.dock-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+  pointer-events: none;
+}
+
+/* Over the sheets while they travel. */
+.dock-move {
+  position: relative;
+  z-index: 5;
+  pointer-events: auto;
+  will-change: transform;
+}
+
+/* Docking, the formatting tools are single chips: the same at the top and in the stack. */
+.body-tools.dock-ghost,
+.body-tools.docked {
+  position: static;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+
+.body-editor > .body-tools.dock-ghost {
+  display: flex;
+  box-sizing: border-box;
+  padding-bottom: 1rem;
+}
+
+.body-tools.docked {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.body-tools.dock-ghost button,
+.body-tools.docked button {
+  border: 1px solid var(--rule);
+  background: var(--paper);
+}
+
+.body-tools.docked button[aria-pressed='true'] {
+  border-color: #b9cbf1;
+  background: var(--blue-wash);
+}
+
+/* Beside another language: the window is split into columns that each scroll on their own (the card, the language
+   beside it, the settings with the history) under a toolbar that stays put; the page itself does not scroll. Its
+   height is the window's less the top bar and the editor's padding (2rem above, 4rem below). */
+.card-layout.with-rail.side-by-side {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 18rem;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 1rem 1.5rem;
+  height: calc(100dvh - 3.25rem - 6rem);
+}
+
+.card-layout.with-rail.side-by-side > .card-slot {
+  grid-column: 1 / -1;
+}
+
+.card-layout.with-rail.side-by-side > .card-rail {
+  grid-row: 2;
+  position: static;
+  height: 100%;
+  max-height: none;
+}
+
+.card-layout.with-rail.side-by-side > .card-main,
+.card-layout.with-rail.side-by-side > .reference-sheet {
+  grid-row: 2;
+  position: static;
+  height: 100%;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.card-layout.with-rail.side-by-side > .card-main {
+  grid-column: 1;
+  border-radius: var(--r-sheet);
+}
+
+.card-layout.with-rail.side-by-side > .reference-sheet {
+  grid-column: 2;
+}
+
+.card-layout.with-rail.side-by-side > .card-rail {
+  grid-column: 3;
+}
+
+.card-layout.side-by-side .card-sheet {
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+.card-layout.side-by-side .card-toolbar .card-control-status {
+  margin-left: auto;
+}
+
+.card-layout.side-by-side .body-tools {
+  top: 0;
+}
+
+/* The rail itself never scrolls: the settings stay whole, and the history runs down to the window's edge and scrolls
+   on its own there. Only in a window too short for both do the settings scroll too, and only once nothing is flying
+   in from the toolbar any more (a scrolling box would cut the controls off on their way). */
+.card-rail > .card-panel {
+  flex: none;
+}
+
+.card-layout[data-docked] .card-rail > .card-panel,
+.card-layout.side-by-side .card-rail > .card-panel {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+
+.card-rail > .history {
+  flex: 1 1 auto;
+  min-height: 10rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+
+.card-rail > .history h2 {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0;
+  padding: 0.5rem 0 0.75rem;
+  background: var(--canvas);
+}
+
+/* The settings: what the app needs besides the text. */
+.card-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-sheet);
+}
+
+.card-settings .keywords,
+.card-settings .card-images {
+  margin: 0;
+}
+
+.card-setting {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.card-setting > .item-label {
+  margin: 0 0 0.25rem;
+}
+
+.card-setting select,
+.card-images-add select {
+  width: 100%;
+}
+
+.card-setting .language-reference {
+  justify-content: space-between;
+}
+
+.card-setting .language-reference select {
+  width: auto;
+}
+
+.card-settings .card-image {
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.625rem;
+}
+
+.card-settings .card-image img,
+.card-settings .card-image-missing {
+  width: 3rem;
+  height: 3rem;
+}
+
+.card-settings .card-image-actions {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
+  margin-top: -0.25rem;
+}
+
+.card-settings .card-images-add > * {
+  flex: 1 1 100%;
+}
+
+.card-delete {
+  align-self: flex-start;
+  margin: -0.25rem 0 0 -0.875rem;
+}
+
+/* The sheet itself: title and body only. */
+.card-main .body-editor {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.card-main .card-title {
+  margin-bottom: 1rem;
+}
+
+.card-layout.side-by-side .card-title {
+  font-size: 1.875rem;
+}
+
+/* Narrow: a sticky toolbar; its grip pulls the settings down from under it. */
+.card-pull {
+  position: sticky;
+  top: -2rem;
+  z-index: 5;
+  margin: -2rem -2.5rem 0;
+  padding: 2rem 2.5rem 0;
+  background: rgb(238 242 246 / 0.94);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--rule);
+}
+
+.card-pull .card-toolbar {
+  flex-wrap: nowrap;
+}
+
+.card-pull .card-toolbar > [data-flip='languages'] {
+  min-width: 0;
+}
+
+.card-pull .save-status {
+  display: none;
+}
+
+.card-pull-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.card-pull-panel > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.card-pull.open .card-pull-panel {
+  grid-template-rows: 1fr;
+}
+
+.card-pull.open .card-pull-panel > div {
+  max-height: 60dvh;
+  overflow: auto;
+}
+
+.card-pull .card-settings {
+  margin-top: 0.75rem;
+}
+
+.card-grip {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0.5rem 0 0.375rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-soft);
+  font-size: 0.75rem;
+  font-weight: 600;
+  touch-action: none;
+}
+
+.card-grip:hover:not(:disabled) {
+  background: none;
+  color: var(--ink);
+}
+
+.grip-lines {
+  width: 2.5rem;
+  height: 0.25rem;
+  border-radius: var(--r-round);
+  background: var(--rule-strong);
+}
+
+.card-grip:hover .grip-lines,
+.card-pull.open .grip-lines {
+  background: var(--ink-faint);
+}
+
+.card-layout.narrow .body-tools {
+  position: static;
+}
+
+.card-layout.narrow > .history {
+  margin-top: 1rem;
+}
+
+/* The language translated from: read only, so it is not paper but a tinted copy, under a hatched band. */
+.reference-sheet {
+  min-width: 0;
+  background: #f4f7fd;
+  border: 1px solid #cad7ef;
+  border-radius: var(--r-sheet);
+  overflow: clip;
+  color: #2b3747;
+}
+
+.reference-bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  padding: 0.5rem 0.5rem 0.5rem 1.25rem;
+  background: repeating-linear-gradient(-45deg, #e7eefb 0 0.5rem, #dfe8f9 0.5rem 1rem);
+  border-bottom: 1px solid #cad7ef;
+  color: var(--blue-deep);
+}
+
+.reference-name {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+  line-height: 1.25;
+}
+
+.reference-name span {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
+
+.reference-bar button {
+  min-height: 2rem;
+  color: var(--blue-deep);
+}
+
+.reference-bar button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 0.6);
+  color: var(--blue-deep);
+}
+
+.reference-body {
+  padding: 2rem 2.5rem 2.5rem;
+}
+
+.reference-keywords {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  margin: -0.5rem 0 1.5rem;
+}
+
+.reference-body .body-text {
+  min-height: 0;
+}
+
+.card-layout.narrow > .reference-sheet .reference-bar {
+  position: static;
+}
+
+@media (max-width: 48rem) {
+  .card-pull,
+  .translate-texts:not(.with-rail) .translate-slot {
+    top: -1rem;
+    margin-inline: -0.75rem;
+    margin-top: -1rem;
+    padding: 1rem 0.75rem 0;
+  }
+
+  .translate-texts:not(.with-rail) .translate-slot {
+    padding-bottom: 0.625rem;
+  }
+
+  .translate-files {
+    margin-left: 0;
+  }
+
+  .reference-body {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+}
+
+/* Phones and narrow windows: the tree becomes a drawer, the Studio's places a scrolling row. */
+@media (max-width: 48rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    padding: 0.375rem 0.5rem 0;
+  }
+
+  .topbar-tree-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--paper);
+  }
+
+  .topbar-tree-toggle:hover:not(:disabled),
+  .topbar-tree-toggle[aria-expanded='true'] {
+    background: rgb(255 255 255 / 0.12);
+    color: var(--paper);
+  }
+
+  .topbar-brand {
+    flex: 1;
+  }
+
+  .account-name {
+    display: none;
+  }
+
+  .account summary {
+    padding: 0.375rem;
+  }
+
+  .topbar-nav {
+    order: 1;
+    flex: 1 0 100%;
+    min-height: 2.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -0.5rem;
+    padding: 0 0.375rem 0.375rem;
+  }
+
+  .tree {
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(20rem, 85vw);
+    border-right: 0;
+    border-radius: 0 var(--r-sheet) var(--r-sheet) 0;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 200ms ease-out,
+      visibility 0s 200ms;
+  }
+
+  .tree.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 200ms ease-out;
+    box-shadow: var(--float);
+  }
+
+  .tree-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.25rem;
+    margin: 0 -0.5rem;
+    padding: 0 0.5rem 0 1rem;
+    border-bottom: 1px solid var(--rule);
+  }
+
+  .tree-drawer-head button {
+    border: 0;
+    background: none;
+    min-height: 2.5rem;
+    color: var(--blue);
+  }
+
+  .card-body blockquote,
+  .ProseMirror blockquote {
+    margin-inline: 0.75rem 0;
+  }
+
+  .tree-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(1 44 97 / 0.4);
+  }
+
+  .editor {
+    padding: 1rem 0.75rem 2rem;
+  }
+
+  .deleted,
+  .team,
+  .dev-app,
+  .releases,
+  .languages,
+  .feedback {
+    padding: 1.25rem 1rem 1.5rem;
+  }
+
+  :is(.deleted, .team, .dev-app, .releases, .languages, .feedback, .translate-texts) h1 {
+    font-size: 1.5rem;
+  }
+
+  .card-sheet {
+    padding: 1.25rem 1rem 1.5rem 1.5rem;
+  }
+
+  .card-title {
+    font-size: 1.75rem;
+  }
+
+  .card-actions.pending {
+    bottom: -1.5rem;
+  }
+
+  .language-tabs {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .language-tabs button {
+    flex: none;
+  }
+
+  .card-image {
+    grid-template-columns: 3rem minmax(0, 1fr);
+  }
+
+  .card-image img,
+  .card-image-missing {
+    width: 3rem;
+    height: 3rem;
+  }
+
+  .card-image-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-end;
+  }
+
+  .translate-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.375rem;
+    padding: 0.75rem 1rem;
+  }
+
+  .translate-row.translate-columns {
+    top: -1rem;
+  }
+
+  .translate-columns .translate-target {
+    display: none;
+  }
+
+  p.translate-source {
+    padding: 0;
+    font-size: 0.875rem;
+  }
+
+  .meter {
+    width: 6rem;
+  }
+
+  .manual-head,
+  .manual-body,
+  .manual-contents {
+    padding-inline: 1.25rem;
+  }
+
+  .manual-head {
+    padding-top: 1.25rem;
+  }
+
+  .manual-languages {
+    float: none;
+    margin: 0 0 1rem;
   }
 
   .manual h1 {
-    font-size: 1.625rem;
+    font-size: 1.75rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  .tree,
+  .tree.open,
+  .tree-twisty,
+  .card-sheet::before,
+  .switch-knob,
+  .switch-knob::after {
+    transition: none;
   }
 }
