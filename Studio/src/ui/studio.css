@@ -2744,20 +2744,30 @@ textarea.translate-target[readonly] {
 /* The rail itself never scrolls: the settings stay whole, and the history runs down to the window's edge and scrolls
    on its own there. Only in a window too short for both do the settings scroll too, and only once nothing is flying
    in from the toolbar any more (a scrolling box would cut the controls off on their way). */
+/* In a window too short for both, the settings scroll inside the panel; the controls docking above them stay outside
+   the scrolling part, so nothing cuts them off on their way. */
 .card-rail > .card-panel {
-  flex: none;
-}
-
-.card-layout[data-docked] .card-rail > .card-panel,
-.card-layout.side-by-side .card-rail > .card-panel {
   flex: 0 1 auto;
   min-height: 0;
+}
+
+.card-panel-scroll {
+  min-height: 0;
+  margin-right: -0.75rem;
+  padding-right: 0.75rem;
   overflow: hidden auto;
   scrollbar-width: thin;
 }
 
+/* With the toolbar still at the top the rail must also leave the toolbar's row (about 5rem) to the window, or a full
+   rail makes a short card's page scroll. */
+.card-layout:not([data-docked], .side-by-side) > .card-rail {
+  max-height: calc(100dvh - 3.25rem - 10rem);
+}
+
+/* The history takes what the settings leave, down to 10rem; only then do the settings give way. */
 .card-rail > .history {
-  flex: 1 1 auto;
+  flex: 1 1 0;
   min-height: 10rem;
   overflow-y: auto;
   overscroll-behavior: contain;

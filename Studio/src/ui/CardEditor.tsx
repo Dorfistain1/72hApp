@@ -278,7 +278,8 @@ export function CardEditor({
                   ))}
                 </div>
               )}
-              {settings}
+              {/* Only the settings scroll; the controls docking above them must not be cut off on their way. */}
+              <div className="card-panel-scroll">{settings}</div>
             </div>
             {history}
           </aside>
