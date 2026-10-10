@@ -24,9 +24,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddComment
-import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -46,17 +54,21 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import cz.app72h.asistent.appFlavour
+import cz.app72h.asistent.core.Flavour
 import cz.app72h.asistent.core.HiddenTaps
+import cz.app72h.asistent.core.ReleaseOffer
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatusType
 import cz.app72h.asistent.data.Task
+import cz.app72h.asistent.ui.aboutme.AboutMeDialog
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAPS
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAP_GAP_MS
 import cz.app72h.asistent.ui.developer.developerScreen
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersIconButton
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
-import cz.app72h.asistent.ui.sync.ReleaseUpdateBadge
+import cz.app72h.asistent.ui.sync.ReleaseUpdateDialog
 import cz.app72h.asistent.ui.sync.draftSync
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
@@ -80,6 +92,10 @@ fun ModelPageAppBar(
   var showLanguagePicker by remember { mutableStateOf(false) }
   val knowledgeBaseRepository = LocalKnowledgeBaseRepository.current
   var showAnswerSettingsDialog by remember { mutableStateOf(false) }
+  var showMenu by remember { mutableStateOf(false) }
+  var showAboutMe by remember { mutableStateOf(false) }
+  var showDraftSync by remember { mutableStateOf(false) }
+  var showReleaseUpdate by remember { mutableStateOf(false) }
   val devScreen = developerScreen
   var showDeveloperScreen by remember { mutableStateOf(false) }
   val hiddenTaps = remember {
@@ -114,7 +130,7 @@ fun ModelPageAppBar(
         ) {
           val tintColor =
             if (useThemeColor) MaterialTheme.colorScheme.onSurface
-            else getTaskIconColor(task = task)
+            else MaterialTheme.colorScheme.primary
           val icon = task.icon ?: task.iconVectorResourceId?.let { ImageVector.vectorResource(it) }
           if (icon != null) {
             Icon(icon, tint = tintColor, modifier = Modifier.size(24.dp), contentDescription = null)
@@ -126,8 +142,8 @@ fun ModelPageAppBar(
           )
         }
 
-        // Model chips pager.
-        if (!hideModelSelector) {
+        // Model chips pager. dev only: a Citizen never chooses a model.
+        if (!hideModelSelector && appFlavour == Flavour.DEV) {
           val enableModelPickerChip = !isModelInitializing && !inProgress
           ModelPickerChip(
             enabled = enableModelPickerChip,
@@ -142,7 +158,6 @@ fun ModelPageAppBar(
     modifier = modifier,
     // The emergency numbers, always there. (The system back gesture still leaves the app.)
     navigationIcon = { EmergencyNumbersIconButton() },
-    // No gear for the model's settings: the Accelerator is in Answer Settings.
     actions = {
       val downloadSucceeded = curDownloadStatus?.status == ModelDownloadStatusType.SUCCEEDED
       Box(modifier = Modifier.size(42.dp), contentAlignment = Alignment.Center) {
@@ -163,29 +178,55 @@ fun ModelPageAppBar(
           }
         }
       }
-      if (knowledgeBaseRepository != null) {
-        // dev only: Sync the Draft.
-        draftSync?.Button(knowledgeBaseRepository)
-        // prod only: a postponed Release.
-        ReleaseUpdateBadge(knowledgeBaseRepository)
-        IconButton(onClick = { showLanguagePicker = true }) {
-          Icon(
-            imageVector = Icons.Rounded.Translate,
-            contentDescription = appText(AppText.LANGUAGE_CD_ICON),
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp),
-          )
+      // Everything else is in the menu, so the bar keeps room for the title.
+      val releaseOffer = knowledgeBaseRepository?.releaseOffer?.collectAsState()?.value
+      // prod only: a postponed Release.
+      val releaseWaiting = releaseOffer is ReleaseOffer.Badge
+      val draftSyncLabel = draftSync?.label()
+      Box {
+        IconButton(onClick = { showMenu = true }) {
+          BadgedBox(badge = { if (releaseWaiting) Badge() }) {
+            Icon(
+              imageVector = Icons.Rounded.MoreVert,
+              contentDescription = appText(AppText.MENU_MORE),
+              tint = MaterialTheme.colorScheme.onSurface,
+            )
+          }
         }
-      }
-      // Rightmost.
-      if (shouldShowAnswerSettingsButton) {
-        IconButton(onClick = { showAnswerSettingsDialog = true }) {
-          Icon(
-            imageVector = Icons.Rounded.Settings,
-            contentDescription = appText(AppText.A11Y_ANSWER_SETTINGS),
-            tint = MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.size(20.dp),
-          )
+        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+          @Composable
+          fun item(label: String, icon: ImageVector, dot: Boolean = false, onClick: () -> Unit) {
+            DropdownMenuItem(
+              text = { Text(label) },
+              leadingIcon = {
+                BadgedBox(badge = { if (dot) Badge() }) { Icon(icon, contentDescription = null) }
+              },
+              onClick = {
+                showMenu = false
+                onClick()
+              },
+            )
+          }
+          if (knowledgeBaseRepository != null) {
+            if (releaseWaiting) {
+              item(appText(AppText.RELEASE_UPDATE_BADGE), Icons.Rounded.CloudDownload, dot = true) {
+                showReleaseUpdate = true
+              }
+            }
+            // dev only: Sync the Draft.
+            if (draftSyncLabel != null) {
+              item(draftSyncLabel, Icons.Rounded.Sync) { showDraftSync = true }
+            }
+            item(appText(AppText.LANGUAGE_TITLE), Icons.Rounded.Translate) {
+              showLanguagePicker = true
+            }
+          }
+          if (shouldShowAnswerSettingsButton) {
+            item(appText(AppText.ANSWER_SETTINGS_TITLE), Icons.Rounded.Tune) {
+              showAnswerSettingsDialog = true
+            }
+            item(appText(AppText.ABOUT_ME_TITLE), Icons.Rounded.Person) { showAboutMe = true }
+          }
         }
       }
     },
@@ -207,6 +248,20 @@ fun ModelPageAppBar(
     LanguagePickerDialog(
       repository = knowledgeBaseRepository,
       onDismissed = { showLanguagePicker = false },
+    )
+  }
+
+  if (knowledgeBaseRepository != null) {
+    if (showDraftSync) draftSync?.Dialog(knowledgeBaseRepository, onDismissed = { showDraftSync = false })
+    if (showReleaseUpdate) {
+      ReleaseUpdateDialog(knowledgeBaseRepository, onClosed = { showReleaseUpdate = false })
+    }
+  }
+
+  if (showAboutMe) {
+    AboutMeDialog(
+      dataStoreRepository = modelManagerViewModel.dataStoreRepository,
+      onDismissed = { showAboutMe = false },
     )
   }
 

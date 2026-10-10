@@ -20,10 +20,13 @@ import androidx.compose.runtime.Composable
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 
 /**
- * The chat's Sync button, which brings the Studio's current Draft onto the phone and shows which
- * Draft the phone has. Only the `dev` build has it: the `dev` source set sets [draftSync],
- * `prod` sets it to null, so the Citizens' build has no way to a Draft.
+ * The chat menu's "Sync the Draft", which brings the Studio's current Draft onto the phone and
+ * shows which Draft the phone has. Only the `dev` build has it: the `dev` source set sets
+ * [draftSync], `prod` sets it to null, so the Citizens' build has no way to a Draft.
  */
 interface DraftSync {
-  @Composable fun Button(repository: KnowledgeBaseRepository)
+  /** The menu item's wording. */
+  @Composable fun label(): String
+
+  @Composable fun Dialog(repository: KnowledgeBaseRepository, onDismissed: () -> Unit)
 }

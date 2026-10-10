@@ -18,10 +18,10 @@ package cz.app72h.asistent.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val primaryLight = Color(0xFF0B57D0)
+val primaryLight = Color(0xFF1B4C8F)
 val onPrimaryLight = Color(0xFFFFFFFF)
-val primaryContainerLight = Color(0xFFD3E3FD)
-val onPrimaryContainerLight = Color(0xFF0842A0)
+val primaryContainerLight = Color(0xFFD6E3F7)
+val onPrimaryContainerLight = Color(0xFF012C61)
 val secondaryLight = Color(0xFF00639B)
 val onSecondaryLight = Color(0xFFFFFFFF)
 val secondaryContainerLight = Color(0xFFC2E7FF)
@@ -55,8 +55,8 @@ val surfaceBrightLight = Color(0xFFFFFFFF)
 val scrimLight = Color(0xFF000000)
 
 val primaryDark = Color(0xFFA8C7FA)
-val onPrimaryDark = Color(0xFF062E6F)
-val primaryContainerDark = Color(0xFF0842A0)
+val onPrimaryDark = Color(0xFF012C61)
+val primaryContainerDark = Color(0xFF1B4C8F)
 val onPrimaryContainerDark = Color(0xFFD3E3FD)
 val secondaryDark = Color(0xFF7FCFFF)
 val onSecondaryDark = Color(0xFF003355)

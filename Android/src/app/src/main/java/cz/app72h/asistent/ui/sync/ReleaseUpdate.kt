@@ -92,7 +92,7 @@ private enum class Phase {
  * Knowledge Base the phone had (Sync swaps it only once everything has arrived and checked out).
  */
 @Composable
-private fun ReleaseUpdateDialog(repository: KnowledgeBaseRepository, onClosed: () -> Unit) {
+fun ReleaseUpdateDialog(repository: KnowledgeBaseRepository, onClosed: () -> Unit) {
   val scope = rememberCoroutineScope()
   var phase by remember { mutableStateOf(Phase.ASKING) }
   /** Closing without the new Release: from now on only the badge shows it. */

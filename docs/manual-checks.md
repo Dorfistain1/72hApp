@@ -188,3 +188,14 @@ Run on the A55 (`dev`, Gemma-4-E2B-it, Skill engine) on 2026-10-09. The backend 
 - [x] **CPU-only model falls back.** Covered by `ChooseAcceleratorTest` (the bundled allowlist lists `cpu,gpu` for every model).
 - [x] **No model settings gear.** The chat's top bar has New conversation, Sync, language and Settings; no slider (Tune) button.
 - [x] **Greyed out while loading.** Tapping the switch while Gemma loaded did nothing. Not tried during an answer.
+
+## #27 App top bar and polish
+
+Run on the A55 (`dev`) on 2026-10-10, except where marked.
+
+- [x] **Uncluttered bar.** The chat's top bar shows only emergency numbers (left), the title, the model chip (`dev`), New conversation and ⋮.
+- [x] **The menu.** ⋮ lists Sync the Draft (`dev`), Jazyk, Nastavení odpovědí and O mně, each with an icon; each opens its dialog. About Me is no longer inside Answer Settings.
+- [x] **Brand colours.** The title is in the theme's primary colour (the logo's navy family), not the old orange task colour.
+- [ ] **New launcher icon.** The home screen and app drawer show the 72h bubble on navy; themed icons (Android 13+) show the monochrome bubble. The splash screen shows the bubble on a navy circle.
+- [ ] **prod: no model chip.** In `prod` the title has no model chip. (Not on the A55: only `dev` is installed; compiled only.)
+- [ ] **prod: postponed Release.** With a Release postponed ("Později"), ⋮ has a dot and the item "Nové informace ke stažení" with a dot; it opens the Release dialog.

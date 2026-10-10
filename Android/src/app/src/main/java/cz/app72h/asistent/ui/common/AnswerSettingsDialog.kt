@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.AlertDialog
@@ -38,13 +37,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import cz.app72h.asistent.data.DataStoreRepository
-import cz.app72h.asistent.ui.aboutme.AboutMeDialog
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 
 /**
- * Lets the Citizen switch Guesses on, answer shortening off and the GPU on, each saved at once, and
- * opens "About Me" (the Citizen Profile). A changed Accelerator calls [onAcceleratorChanged] so the
+ * Lets the Citizen switch Guesses on, answer shortening off and the GPU on, each saved at once. A
+ * changed Accelerator calls [onAcceleratorChanged] so the
  * model reloads on it; while [canChangeAccelerator] is false, the GPU switch is greyed out.
  */
 @Composable
@@ -57,11 +55,6 @@ fun AnswerSettingsDialog(
   var allowGuesses by remember { mutableStateOf(dataStoreRepository.readAllowGuesses()) }
   var shortenAnswers by remember { mutableStateOf(dataStoreRepository.readShortenAnswers()) }
   var useGpu by remember { mutableStateOf(dataStoreRepository.readUseGpu()) }
-  var showAboutMe by remember { mutableStateOf(false) }
-  if (showAboutMe) {
-    AboutMeDialog(dataStoreRepository = dataStoreRepository, onDismissed = { showAboutMe = false })
-    return
-  }
 
   AlertDialog(
     onDismissRequest = onDismissed,
@@ -97,14 +90,6 @@ fun AnswerSettingsDialog(
             onAcceleratorChanged()
           },
         )
-        Column(modifier = Modifier.fillMaxWidth().clickable { showAboutMe = true }) {
-          Text(appText(AppText.ABOUT_ME_TITLE), style = MaterialTheme.typography.titleSmall)
-          Text(
-            appText(AppText.ABOUT_ME_SETTINGS_DESCRIPTION),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-          )
-        }
       }
     },
     confirmButton = {

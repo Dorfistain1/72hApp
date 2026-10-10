@@ -19,12 +19,7 @@ package cz.app72h.asistent.ui.sync
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -36,7 +31,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -50,18 +44,11 @@ import kotlinx.coroutines.launch
 val draftSync: DraftSync? = DevDraftSync
 
 private object DevDraftSync : DraftSync {
+  @Composable override fun label(): String = stringResource(R.string.draft_sync_title)
+
   @Composable
-  override fun Button(repository: KnowledgeBaseRepository) {
-    var open by remember { mutableStateOf(false) }
-    IconButton(onClick = { open = true }) {
-      Icon(
-        imageVector = Icons.Rounded.Sync,
-        contentDescription = stringResource(R.string.draft_sync_title),
-        tint = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.size(20.dp),
-      )
-    }
-    if (open) DraftSyncDialog(repository, onDismissed = { open = false })
+  override fun Dialog(repository: KnowledgeBaseRepository, onDismissed: () -> Unit) {
+    DraftSyncDialog(repository, onDismissed)
   }
 }
 

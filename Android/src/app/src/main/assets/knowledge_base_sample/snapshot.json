@@ -185,10 +185,6 @@
       "cs": "Použít v odpovědích",
       "en": "Use in answers"
     },
-    "aboutMe.settingsDescription": {
-      "cs": "Řekněte asistentovi něco o sobě, aby odpovědi seděly na vaši situaci.",
-      "en": "Tell the Assistant about yourself so answers fit your situation."
-    },
     "aboutMe.skip": {
       "cs": "Přeskočit",
       "en": "Skip"
@@ -196,6 +192,10 @@
     "aboutMe.continue": {
       "cs": "Pokračovat",
       "en": "Continue"
+    },
+    "menu.more": {
+      "cs": "Další možnosti",
+      "en": "More options"
     },
     "language.title": {
       "cs": "Jazyk",
