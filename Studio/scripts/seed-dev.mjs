@@ -1,5 +1,8 @@
-// Seeds the local emulators for `npm run dev`: a Publisher and an active
-// invite link. Emulator data is thrown away when `npm run dev` stops.
+// Seeds the local emulators for `npm run dev`: a Publisher, an active invite
+// link and the app's sample Knowledge Cards (without their images), so the
+// Studio is not empty. Emulator data is thrown away when `npm run dev` stops.
+import { readFile } from 'node:fs/promises';
+
 const projectId = 'demo-72h';
 const auth = 'http://127.0.0.1:9099';
 const firestore = `http://127.0.0.1:8080/v1/projects/${projectId}/databases/(default)/documents`;
@@ -13,9 +16,24 @@ async function call(url, init) {
   return response.json();
 }
 
+/** A JavaScript value as a Firestore REST value. */
+function value(v) {
+  if (v === null) return { nullValue: null };
+  if (typeof v === 'boolean') return { booleanValue: v };
+  if (typeof v === 'number') return { integerValue: String(v) };
+  if (v instanceof Date) return { timestampValue: v.toISOString() };
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(value) } };
+  if (typeof v === 'object') return { mapValue: { fields: fields(v) } };
+  return { stringValue: v };
+}
+
+function fields(object) {
+  return Object.fromEntries(Object.entries(object).map(([k, v]) => [k, value(v)]));
+}
+
 // The emulator lets `Bearer owner` write past the security rules, like the Firebase console.
-function writeDoc(path, fields) {
-  const body = { fields: Object.fromEntries(Object.entries(fields).map(([k, v]) => [k, typeof v === 'boolean' ? { booleanValue: v } : { stringValue: v }])) };
+function writeDoc(path, data) {
+  const body = { fields: fields(data) };
   return call(`${firestore}/${path}`, {
     method: 'PATCH',
     headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
@@ -37,8 +55,33 @@ await writeDoc(`members/${localId}`, {
 });
 await writeDoc(`invites/${inviteToken}`, { active: true, createdBy: localId });
 
+/** Writes a Draft item as its first version, with its history entry, as the Studio core does. */
+async function writeItem(id, content) {
+  const saved = { content, deleted: false, version: 1, savedBy: localId, savedAt: new Date() };
+  const path = `draft/kb/items/${encodeURIComponent(id)}`;
+  await writeDoc(path, saved);
+  await writeDoc(`${path}/history/1`, { ...saved, action: 'create' });
+}
+
+const sample = JSON.parse(await readFile(new URL('../../Android/src/app/src/main/assets/knowledge_base_sample/snapshot.json', import.meta.url), 'utf8'));
+const folders = new Map();
+for (const card of sample.cards) {
+  let parent = null;
+  for (const name of card.folder) {
+    const key = `${parent}/${name}`;
+    if (!folders.has(key)) {
+      const id = `folder:${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+      await writeItem(id, { type: 'folder', name, parent });
+      folders.set(key, id);
+    }
+    parent = folders.get(key);
+  }
+  await writeItem(card.id, { type: 'card', folder: parent, isTip: card.isTip, images: [], versions: card.versions });
+}
+
 console.log(`
   Studio dev data (emulators, project ${projectId}):
     Publisher sign-in : ${publisher.email} / ${publisher.password}
     Invite link       : http://localhost:5173/join/${inviteToken}
+    Sample cards      : ${sample.cards.length}
 `);

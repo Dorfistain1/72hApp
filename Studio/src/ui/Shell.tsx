@@ -53,6 +53,14 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   const [treeError, setTreeError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [adding, setAdding] = useState(false);
+  /** On a phone the tree is a drawer over the editor. */
+  const [treeOpen, setTreeOpen] = useState(false);
+  const nav = useRef<HTMLElement>(null);
+
+  // On a phone the places scroll sideways: keep the open one in sight.
+  useEffect(() => {
+    nav.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [pane.kind]);
   const [presence, setPresence] = useState<Presence>(new Map());
   /** Counts loads of the Draft; each may follow a change, which the dev app should get. */
   const [changes, setChanges] = useState(0);
@@ -113,6 +121,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
     if (dirty && !window.confirm(t.confirm('confirm.leaveUnsaved'))) return;
     setDirty(false);
     setPane(next);
+    setTreeOpen(false);
   }
 
   /** A Publisher adds a language from the App Texts section; it opens for translating the app. */
@@ -174,43 +183,54 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   return (
     <div className="shell">
       <header className="topbar">
-        <strong>{t('studio.common.name')}</strong>
-        <span className="spacer" />
-        <button aria-current={pane.kind === 'devApp' ? 'page' : undefined} onClick={() => open({ kind: 'devApp' })}>
-          <DevAppStatus draft={draftForDevApp} />
+        <button
+          type="button"
+          className="topbar-tree-toggle"
+          aria-expanded={treeOpen}
+          aria-controls="studio-tree"
+          onClick={() => setTreeOpen(!treeOpen)}
+        >
+          <span className="burger" aria-hidden="true" />
+          <span className="visually-hidden">{t('studio.topbar.tree')}</span>
         </button>
-        <button aria-current={pane.kind === 'languages' ? 'page' : undefined} onClick={() => open({ kind: 'languages' })}>
-          {t('studio.topbar.languages')}
-        </button>
-        {member.role === 'publisher' && (
-          <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
-            {t('studio.publisher.topbar.releases')}
-          </button>
-        )}
-        {member.role === 'publisher' && (
-          <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
-            {t('studio.publisher.topbar.team')}
-          </button>
-        )}
-        <label className="topbar-language">
-          <span className="visually-hidden">{t('studio.topbar.studioLanguage')}</span>
-          <select value={studioLanguage} title={t('studio.topbar.studioLanguage')} onChange={(e) => setStudioLanguage(e.target.value)}>
-            {studioLanguages.map((l) => (
-              <option key={l} value={l}>
-                {languageName(l)}
-              </option>
-            ))}
-          </select>
-        </label>
-        <span className="topbar-member">
-          {t('studio.topbar.member', {
-            name: member.name,
-            role: member.role === 'publisher' ? t('studio.common.publisher') : t('studio.common.author'),
-          })}
+        <span className="topbar-brand">
+          <img src="/icon-32.png" alt="" width={24} height={24} />
+          {t('studio.common.name')}
         </span>
-        <button onClick={signOut}>{t('studio.topbar.signOut')}</button>
+        <nav className="topbar-nav" ref={nav} aria-label={t('studio.topbar.nav')}>
+          <button aria-current={pane.kind === 'devApp' ? 'page' : undefined} onClick={() => open({ kind: 'devApp' })}>
+            <DevAppStatus draft={draftForDevApp} />
+          </button>
+          <button aria-current={pane.kind === 'languages' ? 'page' : undefined} onClick={() => open({ kind: 'languages' })}>
+            {t('studio.topbar.languages')}
+          </button>
+          {member.role === 'publisher' && (
+            <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
+              {t('studio.publisher.topbar.releases')}
+            </button>
+          )}
+          {member.role === 'publisher' && (
+            <button aria-current={pane.kind === 'team' ? 'page' : undefined} onClick={() => open({ kind: 'team' })}>
+              {t('studio.publisher.topbar.team')}
+            </button>
+          )}
+        </nav>
+        <AccountMenu
+          member={member}
+          studioLanguage={studioLanguage}
+          studioLanguages={studioLanguages}
+          onStudioLanguage={setStudioLanguage}
+          onSignOut={signOut}
+        />
       </header>
-      <nav className="tree" aria-label={t('studio.tree.label')}>
+      {treeOpen && <div className="tree-scrim" aria-hidden="true" onClick={() => setTreeOpen(false)} />}
+      <nav id="studio-tree" className={treeOpen ? 'tree open' : 'tree'} aria-label={t('studio.tree.label')}>
+        <div className="tree-drawer-head">
+          <strong>{t('studio.topbar.tree')}</strong>
+          <button type="button" onClick={() => setTreeOpen(false)}>
+            {t('studio.topbar.closeTree')}
+          </button>
+        </div>
         <div className="tree-toolbar">
           <button type="button" className="tree-add" onClick={() => setAdding(!adding)} aria-expanded={adding}>
             {t('studio.tree.add')}
@@ -317,5 +337,69 @@ function EditingNotice({ editors }: { editors: EditingMember[] }) {
     <p className="editing-notice" role="status">
       {t('studio.shell.editingToo', { editing: phrase(editors) })}
     </p>
+  );
+}
+
+/** The signed-in member, the language the Studio is shown in, and signing out. */
+function AccountMenu({
+  member,
+  studioLanguage,
+  studioLanguages,
+  onStudioLanguage,
+  onSignOut,
+}: {
+  member: Member;
+  studioLanguage: Language;
+  studioLanguages: Language[];
+  onStudioLanguage: (language: Language) => void;
+  onSignOut: () => void;
+}) {
+  const { t } = useStudioTexts();
+  const menu = useRef<HTMLDetailsElement>(null);
+  const role = member.role === 'publisher' ? t('studio.common.publisher') : t('studio.common.author');
+
+  // Closes on a click elsewhere or on Escape, like any menu.
+  useEffect(() => {
+    function close(e: Event) {
+      const details = menu.current;
+      if (!details?.open) return;
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !details.contains(e.target as Node)) details.open = false;
+    }
+    document.addEventListener('click', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('click', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, []);
+
+  return (
+    <details className="account" ref={menu}>
+      <summary title={t('studio.topbar.member', { name: member.name, role })}>
+        <span className="account-initial" aria-hidden="true">
+          {member.name.trim().charAt(0).toUpperCase() || '?'}
+        </span>
+        <span className="account-name">{member.name}</span>
+      </summary>
+      <div className="account-panel">
+        <p className="account-who">
+          <strong>{member.name}</strong>
+          <span>{role}</span>
+        </p>
+        <label>
+          {t('studio.topbar.studioLanguage')}
+          <select value={studioLanguage} onChange={(e) => onStudioLanguage(e.target.value)}>
+            {studioLanguages.map((l) => (
+              <option key={l} value={l}>
+                {languageName(l)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button type="button" onClick={onSignOut}>
+          {t('studio.topbar.signOut')}
+        </button>
+      </div>
+    </details>
   );
 }

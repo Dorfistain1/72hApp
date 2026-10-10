@@ -1,4 +1,7 @@
 :root {
+  /* The logo's navy: the Studio's frame */
+  --navy: #012c61;
+  --navy-line: #2a4d7e;
   /* Workspace and ink */
   --desk: #e8ecf0;
   --paper: #ffffff;
@@ -104,6 +107,34 @@ code {
   gap: 0.75rem;
 }
 
+/* Signing in and joining: a sheet of paper on the Studio's navy, under the logo. */
+:root:has(form.access) {
+  background: var(--navy);
+}
+
+form.access {
+  max-width: 22rem;
+  margin: max(2rem, 12vh) auto 2rem;
+  padding: 2rem 1.5rem 1.75rem;
+  background: var(--paper);
+}
+
+@media (max-width: 26rem) {
+  form.access {
+    margin: 1.5rem 0.75rem;
+  }
+}
+
+form.access h1::before {
+  content: '';
+  display: block;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin-bottom: 1.25rem;
+  background: url('/icon-180.png') center / contain no-repeat;
+  border-radius: 0.75rem;
+}
+
 .access label {
   display: flex;
   flex-direction: column;
@@ -142,7 +173,7 @@ code {
 
 .shell {
   display: grid;
-  grid-template-columns: 16rem 1fr;
+  grid-template-columns: 17.5rem 1fr;
   grid-template-rows: auto 1fr;
   height: 100vh;
 }
@@ -151,40 +182,184 @@ code {
   grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.4rem 0.75rem;
-  background: var(--ink);
+  gap: 1.25rem;
+  min-height: 3.25rem;
+  padding: 0 0.75rem 0 1rem;
+  background: var(--navy);
   color: var(--paper);
   white-space: nowrap;
-}
-
-.topbar-member {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-
-.topbar button {
-  background: none;
-  border: 1px solid var(--ink-soft);
-  padding: 0.125rem 0.625rem;
-}
-
-.topbar button:hover:not(:disabled),
-.topbar button[aria-current] {
-  border-color: var(--paper);
-  color: var(--paper);
 }
 
 .topbar :focus-visible {
   outline-color: var(--paper);
 }
 
-.topbar-language select {
-  background: var(--ink);
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 800;
+  font-size: 1.0625rem;
+  letter-spacing: -0.01em;
+}
+
+.topbar-brand img {
+  border-radius: 5px;
+}
+
+/* The Studio's places, as tabs along the bar; the open one is underlined. */
+.topbar-nav {
+  flex: 1;
+  display: flex;
+  align-self: stretch;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.topbar-nav button {
+  flex: none;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #c9d5e6;
+  padding: 0 0.75rem;
+  box-shadow: inset 0 -3px 0 transparent;
+}
+
+/* Only where there is a pointer: on a touch screen a tapped tab would stay lit. */
+@media (hover: hover) {
+  .topbar-nav button:hover:not(:disabled) {
+    color: var(--paper);
+    background: var(--navy-line);
+  }
+}
+
+.topbar-nav button[aria-current] {
   color: var(--paper);
-  border-color: var(--ink-soft);
-  padding: 0.125rem 0.375rem;
+  font-weight: 700;
+  box-shadow: inset 0 -3px 0 var(--paper);
+}
+
+.topbar-tree-toggle {
+  display: none;
+}
+
+/* Three bars, drawn, so no icon font is needed. */
+.burger,
+.burger::before,
+.burger::after {
+  display: block;
+  width: 1.125rem;
+  height: 2px;
+  background: currentColor;
+}
+
+.burger {
+  position: relative;
+}
+
+.burger::before,
+.burger::after {
+  content: '';
+  position: absolute;
+  left: 0;
+}
+
+.burger::before {
+  top: -6px;
+}
+
+.burger::after {
+  top: 6px;
+}
+
+.account {
+  position: relative;
+}
+
+.account summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0.25rem 0.625rem 0.25rem 0.25rem;
+  border-radius: 2rem;
+  cursor: pointer;
+}
+
+.account summary::-webkit-details-marker {
+  display: none;
+}
+
+.account summary:hover,
+.account[open] summary {
+  background: var(--navy-line);
+}
+
+.account-initial {
+  display: grid;
+  place-items: center;
+  width: 1.875rem;
+  height: 1.875rem;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--navy);
+  font-weight: 800;
+}
+
+.account-name {
+  max-width: 10rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.account-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: 15rem;
+  padding: 1rem;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-top: 3px solid var(--navy);
+  white-space: normal;
+  box-shadow: 0 0.5rem 1.5rem rgb(1 44 97 / 0.18);
+}
+
+.account-panel :focus-visible {
+  outline-color: var(--blue);
+}
+
+.account-who {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.account-who span,
+.account-panel label {
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+}
+
+.account-panel label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.account-panel label select {
+  color: var(--ink);
+}
+
+.tree-scrim,
+.tree-drawer-head {
+  display: none;
 }
 
 .spacer {
@@ -1109,25 +1284,132 @@ button.danger:hover:not(:disabled) {
   }
 }
 
-@media (max-width: 40rem) {
+/* Phones and narrow windows: the tree becomes a drawer, the Studio's places a scrolling row. */
+@media (max-width: 48rem) {
   .shell {
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto 1fr;
-    height: auto;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .topbar {
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    padding: 0.375rem 0.5rem 0;
+  }
+
+  .topbar-tree-toggle {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 50%;
+    background: none;
+    color: var(--paper);
+  }
+
+  .topbar-tree-toggle:hover:not(:disabled),
+  .topbar-tree-toggle[aria-expanded='true'] {
+    background: var(--navy-line);
+    color: var(--paper);
+  }
+
+  .topbar-brand {
+    flex: 1;
+  }
+
+  .account-name {
+    display: none;
+  }
+
+  .account summary {
+    padding: 0.375rem;
+  }
+
+  .topbar-nav {
+    order: 1;
+    flex: 1 0 100%;
+    min-height: 2.75rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -0.5rem;
+    padding: 0 0.25rem;
   }
 
   .tree {
-    border-right: 0;
-    border-bottom: 1px solid var(--rule);
-    max-height: 40vh;
+    position: fixed;
+    inset: 0 auto 0 0;
+    z-index: 30;
+    width: min(20rem, 85vw);
+    border-right: 1px solid var(--rule);
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition:
+      transform 200ms ease-out,
+      visibility 0s 200ms;
+  }
+
+  .tree.open {
+    transform: none;
+    visibility: visible;
+    transition: transform 200ms ease-out;
+    box-shadow: 0 0 2rem rgb(1 44 97 / 0.3);
+  }
+
+  .tree-drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 3.25rem;
+    padding: 0 0.5rem 0 0.75rem;
+    background: var(--navy);
+    color: var(--paper);
+  }
+
+  .tree-drawer-head button {
+    border: 0;
+    background: none;
+    color: var(--paper);
+    min-height: 2.75rem;
+  }
+
+  .tree-drawer-head button:hover:not(:disabled) {
+    background: var(--navy-line);
+    color: var(--paper);
+  }
+
+  .tree-drawer-head :focus-visible {
+    outline-color: var(--paper);
+  }
+
+  .card-body blockquote,
+  .ProseMirror blockquote {
+    margin-inline: 0.75rem 0;
+  }
+
+  .tree-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 29;
+    background: rgb(1 44 97 / 0.4);
   }
 
   .editor {
-    padding: 1rem;
+    padding: 1rem 0.75rem 2rem;
   }
 
-  .topbar-member {
-    display: none;
+  .card-editor {
+    gap: 1.25rem;
+  }
+
+  .card-editor > .language-bar {
+    margin-bottom: -1.25rem;
+  }
+
+  .card-editor > .language-bar .language-reference {
+    order: -1;
+    flex-basis: 100%;
   }
 
   .card-sheet {
@@ -1140,6 +1422,8 @@ button.danger:hover:not(:disabled) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tree,
+  .tree.open,
   .tree-twisty,
   .card-sheet::before,
   .tip-knob,
@@ -1347,6 +1631,47 @@ button.danger:hover:not(:disabled) {
   border: 1px solid var(--rule);
   background: var(--paper);
   padding: 0.25rem 0.75rem;
+}
+
+/* Over the card, the tabs are the card's own: one per language version, the open one joined to the sheet. */
+.card-editor > .language-bar {
+  align-items: end;
+  margin-bottom: -2rem;
+}
+
+.card-editor > .language-bar .language-tabs {
+  gap: 0;
+  align-self: end;
+}
+
+.card-editor > .language-bar .language-tabs button {
+  position: relative;
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  margin-right: -1px;
+  padding: 0.5rem 1rem 0.4375rem;
+  background: var(--desk);
+  color: var(--ink-soft);
+}
+
+.card-editor > .language-bar .language-tabs button.missing {
+  background: var(--missing-wash);
+  color: var(--missing);
+  border-bottom: 0;
+}
+
+.card-editor > .language-bar .language-tabs button[aria-pressed='true'] {
+  z-index: 1;
+  background: var(--paper);
+  color: var(--ink);
+  border-color: var(--rule);
+  box-shadow:
+    inset 0 3px 0 var(--navy),
+    0 1px 0 var(--paper);
+}
+
+.card-editor > .language-bar .language-reference {
+  align-self: center;
 }
 
 .language-tabs button.missing {

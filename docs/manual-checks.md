@@ -199,3 +199,16 @@ Run on the A55 (`dev`) on 2026-10-10, except where marked.
 - [ ] **New launcher icon.** The home screen and app drawer show the 72h bubble on navy; themed icons (Android 13+) show the monochrome bubble. The splash screen shows the bubble on a navy circle.
 - [ ] **prod: no model chip.** In `prod` the title has no model chip. (Not on the A55: only `dev` is installed; compiled only.)
 - [ ] **prod: postponed Release.** With a Release postponed ("Později"), ⋮ has a dot and the item "Nové informace ke stažení" with a dot; it opens the Release dialog.
+
+## #28 Studio polish and phones
+
+Run in Chromium against `npm run dev` (emulators, seeded sample cards) at 1440×900 and 390×844 on 2026-10-10, except where marked.
+
+- [x] **Navy top bar.** The logo and "72h Studio", then Dev app, Languages, Releases and Team as tabs (the open one underlined), then the member's initial and name. The member's name, role, the Studio language and Sign out are in the menu under the initial; it closes on Escape or a click elsewhere.
+- [x] **Card tabs.** Over a card, the language tabs are joined to the sheet; the open one has a navy top edge, missing ones stay orange.
+- [x] **No sideways scrolling on a phone.** At 390 px wide, the page is never wider than the screen on: a card, a card beside another language, Assistant Instructions, translating Studio Texts, Releases, Languages, Team, Dev app, Deleted items.
+- [x] **Tree drawer.** On a phone the tree is behind the ☰ button; it opens over the editor with a dimmed backdrop, closes with Close, a tap on the backdrop or opening an item.
+- [x] **Places row.** On a phone, Dev app, Languages, Releases and Team are one row under the bar that scrolls sideways; the open one scrolls into sight.
+- [x] **Sign-in page.** The logo above the form, on a white sheet on navy.
+- [x] **Moving without dragging.** A card's "In" and a folder's "Inside" choose the folder (no drag needed on a touch screen).
+- [ ] **On a real phone.** Open the deployed Studio on a phone: sign in, open a card from the drawer, edit and save it, upload an image.
