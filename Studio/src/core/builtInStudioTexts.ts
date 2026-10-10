@@ -74,7 +74,6 @@ const EN = {
   'studio.shell.notTranslatedAfter': ', not translated into {languages} yet',
 
   'studio.tree.label': 'Knowledge Base',
-  'studio.tree.add': 'Add…',
   'studio.tree.deleted': 'Deleted items',
   'studio.tree.cards': 'Knowledge Cards',
   'studio.tree.noCards': 'No cards yet. Use New card to make the first one.',
@@ -96,18 +95,9 @@ const EN = {
   'studio.tree.toTranslate': '{count} to translate',
   'studio.tree.toTranslateTitle': '{missing} of {total} texts not in {language} yet',
 
-  'studio.add.legend': 'Add',
   'studio.add.card': 'Knowledge Card',
   'studio.add.folder': 'Topic folder',
   'studio.add.appText': 'App Text',
-  'studio.add.title': 'Title',
-  'studio.add.name': 'Name',
-  'studio.add.key': 'Key',
-  'studio.add.putIn': 'Put in',
-  'studio.add.create': 'Create',
-  'studio.add.keyPattern': 'Letters, digits, dots, hyphens and underscores, e.g. chat.placeholder',
-  'studio.add.studioKey': 'Keys starting with {prefix} are the Studio’s own texts. Choose another key for the app.',
-  'studio.add.exists': 'An App Text "{key}" already exists. If it was deleted, restore it from Deleted items.',
 
   'studio.folder.opening': 'Opening folder…',
   'studio.folder.place': 'Topic folder',
@@ -411,7 +401,6 @@ const CS: Record<CzechKey, string> = {
   'studio.shell.notTranslatedAfter': ', zatím nepřeloženo: {languages}',
 
   'studio.tree.label': 'Znalostní báze',
-  'studio.tree.add': 'Přidat…',
   'studio.tree.deleted': 'Smazané položky',
   'studio.tree.cards': 'Znalostní karty',
   'studio.tree.noCards': 'Zatím žádné karty. První vytvoříte tlačítkem Nová karta.',
@@ -433,18 +422,9 @@ const CS: Record<CzechKey, string> = {
   'studio.tree.toTranslate': 'přeložit: {count}',
   'studio.tree.toTranslateTitle': '{missing} z {total} textů zbývá přeložit, jazyk: {language}',
 
-  'studio.add.legend': 'Přidat',
   'studio.add.card': 'Znalostní karta',
   'studio.add.folder': 'Tematická složka',
   'studio.add.appText': 'Text aplikace',
-  'studio.add.title': 'Název',
-  'studio.add.name': 'Název',
-  'studio.add.key': 'Klíč',
-  'studio.add.putIn': 'Umístit do',
-  'studio.add.create': 'Vytvořit',
-  'studio.add.keyPattern': 'Písmena, číslice, tečky, spojovníky a podtržítka, např. chat.placeholder',
-  'studio.add.studioKey': 'Klíče začínající {prefix} jsou vlastní texty Studia. Pro aplikaci zvolte jiný klíč.',
-  'studio.add.exists': 'Text aplikace „{key}“ už existuje. Byl-li smazán, obnovte ho ze Smazaných položek.',
 
   'studio.folder.opening': 'Otevírání složky…',
   'studio.folder.place': 'Tematická složka',

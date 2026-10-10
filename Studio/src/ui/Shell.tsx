@@ -16,7 +16,6 @@ import {
   type TreeNode,
 } from '../core';
 import { studio } from '../firebase';
-import { AddItem } from './AddItem';
 import { CardEditor } from './CardEditor';
 import { DeletedPanel } from './DeletedPanel';
 import { FeedbackButton, FeedbackPanel } from './Feedback';
@@ -57,7 +56,6 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   const [tree, setTree] = useState<KnowledgeBaseTree | null>(null);
   const [treeError, setTreeError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  const [adding, setAdding] = useState(false);
   /** On a phone the tree is a drawer over the editor. */
   const [treeOpen, setTreeOpen] = useState(false);
   const nav = useRef<HTMLElement>(null);
@@ -148,7 +146,6 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
   }
 
   function added(type: ItemKind, id: string) {
-    setAdding(false);
     reload();
     open({ kind: 'item', type, id });
   }
@@ -252,9 +249,6 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           </button>
         </div>
         <div className="tree-toolbar">
-          <button type="button" className="tree-add" onClick={() => setAdding(!adding)} aria-expanded={adding}>
-            {t('studio.tree.add')}
-          </button>
           <button
             type="button"
             className="tree-add"
@@ -264,9 +258,6 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             {t('studio.tree.deleted')}
           </button>
         </div>
-        {adding && tree && (
-          <AddItem language={tree.languages.languages[0]} folders={folders} onAdded={added} onCancel={() => setAdding(false)} />
-        )}
         {treeError && <p className="error">{treeError}</p>}
         {tree && (
           <Sidebar
