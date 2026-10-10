@@ -60,7 +60,15 @@ export function appTextRowsOf(live: Item[], scope: TextScope = 'app'): AppTextRo
   return [...rows.values()].sort((a, b) => byCodePoint(a.key, b.key));
 }
 
-/** The Studio's wording among the Draft's `live` items, by key: written in the Studio, or built in. */
+/**
+ * The Studio's wording among the Draft's `live` items, by key: written in the Studio, or built in. A language a text
+ * written in the Studio lacks is shown built in, e.g. Czech for a text whose English was reworded before it had Czech.
+ */
 export function studioTextsOf(live: Item[]): Record<string, Record<Language, string>> {
-  return Object.fromEntries(appTextRowsOf(live, 'studio').map((r) => [r.key, r.texts]));
+  return Object.fromEntries(
+    appTextRowsOf(live, 'studio').map((r) => {
+      const written = Object.entries(r.texts).filter(([, text]) => text.trim());
+      return [r.key, { ...builtInText(r.key), ...Object.fromEntries(written) }];
+    }),
+  );
 }

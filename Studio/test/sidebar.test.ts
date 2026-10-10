@@ -93,6 +93,34 @@ describe('App Texts for the app and for the Studio', () => {
     expect(texts[other]).toEqual(BUILT_IN_STUDIO_TEXTS[other]);
   });
 
+  it('has every Studio Text built in in Czech too, with the same words in braces', () => {
+    const braces = (text: string) => (text.match(/\{\w+\}/g) ?? []).sort();
+
+    for (const [key, texts] of Object.entries(BUILT_IN_STUDIO_TEXTS)) {
+      expect(texts.cs?.trim(), key).toBeTruthy();
+      expect(braces(texts.cs), key).toEqual(braces(texts.en));
+    }
+  });
+
+  it('has each Czech form by a number: one, few, many and other', () => {
+    const forms = Object.keys(BUILT_IN_STUDIO_TEXTS).filter((k) => k.endsWith('.one'));
+
+    expect(forms.length).toBeGreaterThan(0);
+    for (const one of forms) {
+      const base = one.slice(0, -'.one'.length);
+      const [few, other] = [BUILT_IN_STUDIO_TEXTS[`${base}.few`].cs, BUILT_IN_STUDIO_TEXTS[`${base}.other`].cs];
+      expect(BUILT_IN_STUDIO_TEXTS[one].cs, base).not.toEqual(other);
+      expect(few, base).toBeTruthy();
+      expect(BUILT_IN_STUDIO_TEXTS[`${base}.many`].cs, base).toBeTruthy();
+    }
+  });
+
+  it('shows the built-in Czech of a Studio Text written in the Studio without Czech', () => {
+    const englishOnly = [item('text:studio.common.save', { type: 'appText', key: 'studio.common.save', texts: { en: 'Store' } })];
+
+    expect(studioTextsOf(englishOnly)['studio.common.save']).toEqual({ en: 'Store', cs: BUILT_IN_STUDIO_TEXTS['studio.common.save'].cs });
+  });
+
   it('keeps confirmations in built-in English, out of the texts anyone can reword', () => {
     const keys = appTextRowsOf([], 'studio').map((r) => r.key);
 

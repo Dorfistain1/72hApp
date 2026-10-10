@@ -231,7 +231,7 @@ describe('missing translations', () => {
     ]);
     const studioTotal = Object.keys(BUILT_IN_STUDIO_TEXTS).length;
     expect(tree.translations.studio).toEqual([
-      { language: 'cs', total: studioTotal, missing: studioTotal },
+      { language: 'cs', total: studioTotal, missing: 0 },
       { language: 'en', total: studioTotal, missing: 0 },
       { language: 'uk', total: studioTotal, missing: studioTotal },
     ]);

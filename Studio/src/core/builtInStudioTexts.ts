@@ -1,4 +1,4 @@
-// The Studio's own wording, in English: what it shows until a text is written or translated in the Studio.
+// The Studio's own wording, in English and Czech: what it shows until a text is written or translated in the Studio.
 
 /** Keys of the Studio's own texts start with this; the rest of the App Texts are the app's. */
 export const STUDIO_TEXT_PREFIX = 'studio.';
@@ -328,6 +328,345 @@ const EN = {
 /** A text the Studio shows. */
 export type StudioTextKey = keyof typeof EN;
 
+/** A text the Studio shows in forms by a number: the key without its `.one` or `.other`. */
+export type StudioCountKey = StudioTextKey extends infer K ? (K extends `${infer Base}.one` ? Base : never) : never;
+
+/** The forms a language may need besides `.one` and `.other`. */
+const OTHER_FORMS = ['few', 'many'] as const;
+
+type CzechKey = StudioTextKey | `${StudioCountKey}.${(typeof OTHER_FORMS)[number]}`;
+
+/**
+ * The same in Czech, every text and every form by a number: `.one` for 1, `.few` for 2–4, `.many` for a fraction,
+ * `.other` for the rest. A language name in `{language}` is in the nominative ("čeština"), so it stands where that reads.
+ */
+const CS: Record<CzechKey, string> = {
+  'studio.common.name': '72h Studio',
+  'studio.common.loading': 'Načítání…',
+  'studio.common.save': 'Uložit',
+  'studio.common.cancel': 'Zrušit',
+  'studio.common.saving': 'Ukládání…',
+  'studio.common.saved': 'Uloženo',
+  'studio.common.notSaved': 'Neuloženo: {reason}',
+  'studio.common.unsaved': 'Neuložené změny. Ctrl+S uloží.',
+  'studio.common.publisher': 'Publisher',
+  'studio.common.author': 'Author',
+  'studio.common.opening': 'Otevírání…',
+
+  'studio.access.email': 'E-mail',
+  'studio.access.password': 'Heslo',
+  'studio.access.signIn': 'Přihlásit se',
+  'studio.access.joinTitle': 'Přidejte se do 72h Studia',
+  'studio.access.name': 'Jméno nebo přezdívka',
+  'studio.access.createAccount': 'Vytvořit účet',
+  'studio.access.checkingInvite': 'Ověřování pozvánky…',
+  'studio.access.inviteInactive': 'Tato pozvánka není aktivní. Požádejte Publishera o novou.',
+
+  'studio.topbar.languages': 'Jazyky',
+  'studio.topbar.help': 'Nápověda',
+  'studio.publisher.topbar.releases': 'Releasy',
+  'studio.publisher.topbar.team': 'Tým',
+  'studio.topbar.signOut': 'Odhlásit se',
+  'studio.topbar.tree': 'Znalostní báze',
+  'studio.publisher.topbar.feedback': 'Zpětná vazba',
+  'studio.feedback.button': 'Poslat zpětnou vazbu',
+  'studio.feedback.title': 'Poslat zpětnou vazbu',
+  'studio.feedback.kindQuestion': 'Co chcete poslat?',
+  'studio.feedback.suggestion': 'Návrh',
+  'studio.feedback.suggestionHint': 'Něco by mohlo fungovat lépe, nebo něco chybí.',
+  'studio.feedback.bug': 'Chyba',
+  'studio.feedback.bugHint': 'Něco nefunguje, jak má.',
+  'studio.feedback.aboutQuestion': 'Čeho se to týká?',
+  'studio.feedback.studio': 'Studio',
+  'studio.feedback.studioHint': 'Tento web, kde tým píše karty.',
+  'studio.feedback.app': 'Aplikace',
+  'studio.feedback.appHint': 'Aplikace v telefonu, kterou používají Občané.',
+  'studio.feedback.suggestionText': 'Váš návrh',
+  'studio.feedback.bugText': 'Co se stalo a co jste čekali?',
+  'studio.feedback.send': 'Odeslat',
+  'studio.feedback.sending': 'Odesílání…',
+  'studio.feedback.back': 'Zpět',
+  'studio.feedback.close': 'Zavřít',
+  'studio.feedback.sent': 'Děkujeme, odesláno. Publisheři se na to podívají.',
+  'studio.topbar.closeTree': 'Zavřít',
+  'studio.topbar.nav': 'Studio',
+  'studio.topbar.member': '{name} ({role})',
+  'studio.topbar.studioLanguage': 'Jazyk Studia',
+  'studio.topbar.devApp': 'Vývojová aplikace',
+  'studio.topbar.devAppSending': 'Vývojová aplikace: odesílání Draftu…',
+  'studio.topbar.devAppFailed': 'Vývojová aplikace: Draft nejde odeslat',
+  'studio.topbar.devAppDraft': 'Vývojová aplikace: Draft {code}',
+
+  'studio.publisher.newLanguagePrompt': 'Kód nového jazyka, např. uk pro ukrajinštinu, de pro němčinu:',
+  'studio.shell.selectItem': 'Vyberte položku ve stromu.',
+  'studio.shell.editing.one': '{names} upravuje',
+  'studio.shell.editing.few': '{names} upravují',
+  'studio.shell.editing.many': '{names} upravují',
+  'studio.shell.editing.other': '{names} upravují',
+  'studio.shell.editingToo': '{editing} totéž.',
+  'studio.shell.notTranslated': 'Zatím nepřeloženo: {languages}',
+  'studio.shell.notTranslatedAfter': ', zatím nepřeloženo: {languages}',
+
+  'studio.tree.label': 'Znalostní báze',
+  'studio.tree.add': 'Přidat…',
+  'studio.tree.deleted': 'Smazané položky',
+  'studio.tree.cards': 'Znalostní karty',
+  'studio.tree.noCards': 'Zatím žádné karty. První vytvoříte tlačítkem Nová karta.',
+  'studio.tree.newFolder': 'Nová složka',
+  'studio.tree.newCard': 'Nová karta',
+  'studio.tree.newFolderName': 'Název nové složky',
+  'studio.tree.newCardTitle': 'Název nové karty',
+  'studio.tree.moveFailed': 'Nejde to přesunout: {reason}',
+  'studio.tree.dropHere': 'Pusťte sem a bude to přímo ve Znalostních kartách',
+  'studio.tree.images': 'Obrázky',
+  'studio.tree.upload': 'Nahrát…',
+  'studio.tree.noImages': 'Zatím žádné obrázky.',
+  'studio.tree.imagesOnNoCard': 'Na žádné kartě',
+  'studio.tree.instructions': 'Pokyny pro Asistenta',
+  'studio.tree.appTexts': 'Texty aplikace',
+  'studio.tree.textsOfApp': 'Aplikace',
+  'studio.tree.textsOfStudio': 'Studio',
+  'studio.publisher.newLanguage': 'Nový jazyk…',
+  'studio.tree.toTranslate': 'přeložit: {count}',
+  'studio.tree.toTranslateTitle': '{missing} z {total} textů zbývá přeložit, jazyk: {language}',
+
+  'studio.add.legend': 'Přidat',
+  'studio.add.card': 'Znalostní karta',
+  'studio.add.folder': 'Tematická složka',
+  'studio.add.appText': 'Text aplikace',
+  'studio.add.title': 'Název',
+  'studio.add.name': 'Název',
+  'studio.add.key': 'Klíč',
+  'studio.add.putIn': 'Umístit do',
+  'studio.add.create': 'Vytvořit',
+  'studio.add.keyPattern': 'Písmena, číslice, tečky, spojovníky a podtržítka, např. chat.placeholder',
+  'studio.add.studioKey': 'Klíče začínající {prefix} jsou vlastní texty Studia. Pro aplikaci zvolte jiný klíč.',
+  'studio.add.exists': 'Text aplikace „{key}“ už existuje. Byl-li smazán, obnovte ho ze Smazaných položek.',
+
+  'studio.folder.opening': 'Otevírání složky…',
+  'studio.folder.place': 'Tematická složka',
+  'studio.folder.name': 'Název',
+  'studio.folder.rename': 'Přejmenovat',
+  'studio.folder.inside': 'Uvnitř',
+  'studio.folder.delete': 'Smazat složku',
+  'studio.folder.deleteHint': 'Smazat jde jen prázdnou složku.',
+  'studio.folder.renamed': 'Přejmenováno',
+  'studio.folder.moved': 'Přesunuto',
+
+  'studio.card.needsTitle': 'Před uložením dejte kartě název. Jazyk: {language}.',
+  'studio.card.opening': 'Otevírání karty…',
+  'studio.card.in': 'Ve složce',
+  'studio.card.title': 'Název',
+  'studio.card.titlePlaceholder': 'Název karty',
+  'studio.card.tip': 'Ukázat jako Tip',
+  'studio.card.tipOn': 'Ukazuje se samostatně, zatímco se Asistent načítá',
+  'studio.card.tipOff': 'Používá ji jen Asistent',
+  'studio.card.save': 'Uložit kartu',
+  'studio.card.delete': 'Smazat kartu',
+  'studio.card.inLanguage': 'Karta, jazyk: {language}',
+  'studio.card.notWrittenIn': 'Karta zatím není napsaná, jazyk: {language}.',
+  'studio.card.keywords': 'Klíčová slova a synonyma',
+  'studio.card.removeKeyword': 'Odebrat klíčové slovo {word}',
+  'studio.card.keywordsExample': 'např. blackout, výpadek proudu',
+  'studio.card.keywordsAnother': 'Přidat další',
+
+  'studio.body.label': 'Text karty',
+  'studio.body.formatting': 'Formátování',
+  'studio.body.bold': 'Tučně',
+  'studio.body.italic': 'Kurzíva',
+  'studio.body.heading': 'Nadpis',
+  'studio.body.bullets': 'Odrážky',
+  'studio.body.steps': 'Kroky',
+
+  'studio.cardImages.label': 'Obrázky',
+  'studio.cardImages.deleted': 'Smazaný obrázek',
+  'studio.cardImages.up': 'Posunout {name} nahoru',
+  'studio.cardImages.down': 'Posunout {name} dolů',
+  'studio.cardImages.remove': 'Odebrat {name} z této karty',
+  'studio.cardImages.attach': 'Připojit obrázek',
+  'studio.cardImages.noOther': 'Žádné další nahrané obrázky',
+  'studio.cardImages.attachFrom': 'Připojit obrázek z Obrázků…',
+  'studio.cardImages.uploadNew': 'Nahrát nový…',
+  'studio.cardImages.savedForAll': 'Uloženo pro každou kartu, která tento obrázek ukazuje',
+  'studio.cardImages.describe': 'Co ukazuje {name}',
+  'studio.cardImages.describePlaceholder': 'Co obrázek ukazuje',
+
+  'studio.conflict.saved': '{author} tuto položku uložil(a) poté, co jste ji otevřeli',
+  'studio.conflict.deleted': '{author} tuto položku smazal(a) poté, co jste ji otevřeli',
+  'studio.conflict.when': '{when}, verze {version}. Vaše změny zatím nejsou uložené.',
+  'studio.conflict.combining': 'Upravujte svou verzi nahoře, dokud nebude obsahovat, co chcete z obou, a pak ji uložte.',
+  'studio.conflict.combiningDeleted':
+    'Upravujte svou verzi nahoře, dokud nebude obsahovat, co chcete z obou, a pak ji uložte. Uložením se položka vrátí.',
+  'studio.conflict.choose': 'Vyberte, kterou verzi ponechat, nebo je spojte ručně.',
+  'studio.conflict.onlyTheirs': 'Jen v jejich verzi',
+  'studio.conflict.onlyYours': 'Jen ve vaší',
+  'studio.conflict.same': 'Vaše a jejich verze jsou teď stejné.',
+  'studio.conflict.theirs': 'jejich',
+  'studio.conflict.yours': 'vaše',
+  'studio.conflict.keepMine': 'Ponechat moji',
+  'studio.conflict.keepMineBack': 'Ponechat moji (vrátit položku)',
+  'studio.conflict.keepTheirs': 'Ponechat jejich',
+  'studio.conflict.keepDeleted': 'Nechat smazané',
+  'studio.conflict.combine': 'Spojit ručně',
+
+  'studio.deleted.none': 'Nic nebylo smazáno.',
+  'studio.deleted.by': 'Smazal(a) {name}, {when}',
+  'studio.deleted.restore': 'Obnovit',
+  'studio.deleted.image': 'Obrázek',
+
+  'studio.devApp.title': 'Zkoušení na telefonu',
+  'studio.devApp.install': 'Nainstalujte si {link} (telefon s Androidem; odkaz otevřete v telefonu).',
+  'studio.devApp.installLink': 'vývojovou aplikaci z Firebase App Distribution',
+  'studio.devApp.installNoLink':
+    'Nainstalujte si vývojovou aplikaci. (Pro toto Studio zatím není nastavený odkaz do App Distribution: zeptejte se vývojáře.)',
+  'studio.devApp.sentOnSave': 'Každá změna, kterou tu uložíte, odejde o chvilku později do vývojové aplikace.',
+  'studio.devApp.sync':
+    'Ve vývojové aplikaci otevřete nabídku (⋮) nahoře v chatu, zvolte Sync the Draft, pak Sync. Telefon ukáže kód Draftu, který má; jakmile vaše změna dorazí, shoduje se s kódem níže.',
+  'studio.devApp.gets': 'Draft, který dostává vývojová aplikace',
+  'studio.devApp.sending': 'Odesílání Draftu…',
+  'studio.devApp.sent': 'Draft {code}, odeslaný {when}, uložil(a) {author}.',
+  'studio.devApp.nothingSent': 'Zatím nebylo nic odesláno.',
+  'studio.devApp.failed': 'Poslední změny nešlo odeslat, takže vývojová aplikace dostává pořád Draft výše:',
+  'studio.devApp.notOnPhone': 'Zatím ne v telefonu',
+  'studio.devApp.unfinished': 'Tyto položky jsou nedokončené, takže je vývojová aplikace nedostane, dokud nebudou doplněné:',
+
+  'studio.diff.removed': 'odebráno',
+  'studio.diff.added': 'přidáno',
+
+  'studio.history.title': 'Historie',
+  'studio.history.created': 'Vytvořeno',
+  'studio.history.saved': 'Uloženo',
+  'studio.history.restored': 'Obnoveno',
+  'studio.history.restoredVersion': 'Obnovena verze {version}',
+  'studio.history.deleted': 'Smazáno',
+  'studio.history.loading': 'Načítání historie…',
+  'studio.history.notSaved': 'Zatím neuloženo.',
+  'studio.history.version': 'Verze {version}',
+  'studio.history.restore': 'Obnovit verzi {version}',
+  'studio.history.first': 'První verze.',
+  'studio.history.noChanges': 'Obsah se nezměnil.',
+
+  'studio.image.needsName': 'Před uložením dejte obrázku název.',
+  'studio.image.opening': 'Otevírání obrázku…',
+  'studio.image.place': 'Obrázek',
+  'studio.image.name': 'Název ve Studiu',
+  'studio.image.shows': 'Co obrázek ukazuje; přečte se nahlas Občanům, kteří ho nevidí',
+  'studio.image.shownOn': 'Ukazuje se na',
+  'studio.image.onNoCard': 'Tento obrázek zatím neukazuje žádná karta. Připojte ho v Obrázcích karty.',
+  'studio.image.save': 'Uložit obrázek',
+  'studio.image.delete': 'Smazat obrázek',
+
+  'studio.languageBar.label': 'Jazyk',
+  'studio.languageBar.notTranslatedInto': 'Zatím nepřeloženo: {language}',
+  'studio.languageBar.notTranslatedAfter': ', zatím nepřeloženo',
+  'studio.languageBar.beside': 'Vedle',
+  'studio.languageBar.nothing': 'Nic',
+  'studio.texts.notTranslated': 'Zatím nepřeloženo',
+
+  'studio.publisher.languages.added':
+    'Jazyk {language} je přidaný. Po příští synchronizaci ho aplikace nabídne; dokud není přeložený, ukazuje aplikace Záložní jazyk.',
+  'studio.publisher.languages.nowFallback': 'Záložní jazyk je teď {language}.',
+  'studio.languages.intro':
+    'Jazyky, které si Občané mohou v aplikaci vybrat, v pořadí, v jakém je aplikace nabízí. Co není přeložené do jazyka Občana, se ukáže v Záložním jazyce.',
+  'studio.languages.fallback': 'Záložní jazyk',
+  'studio.publisher.languages.fallBackTo': 'Záložní jazyk',
+  'studio.publisher.languages.addTitle': 'Přidat jazyk',
+  'studio.publisher.languages.code': 'Kód',
+  'studio.publisher.languages.codeExample': 'např. uk',
+  'studio.publisher.languages.add': 'Přidat jazyk',
+  'studio.publisher.languages.codeHint': 'Kód jazyka: uk pro ukrajinštinu, de pro němčinu, vi pro vietnamštinu.',
+  'studio.publisher.languages.thisIs': 'Toto je {language}.',
+  'studio.languages.onlyPublisher': 'Jazyky přidává a Záložní jazyk nastavuje jen Publisher.',
+
+  'studio.publisher.releases.intro':
+    'Release je očíslovaná, zmrazená kopie Draftu. Aplikacím Občanů se nabízí ten poslední a obsahuje ho každé nové sestavení aplikace.',
+  'studio.publisher.releases.next': 'Příští Release',
+  'studio.publisher.releases.release': 'Release {number}',
+  'studio.publisher.releases.notReady': 'Draft zatím nejde vydat:',
+  'studio.publisher.releases.nothingChanged': 'Od Releasu {number} se nic nezměnilo.',
+  'studio.publisher.releases.changesSince': 'Změny od Releasu {number}:',
+  'studio.publisher.releases.holds': 'Co obsahuje:',
+  'studio.publisher.releases.unfinished': 'Nedokončené, proto ne v Releasu:',
+  'studio.publisher.releases.cut': 'Vydat Release {number}',
+  'studio.publisher.releases.cutDone': 'Release {number} je vydaný. Aplikacím Občanů se od teď nabízí.',
+  'studio.publisher.releases.alreadyThere': 'Draft už byl stejný jako v Releasu {number}.',
+  'studio.publisher.releases.rolledBack.one': 'Draft je zpět v Releasu {number}: změnila se {count} položka.',
+  'studio.publisher.releases.rolledBack.few': 'Draft je zpět v Releasu {number}: změnily se {count} položky.',
+  'studio.publisher.releases.rolledBack.many': 'Draft je zpět v Releasu {number}: změnilo se {count} položky.',
+  'studio.publisher.releases.rolledBack.other': 'Draft je zpět v Releasu {number}: změnilo se {count} položek.',
+  'studio.publisher.releases.earlier': 'Starší Releasy',
+  'studio.publisher.releases.none': 'Zatím nebyl vydán žádný Release.',
+  'studio.publisher.releases.cutBy': 'vydal(a) {author}, {when}.',
+  'studio.publisher.releases.rollBack': 'Vrátit Draft do tohoto stavu',
+
+  'studio.publisher.feedback.title': 'Zpětná vazba',
+  'studio.publisher.feedback.kind': 'Druh',
+  'studio.publisher.feedback.about': 'Týká se',
+  'studio.publisher.feedback.status': 'Stav',
+  'studio.publisher.feedback.all': 'Vše',
+  'studio.publisher.feedback.suggestions': 'Návrhy',
+  'studio.publisher.feedback.bugs': 'Chyby',
+  'studio.publisher.feedback.new': 'Nové',
+  'studio.publisher.feedback.done': 'Vyřízené',
+  'studio.publisher.feedback.none': 'Nic tu není.',
+  'studio.publisher.feedback.from': '{author}, {when}, stránka {page}',
+  'studio.publisher.feedback.markDone': 'Označit jako vyřízené',
+  'studio.publisher.feedback.markNew': 'Označit znovu jako nové',
+
+  'studio.publisher.team.invites': 'Pozvánky',
+  'studio.publisher.team.newInvite': 'Nová pozvánka',
+  'studio.publisher.team.deactivate': 'Deaktivovat',
+  'studio.publisher.team.deactivated': 'deaktivovaná',
+  'studio.publisher.team.title': 'Tým',
+  'studio.publisher.team.removed': 'odebraný',
+  'studio.publisher.team.remove': 'Odebrat',
+
+  'studio.textsEditor.howAnswers': 'Jak Asistent odpovídá Občanům',
+  'studio.textsEditor.wordingApp': 'Znění v aplikaci',
+  'studio.textsEditor.wordingStudio': 'Znění ve Studiu',
+  'studio.textsEditor.delete': 'Smazat text aplikace',
+
+  'studio.upload.image': 'Nahrát obrázek…',
+  'studio.upload.uploading': 'Nahrávání…',
+
+  'studio.editor.cannotOpen': '„{id}“ tady nejde otevřít.',
+  'studio.editor.savedAfter': 'Neuloženo: {author} tuto položku uložil(a) poté, co jste ji otevřeli.',
+  'studio.editor.openingTheirs': 'Otevírání jejich verze…',
+  'studio.editor.showingTheirs': 'Zobrazená verze: {author}',
+  'studio.editor.savedYours': 'Vaše verze je uložená',
+
+  'studio.translate.introApp': 'Každý text, který aplikace ukazuje: tlačítka, nabídky, zprávy. Každý napište vpravo (jazyk: {language}) a uložte.',
+  'studio.translate.introStudio':
+    'Každý text, který Studio ukazuje: tlačítka, nabídky, zprávy. Každý napište vpravo (jazyk: {language}) a uložte. Členové týmu ho uvidí, jakmile si jako jazyk Studia vyberou tento jazyk ({language}).',
+  'studio.translate.allWritten': 'Všech {total} je napsaných, jazyk: {language}.',
+  'studio.translate.toTranslate': '{missing} z {total} zbývá přeložit.',
+  'studio.translate.onlyMissing': 'Jen ty, které zbývá přeložit',
+  'studio.translate.export': 'Exportovat jako soubor: {language}',
+  'studio.translate.import': 'Importovat ze souboru: {language}…',
+  'studio.translate.fileHelpTitle': 'Překlad pomocí souboru',
+  'studio.translate.fileHelp':
+    'Export dá všechny texty (jazyk: {language}) jako soubor JSON. Nechte je přeložit, např. LLM: ať přeloží texty a ponechá vše před každou dvojtečkou a každé slovo ve složených závorkách. Výsledek tu importujte, zkontrolujte a uložte.',
+  'studio.translate.imported.one': '{file}: převzat {count} text (jazyk: {language}). Zkontrolujte ho a pak klikněte na Uložit překlady.',
+  'studio.translate.imported.few': '{file}: převzaty {count} texty (jazyk: {language}). Zkontrolujte je a pak klikněte na Uložit překlady.',
+  'studio.translate.imported.many': '{file}: převzato {count} textu (jazyk: {language}). Zkontrolujte je a pak klikněte na Uložit překlady.',
+  'studio.translate.imported.other': '{file}: převzato {count} textů (jazyk: {language}). Zkontrolujte je a pak klikněte na Uložit překlady.',
+  'studio.translate.placeholders': 'Zkontrolujte slova ve složených závorkách u {keys}: liší se od jazyka {language}.',
+  'studio.translate.leftOut': 'Vynecháno (neznámý klíč nebo prázdné): {keys}.',
+  'studio.translate.opening': 'Otevírání textů…',
+  'studio.translate.from': 'Překládat z',
+  'studio.translate.fromTitle': 'Jazyk, ze kterého se překládá',
+  'studio.translate.notWrittenIn': 'Nenapsáno, jazyk: {language}',
+  'studio.translate.inLanguage': '{text}, jazyk: {language}',
+  'studio.translate.publisherOnly': 'Tento text píše jen Publisher: vidí ho jen Publisheři.',
+  'studio.translate.save': 'Uložit překlady',
+  'studio.translate.discard': 'Zahodit',
+  'studio.translate.unsaved': 'Neuloženo: {count}. Ctrl+S uloží.',
+  'studio.translate.savedCount.one': 'Uložen {count} překlad.',
+  'studio.translate.savedCount.few': 'Uloženy {count} překlady.',
+  'studio.translate.savedCount.many': 'Uloženo {count} překladu.',
+  'studio.translate.savedCount.other': 'Uloženo {count} překladů.',
+};
+
 /**
  * What the Studio asks before something hard to undo, always in this built-in English: a Studio Text could be
  * reworded by anyone on the team to make a confirmation say something other than what it does.
@@ -354,15 +693,10 @@ export const CONFIRM_TEXTS: Record<ConfirmKey, string> = CONFIRMS;
 /** Studio Texts with this prefix only Publishers see, so only Publishers may word them (`firestore.rules`). */
 export const PUBLISHER_TEXT_PREFIX = 'studio.publisher.';
 
-/** A text the Studio shows in forms by a number: the key without its `.one` or `.other`. */
-export type StudioCountKey = StudioTextKey extends infer K ? (K extends `${infer Base}.one` ? Base : never) : never;
-
-/** The forms a language may need besides `.one` and `.other`. */
-const OTHER_FORMS = ['few', 'many'];
-
 /** The Studio's built-in wording, by key and language. */
 export const BUILT_IN_STUDIO_TEXTS: Record<string, Record<string, string>> = Object.fromEntries(
-  Object.entries(EN).flatMap(([key, en]) =>
-    key.endsWith('.other') ? [[key, { en }], ...OTHER_FORMS.map((form) => [key.replace(/other$/, form), { en }])] : [[key, { en }]],
-  ),
+  Object.entries(EN).flatMap(([key, en]) => {
+    const forms = key.endsWith('.other') ? [key, ...OTHER_FORMS.map((form) => key.replace(/other$/, form))] : [key];
+    return forms.map((form) => [form, { en, cs: CS[form as CzechKey] }]);
+  }),
 );
