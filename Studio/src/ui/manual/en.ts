@@ -96,7 +96,7 @@ export const en: Manual = {
           ],
         },
         {
-          p: 'To move a card to another folder, choose it in **In** above the title, then save. On a computer you can also drag it in the tree.',
+          p: 'To move a card to another folder, choose it in **In** in the panel beside the card, then save. On a computer you can also drag it in the tree.',
         },
         { note: 'Write only vetted guidance. The Assistant answers only from the cards, so whatever a card says, the app says.' },
       ],
@@ -108,7 +108,7 @@ export const en: Manual = {
         {
           p: 'Nothing is saved until you click **Save card** (1) or press **Ctrl+S**. Until then the Studio shows “Unsaved changes”.',
         },
-        { img: 'studio-card-save', alt: 'The Save card button under a changed card' },
+        { img: 'studio-card-save', alt: 'The Save card button above a changed card' },
         {
           list: [
             'If someone else has the same card open, the Studio says so above it. Agree who edits it.',
@@ -140,7 +140,7 @@ export const en: Manual = {
       title: 'Translating',
       blocks: [
         {
-          p: 'Every card has a tab per language (1). A dashed orange tab is not translated yet. Open it and write the card in that language. **Beside it** (2) shows another language next to it, read-only, to translate from.',
+          p: 'Every card has a tab per language (1). A dashed orange tab is not translated yet. Open it and write the card in that language. **Beside it** (2) shows another language next to it, read-only, to translate from. **Swap** (3) edits that language instead.',
         },
         { img: 'studio-card-languages', alt: 'A card in English with the Czech version beside it' },
         {

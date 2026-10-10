@@ -14,7 +14,8 @@ import { chromium } from 'playwright';
 
 const studio = process.env.STUDIO_URL ?? 'http://localhost:5173';
 const out = fileURLToPath(new URL('../src/ui/manual/img/', import.meta.url));
-const desktop = { width: 1280, height: 800 };
+// Wide enough for the card's rail, also with another language beside it, and tall enough for its settings to fit.
+const desktop = { width: 1536, height: 1000 };
 const phone = { width: 390, height: 844 };
 
 await mkdir(out, { recursive: true });
@@ -35,11 +36,11 @@ async function signedIn(viewport) {
 
 /** Numbered boxes around what to click: `[locator, number?]`. */
 async function mark(page, marks) {
+  for (const [locator] of marks) await locator.first().scrollIntoViewIfNeeded();
+  // Measured once everything has scrolled, as scrolling to one may move another (e.g. inside the card's rail).
+  await page.waitForTimeout(400);
   const boxes = [];
-  for (const [locator, n] of marks) {
-    await locator.first().scrollIntoViewIfNeeded();
-    boxes.push({ box: await locator.first().boundingBox(), n });
-  }
+  for (const [locator, n] of marks) boxes.push({ box: await locator.first().boundingBox(), n });
   await page.evaluate((boxes) => {
     for (const { box, n } of boxes) {
       if (!box) continue;
@@ -139,25 +140,27 @@ async function nav(page, name) {
     [page.locator('.keywords'), 2],
     [page.locator('.tip-switch'), 3],
     [page.locator('.card-images'), 4],
-    [page.locator('.body-tools'), 5],
+    // At the top of the page the formatting tools are drawn over their invisible twin above the text.
+    [page.locator('.body-tools.dock-ghost'), 5],
   ]);
 
   await page.locator('.ProseMirror').first().click();
   await page.keyboard.press('Control+End');
   await page.keyboard.type(' Svíčky drž dál od záclon.');
-  await shot(page, 'studio-card-save', [[page.locator('.card-actions .primary'), 1]]);
+  await shot(page, 'studio-card-save', [[page.locator('.card-rail [data-dock-item="save"] button'), 1]]);
   await page.keyboard.press('Control+s');
   await page.waitForTimeout(1500);
   await page.locator('.history').scrollIntoViewIfNeeded();
   await shot(page, 'studio-history', [[page.locator('.history'), 1]]);
 
-  await page.locator('.language-tabs button', { hasText: 'English' }).first().click();
-  await page.locator('.language-reference select').selectOption('cs');
+  await page.locator('.card-rail .language-tabs button', { hasText: 'English' }).first().click();
+  await page.locator('.card-rail .language-reference select').selectOption('cs');
   await page.waitForTimeout(800);
   await page.evaluate(() => document.querySelector('.editor')?.scrollTo(0, 0));
   await shot(page, 'studio-card-languages', [
-    [page.locator('.card-editor > .language-bar .language-tabs'), 1],
-    [page.locator('.language-reference'), 2],
+    [page.locator('.card-control-languages .language-tabs'), 1],
+    [page.locator('.card-control-beside .language-reference'), 2],
+    [page.locator('.reference-bar button').first(), 3],
   ]);
 
   await page.locator('.tree-section-tools button', { hasText: 'New card' }).first().click();
@@ -169,7 +172,7 @@ async function nav(page, name) {
   await page.keyboard.press('Enter');
   await page.waitForTimeout(1500);
 
-  await page.locator('.card-actions .danger').click();
+  await page.locator('.card-delete').click();
   await page.waitForTimeout(1500);
   await page.locator('#studio-tree .tree-add', { hasText: 'Deleted items' }).click();
   await page.waitForTimeout(1200);
@@ -182,8 +185,8 @@ async function nav(page, name) {
   await page.locator('#studio-tree .tree-card', { hasText: 'Czech (cs)' }).nth(1).click();
   await page.waitForTimeout(1500);
   await shot(page, 'studio-translate', [
-    [page.locator('.translate-table'), 1],
-    [page.locator('.translate-actions'), 2],
+    [page.locator('.translate-row:not(.translate-columns) textarea'), 1],
+    [page.locator('.translate-rail [data-dock-item="save"] button'), 2],
   ]);
 
   await nav(page, 'Dev app');

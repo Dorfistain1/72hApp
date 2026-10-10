@@ -97,7 +97,7 @@ export const cs: Manual = {
           ],
         },
         {
-          p: 'Kartu přesunete do jiné složky výběrem v poli **Ve složce** nad názvem a uložením. Na počítači ji můžete také přetáhnout ve stromu.',
+          p: 'Kartu přesunete do jiné složky výběrem v poli **Ve složce** v panelu vedle karty a uložením. Na počítači ji můžete také přetáhnout ve stromu.',
         },
         { note: 'Pište jen ověřené rady. Asistent odpovídá jen z karet: co je v kartě, to řekne aplikace.' },
       ],
@@ -109,7 +109,7 @@ export const cs: Manual = {
         {
           p: 'Nic se neuloží, dokud nekliknete na **Uložit kartu** (1) nebo nestisknete **Ctrl+S**. Do té doby Studio ukazuje „Neuložené změny“.',
         },
-        { img: 'studio-card-save', alt: 'Tlačítko Uložit kartu pod upravenou kartou' },
+        { img: 'studio-card-save', alt: 'Tlačítko Uložit kartu nad upravenou kartou' },
         {
           list: [
             'Má-li stejnou kartu otevřenou někdo jiný, Studio to napíše nad ni. Domluvte se, kdo ji upravuje.',
@@ -141,7 +141,7 @@ export const cs: Manual = {
       title: 'Překládání',
       blocks: [
         {
-          p: 'Každá karta má záložku pro každý jazyk (1). Oranžová přerušovaná záložka ještě není přeložená: otevřete ji a napište kartu v tom jazyce. **Vedle** (2) vedle ní ukáže jiný jazyk, jen ke čtení, ze kterého můžete překládat.',
+          p: 'Každá karta má záložku pro každý jazyk (1). Oranžová přerušovaná záložka ještě není přeložená: otevřete ji a napište kartu v tom jazyce. **Vedle** (2) vedle ní ukáže jiný jazyk, jen ke čtení, ze kterého můžete překládat. **Prohodit** (3) začne upravovat ten jazyk.',
         },
         { img: 'studio-card-languages', alt: 'Karta v angličtině a vedle ní česká verze' },
         {
