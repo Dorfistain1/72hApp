@@ -614,13 +614,21 @@ export function missingTexts(texts: Record<Language, string>, languages: Languag
   return languages.filter((l) => !texts[l]?.trim());
 }
 
-/** The Draft's Knowledge Cards as the snapshot contract lists them. */
-export async function snapshotCards(studio: Studio): Promise<SnapshotCard[]> {
+/**
+ * A Knowledge Card shaped as the snapshot contract lists it, but with its versions as the Studio keeps them:
+ * unfinished ones and work-in-progress marks included. Only [snapshotOf] picks the versions a snapshot gets.
+ */
+export interface DraftCard extends Omit<SnapshotCard, 'versions'> {
+  versions: Record<Language, CardVersion>;
+}
+
+/** The Draft's Knowledge Cards, see [DraftCard]. */
+export async function draftCards(studio: Studio): Promise<DraftCard[]> {
   return cardsOf(await liveItems(studio));
 }
 
-/** The Knowledge Cards among the Draft's `live` items, as the snapshot contract lists them. */
-export function cardsOf(live: Item[]): SnapshotCard[] {
+/** The Knowledge Cards among the Draft's `live` items, see [DraftCard]. */
+export function cardsOf(live: Item[]): DraftCard[] {
   const folders = new Map(
     live.flatMap((i) => (i.content.type === 'folder' ? [[i.id, i.content] as const] : [])),
   );

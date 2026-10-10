@@ -20,7 +20,7 @@ import {
   saveItem,
   signOutOfStudio,
   signUp,
-  snapshotCards,
+  draftCards,
   snapshotImages,
   connectStudio,
   uploadImage,
@@ -174,11 +174,11 @@ describe('Images', () => {
 
     // A card version restored from before the deletion does not point at a missing image.
     await restoreVersion(jana, card, 2);
-    expect((await snapshotCards(jana))[0].images).toEqual([]);
+    expect((await draftCards(jana))[0].images).toEqual([]);
 
     const { version } = await loadItem(jana, imageItemId(image));
     await restoreVersion(jana, imageItemId(image), version - 1);
-    expect((await snapshotCards(jana))[0].images).toEqual([image]);
+    expect((await draftCards(jana))[0].images).toEqual([image]);
   });
 
   it('a card and its image written in the Studio have the fields of the snapshot contract', async () => {
@@ -201,7 +201,7 @@ describe('Images', () => {
       },
     });
 
-    expect(await snapshotCards(jana)).toEqual([firstAid]);
+    expect(await draftCards(jana)).toEqual([firstAid]);
     const [entry] = await snapshotImages(jana);
     expect(entry).toEqual({ ...recovery, url: entry.url, sha256: entry.sha256 });
     expect(entry.url).toMatch(/^https?:\/\//);

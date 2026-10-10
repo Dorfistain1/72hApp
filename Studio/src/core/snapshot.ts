@@ -1,10 +1,18 @@
 // The Knowledge Base snapshot contract (`contract/snapshot.md`): its shape, its validator, its hash.
 // The app's validator (`loadSnapshot` in Android/src/core) checks the same rules; both run the
 // shared fixtures in `contract/fixtures`.
-import type { CardVersion, Language } from './knowledgeBase';
+import type { Language } from './knowledgeBase';
 
 /** The snapshot format version the Studio writes. */
 export const SNAPSHOT_FORMAT_VERSION = 1;
+
+/** One language's version of a card in the snapshot contract's shape; the Studio's marks (work in progress) are not part of it. */
+export interface SnapshotCardVersion {
+  title: string;
+  /** Markdown. */
+  body: string;
+  keywords: string[];
+}
 
 /** A Knowledge Card in the snapshot contract's shape. */
 export interface SnapshotCard {
@@ -13,7 +21,7 @@ export interface SnapshotCard {
   folder: string[];
   isTip: boolean;
   images: string[];
-  versions: Record<Language, CardVersion>;
+  versions: Record<Language, SnapshotCardVersion>;
 }
 
 /** An image in the snapshot contract's image manifest. */

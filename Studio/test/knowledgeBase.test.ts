@@ -23,7 +23,7 @@ import {
   restoreVersion,
   saveItem,
   signUp,
-  snapshotCards,
+  draftCards,
   type CardContent,
   type Studio,
 } from '../src/core';
@@ -377,7 +377,7 @@ describe('deleting', () => {
     await deleteItem(jana, id);
 
     expect((await loadKnowledgeBase(jana)).cards).toEqual([]);
-    expect(await snapshotCards(jana)).toEqual([]);
+    expect(await draftCards(jana)).toEqual([]);
     expect(await deletedItems(jana)).toEqual([
       { id, label: 'Water', type: 'card', version: 2, deletedBy: 'Jana', deletedAt: expect.any(Date) },
     ]);

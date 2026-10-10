@@ -1,7 +1,7 @@
 import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
 import { textScope } from './builtInAppTexts';
-import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, type Item, type Language } from './knowledgeBase';
+import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, type DraftCard, type Item, type Language } from './knowledgeBase';
 import { byCodePoint, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard } from './snapshot';
 import type { Studio } from './studio';
 
@@ -145,13 +145,14 @@ function draftDoc(studio: Studio) {
 }
 
 /** The card's versions the contract accepts; each unfinished or work-in-progress one is listed in `leftOut`. */
-function finishedVersions(card: SnapshotCard, leftOut: string[]): SnapshotCard['versions'] {
+function finishedVersions(card: DraftCard, leftOut: string[]): SnapshotCard['versions'] {
   const title = Object.values(card.versions).find((v) => v.title.trim())?.title ?? card.id;
   const finished: SnapshotCard['versions'] = {};
   for (const [language, v] of Object.entries(card.versions).sort(([a], [b]) => byCodePoint(a, b))) {
     if (!v.title.trim()) leftOut.push(`Card "${title}": no title in ${language}`);
     else if (!v.body.trim()) leftOut.push(`Card "${title}": no body in ${language}`);
     else if (v.workInProgress) leftOut.push(`Card "${title}": work in progress in ${language}`);
+    // Field by field, so nothing the Studio keeps beside the contract's fields reaches a snapshot.
     else finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()) };
   }
   if (Object.keys(card.versions).length === 0) leftOut.push(`Card "${title}": no text in any language`);
