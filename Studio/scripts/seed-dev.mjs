@@ -1,6 +1,7 @@
 // Seeds the local emulators for `npm run dev`: a Publisher, an active invite
-// link and the app's sample Knowledge Cards (without their images), so the
-// Studio is not empty. Emulator data is thrown away when `npm run dev` stops.
+// link and the app's sample Knowledge Base (cards without their images,
+// Assistant Instructions, App Texts), so the Studio is not empty and the dev
+// app can Sync its Draft. Emulator data is thrown away when `npm run dev` stops.
 import { readFile } from 'node:fs/promises';
 
 const projectId = 'demo-72h';
@@ -77,6 +78,10 @@ for (const card of sample.cards) {
     parent = folders.get(key);
   }
   await writeItem(card.id, { type: 'card', folder: parent, isTip: card.isTip, images: [], versions: card.versions });
+}
+await writeItem('assistant:instructions', { type: 'assistantInstructions', texts: sample.assistantInstructions });
+for (const [key, texts] of Object.entries(sample.appTexts)) {
+  await writeItem(`text:${key}`, { type: 'appText', key, texts });
 }
 
 console.log(`

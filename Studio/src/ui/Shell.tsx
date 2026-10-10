@@ -23,6 +23,7 @@ import { FeedbackButton, FeedbackPanel } from './Feedback';
 import { DevAppPanel, DevAppStatus, useDraftForDevApp } from './DevApp';
 import { ReleasesPanel } from './ReleasesPanel';
 import { FolderPane } from './FolderPane';
+import { HelpPanel } from './manual/HelpPanel';
 import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
 import { languageName } from './format';
@@ -43,6 +44,7 @@ type Pane =
   | { kind: 'releases' }
   | { kind: 'languages' }
   | { kind: 'feedback' }
+  | { kind: 'help' }
   | { kind: 'translateTexts'; scope: TextScope; language: Language }
   | { kind: 'item'; type: ItemKind; id: string };
 
@@ -228,6 +230,9 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
               {newFeedback > 0 && <span className="count-badge">{newFeedback}</span>}
             </button>
           )}
+          <button aria-current={pane.kind === 'help' ? 'page' : undefined} onClick={() => open({ kind: 'help' })}>
+            {t('studio.topbar.help')}
+          </button>
         </nav>
         <FeedbackButton page={pageName(pane)} />
         <AccountMenu
@@ -283,6 +288,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         {openId !== null && <EditingNotice editors={editing(openId)} />}
         {pane.kind === 'team' && <TeamPanel me={member} />}
         {pane.kind === 'feedback' && <FeedbackPanel />}
+        {pane.kind === 'help' && <HelpPanel language={studioLanguage} isPublisher={isPublisher} />}
         {pane.kind === 'deleted' && <DeletedPanel onRestored={reload} />}
         {pane.kind === 'devApp' && <DevAppPanel draft={draftForDevApp} />}
         {pane.kind === 'releases' && <ReleasesPanel changes={changes} onRolledBack={reload} />}

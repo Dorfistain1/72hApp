@@ -31,6 +31,7 @@ const EN = {
   'studio.access.inviteInactive': 'This invite link is not active. Ask a Publisher for a new one.',
 
   'studio.topbar.languages': 'Languages',
+  'studio.topbar.help': 'Help',
   'studio.publisher.topbar.releases': 'Releases',
   'studio.publisher.topbar.team': 'Team',
   'studio.topbar.signOut': 'Sign out',
@@ -184,7 +185,7 @@ const EN = {
   'studio.devApp.installNoLink': 'Install the dev app. (No App Distribution link is set up for this Studio yet: ask the developer.)',
   'studio.devApp.sentOnSave': 'Every change you save here is sent to the dev app a moment later.',
   'studio.devApp.sync':
-    'In the dev app, tap the Sync button at the top of the chat, then Sync. The phone shows the code of the Draft it has; it matches the one below once your change has arrived.',
+    'In the dev app, open the menu (⋮) at the top of the chat, choose Sync the Draft, then Sync. The phone shows the code of the Draft it has; it matches the one below once your change has arrived.',
   'studio.devApp.gets': 'The Draft the dev app gets',
   'studio.devApp.sending': 'Sending the Draft…',
   'studio.devApp.sent': 'Draft {code}, sent {when} by {author}.',

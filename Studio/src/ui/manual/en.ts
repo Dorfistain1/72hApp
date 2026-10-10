@@ -1,0 +1,247 @@
+import type { Manual } from './types';
+
+export const en: Manual = {
+  title: 'How to use the Studio and the app',
+  intro:
+    'The Studio is where our team writes everything the 72h app tells people in a crisis. What you save here is the Draft: the team sees it in the dev app on their phones straight away. Citizens only ever get a Release, a frozen copy of the Draft that a Publisher approves.',
+  contents: 'Contents',
+  forPublishers: 'For Publishers only',
+  sections: [
+    {
+      id: 'sign-in',
+      title: 'Signing in',
+      blocks: [
+        {
+          p: 'You join with an **invite link** from a Publisher. Open it, fill in your name, email and a password, and you are an Author. After that, sign in at the Studio address with the same email and password.',
+        },
+        {
+          img: 'studio-signin',
+          alt: 'The sign-in page with fields for email and password',
+          caption: '1 Your email, 2 your password, 3 Sign in.',
+        },
+        { note: 'Forgot your password, or the invite link says it is not active? Ask a Publisher.' },
+      ],
+    },
+    {
+      id: 'around',
+      title: 'Finding your way around',
+      blocks: [
+        {
+          img: 'studio-overview',
+          alt: 'The Studio after signing in, with the tree on the left and the navy bar on top',
+          caption:
+            '1 The tree: every card, image and text. 2 The Studio’s pages: the dev app, languages (and for Publishers Releases, Team and Feedback). 3 Send feedback. 4 Your account.',
+        },
+        {
+          list: [
+            '**Knowledge Cards**: the guidance itself, sorted into topic folders. Click a card to open it.',
+            '**Images**: every uploaded image. A card shows the ones attached to it.',
+            '**Assistant Instructions**: how the Assistant in the app should answer. Change them only after agreeing with the team.',
+            '**App Texts**: every word of the app’s buttons and menus (App) and of this Studio (Studio), per language.',
+          ],
+        },
+        {
+          p: 'Click your initial in the top right corner to see your role, to switch the **Studio language** (the language this Studio and this manual are shown in) and to sign out.',
+        },
+        { img: 'studio-account', alt: 'The account menu with the Studio language and Sign out' },
+        {
+          p: 'On a phone, the tree hides behind the ☰ button (1). The Studio’s pages are a row under the bar that you can swipe sideways (2).',
+        },
+        { img: 'studio-phone', alt: 'The Studio on a phone, with the ☰ button and the row of pages', phone: true },
+        { img: 'studio-phone-tree', alt: 'The tree open on a phone, with Close at the top', phone: true },
+      ],
+    },
+    {
+      id: 'write',
+      title: 'Writing a card',
+      blocks: [
+        {
+          steps: [
+            'Open the folder the card belongs in (or any card in it).',
+            'Click **New card** next to Knowledge Cards (1).',
+            'Type the title (2) and press Enter. The new card opens.',
+          ],
+        },
+        { img: 'studio-new-card', alt: 'A new card’s title being typed in the tree' },
+        { img: 'studio-card', alt: 'An open card with its parts marked' },
+        {
+          list: [
+            '**1 Title**: short and plain, as a person in trouble would search for it.',
+            '**2 Keywords and synonyms**: other words people use for the same thing (blackout, power cut, no electricity). They help the Assistant find the card. Type a word and press Enter.',
+            '**3 Show as a Tip**: a Tip is shown on its own, e.g. while the Assistant loads or on phones too weak to run it. A Tip gets a yellow-and-black band.',
+            '**4 Images**: attach an uploaded image, or upload a new one.',
+            '**5 The body**: the guidance. **Steps** makes a numbered list, **Bullets** a plain list, **Heading** a heading.',
+          ],
+        },
+        {
+          p: 'To move a card to another folder, choose it in **In** above the title, then save. On a computer you can also drag it in the tree.',
+        },
+        { note: 'Write only vetted guidance. The Assistant answers only from the cards, so whatever a card says, the app says.' },
+      ],
+    },
+    {
+      id: 'save',
+      title: 'Saving',
+      blocks: [
+        {
+          p: 'Nothing is saved until you click **Save card** (1) or press **Ctrl+S**. Until then the Studio shows “Unsaved changes”.',
+        },
+        { img: 'studio-card-save', alt: 'The Save card button under a changed card' },
+        {
+          list: [
+            'If someone else has the same card open, the Studio says so above it. Agree who edits it.',
+            'If someone saved the card after you opened it, your save stops and the Studio shows both versions. Keep yours, keep theirs, or combine them by hand.',
+            'A card without a title in some language is unfinished in that language: the app does not get that language of it until it has one.',
+          ],
+        },
+      ],
+    },
+    {
+      id: 'images',
+      title: 'Images',
+      blocks: [
+        {
+          steps: [
+            'In a card, click **Upload new…** under Images and pick the file. It is attached to the card.',
+            'Write **what the image shows** under it. Citizens who cannot see it have this read out to them.',
+            'Save the card.',
+          ],
+        },
+        {
+          p: 'To use an image that is already uploaded, choose it in the Images list of the card. Open an image in the tree to rename it or to see which cards show it.',
+        },
+      ],
+    },
+    {
+      id: 'translate',
+      title: 'Translating',
+      blocks: [
+        {
+          p: 'Every card has a tab per language (1). A dashed orange tab is not translated yet. Open it and write the card in that language. **Beside it** (2) shows another language next to it, read-only, to translate from.',
+        },
+        { img: 'studio-card-languages', alt: 'A card in English with the Czech version beside it' },
+        {
+          p: 'App Texts are the words of the app’s and this Studio’s buttons and menus. In the tree, open App Texts, then App or Studio, then the language. Write each text on the right (1), then **Save translations** (2). Orange fields are still to translate.',
+        },
+        { img: 'studio-translate', alt: 'Translating the Studio’s texts into Czech, two columns' },
+        {
+          note: 'Many texts at once? **Export** the texts as a file, have them translated (an LLM can do it: keep everything before each colon and every word in braces), then **Import** the file, check it and save.',
+        },
+      ],
+    },
+    {
+      id: 'history',
+      title: 'History and undoing',
+      blocks: [
+        {
+          p: 'Every save is kept. The **History** next to a card lists who saved it and when; click an entry to see what changed and **Restore** that version.',
+        },
+        { img: 'studio-history', alt: 'A card’s history with two versions' },
+        {
+          p: 'A deleted card, image or text is not lost. Open **Deleted items** (1) at the top of the tree and click **Restore** (2).',
+        },
+        { img: 'studio-deleted', alt: 'Deleted items with a Restore button' },
+      ],
+    },
+    {
+      id: 'dev-app',
+      title: 'Testing on your phone (the dev app)',
+      blocks: [
+        {
+          p: 'The dev app is the team’s version of the 72h app. It shows the Draft, so you can check your cards on a real phone before a Release. It runs on Android.',
+        },
+        {
+          steps: [
+            'On the phone, open the invite link on the Studio’s **Dev app** page and install the app from Firebase App Distribution. (Android asks you to allow installing apps from that source.)',
+            'Open the app. The first time it prepares itself: on Wi-Fi, it downloads the Assistant (a few GB, it takes a while). Leave it open until it is done.',
+            'Ask a question, as a Citizen would.',
+          ],
+        },
+        {
+          p: 'Every change saved in the Studio is sent to the dev app a moment later. The Studio’s **Dev app** page (1) shows the code of the latest Draft (2).',
+        },
+        { img: 'studio-dev-app', alt: 'The Dev app page with the code of the Draft' },
+        {
+          steps: [
+            'In the app, tap **⋮** in the top right corner (1) and then **Sync the Draft** (2).',
+            'The phone shows the code of the Draft it has (1). Tap **Sync** (2). When it is done, the code matches the one in the Studio.',
+          ],
+        },
+        { img: 'app-menu', alt: 'The app’s ⋮ menu with Sync the Draft', phone: true },
+        { img: 'app-sync', alt: 'The Sync the Draft dialog with the Draft’s code', phone: true },
+        {
+          p: 'The same ⋮ menu has the app’s **language**, **Answer settings** (Guesses, short answers, the graphics chip) and **About Me** (a few words about the Citizen’s situation, kept only on the phone).',
+        },
+        { img: 'app-settings', alt: 'The app’s Answer settings', phone: true },
+        {
+          note: 'A card that does not show up on the phone is probably unfinished (no title or body in that language): the Studio’s Dev app page lists what was left out.',
+        },
+      ],
+    },
+    {
+      id: 'feedback',
+      title: 'Sending feedback',
+      blocks: [
+        {
+          p: 'Something in the Studio or the app does not work, or could be better? Click **Send feedback** in the top bar, choose a suggestion or a bug, then the Studio or the app, describe it and send. The Publishers see it.',
+        },
+        { img: 'studio-feedback', alt: 'The Send feedback dialog asking for a suggestion or a bug' },
+        { note: 'For a bug, write what you did, what happened and what you expected.' },
+      ],
+    },
+    {
+      id: 'releases',
+      title: 'Releases',
+      publisher: true,
+      blocks: [
+        {
+          p: 'A Release is the numbered copy of the Draft that Citizens get. **Releases** shows what changed since the last one and what is unfinished (left out).',
+        },
+        { img: 'publisher-releases', alt: 'The Releases page with the Cut Release button' },
+        {
+          steps: [
+            'Check the changes on a phone with the dev app first.',
+            'Click **Cut Release** (1) and confirm. Citizens’ apps are offered it from now on.',
+          ],
+        },
+        {
+          p: 'Under Earlier Releases, **Roll the Draft back to this** puts the whole Draft back as it was in that Release. It does not change any Release; cut a new one afterwards if Citizens should get it.',
+        },
+      ],
+    },
+    {
+      id: 'team',
+      title: 'The team',
+      publisher: true,
+      blocks: [
+        {
+          p: '**New invite link** (1) makes a link to send to new Authors. Deactivate it when everyone has joined. **Remove** takes away an Author’s access.',
+        },
+        { img: 'publisher-team', alt: 'The Team page with invite links and members' },
+      ],
+    },
+    {
+      id: 'languages',
+      title: 'Languages',
+      publisher: true,
+      blocks: [
+        {
+          p: 'Add a language by its code (2), e.g. uk for Ukrainian. The **Fallback Language** (1) is shown wherever a text or card is not translated into the Citizen’s language.',
+        },
+        { img: 'publisher-languages', alt: 'The Languages page' },
+      ],
+    },
+    {
+      id: 'triage',
+      title: 'The Feedback page',
+      publisher: true,
+      blocks: [
+        {
+          p: '**Feedback** in the top bar shows how many items are new. Filter them (1) by kind, by what they are about and by status; **Mark done** (2) when one is dealt with.',
+        },
+        { img: 'publisher-feedback', alt: 'The Feedback page with filters and one bug report' },
+        { note: 'Feedback cannot be deleted or edited. Mark it done instead.' },
+      ],
+    },
+  ],
+};

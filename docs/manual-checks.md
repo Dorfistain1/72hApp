@@ -223,3 +223,14 @@ Run in Chromium against `npm run dev` at 1440×900 and 390×844 on 2026-10-10, s
 - [x] **Rules.** `test/feedback.test.ts`: Authors cannot read any Feedback; nobody changes its text or deletes it; it is created only as new, in the sender's own name, now, in the expected shape.
 - [ ] **As an Author.** Join through the invite link as an Author: Send feedback works, there is no Feedback tab.
 - [ ] **Live.** After the rules are deployed to `happ-7b628`, send one from the live Studio and see it as a Publisher.
+
+## #30 Team manual (Help)
+
+Run in Chromium against `npm run dev` at 1280×800 and 390×844 on 2026-10-10, except where marked.
+
+- [x] **Help page.** Help (last tab) opens the manual: title, intro, contents linking to each section, text with screenshots; numbered pink boxes match the numbers in the text. A picture opens full size in a new tab.
+- [x] **Language.** With the Studio language Czech the manual is Czech; with English (or any other language) it is English.
+- [x] **Publisher sections.** Releases, The team, Languages and The Feedback page come after "For Publishers only" and only for Publishers. (As an Author: not tried yet.)
+- [x] **Phone.** At 390 px the manual is one column, phone screenshots narrower, no sideways scrolling.
+- [x] **Screenshots retake.** `npm run manual:screenshots` against fresh emulators writes the 18 Studio pictures; the 3 app pictures come from the A55 (dev, Czech).
+- [ ] **As an Author.** Join as an Author: the manual has no Publisher sections.

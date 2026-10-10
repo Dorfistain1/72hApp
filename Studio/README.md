@@ -52,7 +52,7 @@ it stops):
 
 - Publisher: `publisher@example.com` / `publisher-123`
 - Active invite link: <http://localhost:5173/join/dev-invite>
-- The app's four sample Knowledge Cards (`[UKÁZKA] …`) in their topic folders, without their images
+- The app's sample Knowledge Base: its four Knowledge Cards (`[UKÁZKA] …`) in their topic folders, without their images, the Assistant Instructions and the App Texts
 
 ### Starting and stopping the dev server
 
