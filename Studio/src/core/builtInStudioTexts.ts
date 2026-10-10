@@ -271,6 +271,8 @@ const EN = {
   'studio.publisher.feedback.from': '{author}, {when}, on {page}',
   'studio.publisher.feedback.markDone': 'Mark done',
   'studio.publisher.feedback.markNew': 'Mark new again',
+  'studio.publisher.feedback.copy': 'Copy for a developer',
+  'studio.publisher.feedback.copied': 'Copied',
 
   'studio.publisher.team.invites': 'Invite links',
   'studio.publisher.team.newInvite': 'New invite link',
@@ -606,6 +608,8 @@ const CS: Record<CzechKey, string> = {
   'studio.publisher.feedback.from': '{author}, {when}, stránka {page}',
   'studio.publisher.feedback.markDone': 'Označit jako vyřízené',
   'studio.publisher.feedback.markNew': 'Označit znovu jako nové',
+  'studio.publisher.feedback.copy': 'Kopírovat pro vývojáře',
+  'studio.publisher.feedback.copied': 'Zkopírováno',
 
   'studio.publisher.team.invites': 'Pozvánky',
   'studio.publisher.team.newInvite': 'Nová pozvánka',

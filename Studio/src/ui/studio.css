@@ -2279,6 +2279,12 @@ textarea.translate-target[readonly] {
   color: var(--ink-soft);
 }
 
+.feedback-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 /* The team manual: one readable column of text and pictures, its contents in a rail beside it. */
 .manual {
   display: grid;

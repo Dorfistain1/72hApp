@@ -87,6 +87,26 @@ export async function listFeedback(studio: Studio): Promise<Feedback[]> {
   });
 }
 
+const ABOUT_TEXT: Record<FeedbackAbout, string> = {
+  studio: 'the Studio (the website where the team writes the cards)',
+  app: 'the app (the Citizens’ phone app)',
+};
+
+/** Feedback as plain English text with everything known about it, for a developer to paste into an AI to fix. */
+export function feedbackAsText(f: Feedback): string {
+  return [
+    `Kind: ${f.kind}`,
+    `About: ${ABOUT_TEXT[f.about]}`,
+    `Where: ${f.page}`,
+    `From: ${f.author}`,
+    `Sent: ${f.sentAt.toISOString()}`,
+    `Status: ${f.status}`,
+    `Id: ${f.id}`,
+    '',
+    f.text,
+  ].join('\n');
+}
+
 /** Publisher only: marks Feedback as dealt with, or as new again. */
 export async function setFeedbackStatus(studio: Studio, id: string, status: FeedbackStatus): Promise<void> {
   await updateDoc(doc(feedback(studio), id), { status });

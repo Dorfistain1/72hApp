@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FEEDBACK_MAX_LENGTH,
+  feedbackAsText,
   listFeedback,
   sendFeedback,
   setFeedbackStatus,
@@ -157,6 +158,7 @@ export function FeedbackPanel() {
   const [kind, setKind] = useState<Filter<FeedbackKind>>('all');
   const [about, setAbout] = useState<Filter<FeedbackAbout>>('all');
   const [status, setStatus] = useState<Filter<FeedbackStatus>>('new');
+  const [copied, setCopied] = useState<string | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -178,6 +180,15 @@ export function FeedbackPanel() {
       setError((e as Error).message);
     }
     await reload();
+  }
+
+  async function copy(f: Feedback) {
+    try {
+      await navigator.clipboard.writeText(feedbackAsText(f));
+      setCopied(f.id);
+    } catch (e) {
+      setError((e as Error).message);
+    }
   }
 
   const shown = (items ?? []).filter(
@@ -229,9 +240,14 @@ export function FeedbackPanel() {
             <p className="feedback-from">
               {t('studio.publisher.feedback.from', { author: f.author, when: when.format(f.sentAt), page: f.page })}
             </p>
-            <button type="button" onClick={() => mark(f.id, f.status === 'new' ? 'done' : 'new')}>
-              {f.status === 'new' ? t('studio.publisher.feedback.markDone') : t('studio.publisher.feedback.markNew')}
-            </button>
+            <div className="feedback-item-actions">
+              <button type="button" onClick={() => mark(f.id, f.status === 'new' ? 'done' : 'new')}>
+                {f.status === 'new' ? t('studio.publisher.feedback.markDone') : t('studio.publisher.feedback.markNew')}
+              </button>
+              <button type="button" onClick={() => copy(f)}>
+                {copied === f.id ? t('studio.publisher.feedback.copied') : t('studio.publisher.feedback.copy')}
+              </button>
+            </div>
           </li>
         ))}
       </ul>

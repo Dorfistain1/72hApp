@@ -261,7 +261,7 @@ export const cs: Manual = {
       publisher: true,
       blocks: [
         {
-          p: '**Zpětná vazba** v horní liště ukazuje, kolik položek je nových. Filtrujte je (1) podle druhu, toho, čeho se týkají, a stavu; vyřízenou označte **Označit jako vyřízené** (2).',
+          p: '**Zpětná vazba** v horní liště ukazuje, kolik položek je nových. Filtrujte je (1) podle druhu, toho, čeho se týkají, a stavu; vyřízenou označte **Označit jako vyřízené** (2). **Kopírovat pro vývojáře** zkopíruje vše o položce, připravené k vložení do AI, která ji opraví.',
         },
         { img: 'publisher-feedback', alt: 'Stránka Zpětná vazba s filtry a jedním hlášením chyby' },
         { note: 'Zpětnou vazbu nejde smazat ani upravit. Označte ji jako vyřízenou.' },

@@ -260,7 +260,7 @@ export const en: Manual = {
       publisher: true,
       blocks: [
         {
-          p: '**Feedback** in the top bar shows how many items are new. Filter them (1) by kind, by what they are about and by status; **Mark done** (2) when one is dealt with.',
+          p: '**Feedback** in the top bar shows how many items are new. Filter them (1) by kind, by what they are about and by status; **Mark done** (2) when one is dealt with. **Copy for a developer** copies everything about an item, ready to paste into an AI that fixes it.',
         },
         { img: 'publisher-feedback', alt: 'The Feedback page with filters and one bug report' },
         { note: 'Feedback cannot be deleted or edited. Mark it done instead.' },
