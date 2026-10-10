@@ -2118,6 +2118,29 @@ td.translate-source {
   line-height: 1.55;
 }
 
+.manual-languages {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0;
+  margin: -0.5rem 0 0.75rem;
+}
+
+.manual-languages button {
+  padding: 0.25rem 0.875rem;
+  font-size: 0.875rem;
+}
+
+.manual-languages button + button {
+  margin-left: -1px;
+}
+
+.manual-languages button[aria-pressed='true'] {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: var(--paper);
+  font-weight: 700;
+}
+
 .manual h1 {
   margin: 0 0 0.5rem;
   font-size: 2rem;

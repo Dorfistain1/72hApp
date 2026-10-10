@@ -1,8 +1,9 @@
 # The team manual
 
 The Studio's Help page (`HelpPanel.tsx`): how Authors and Publishers use the
-Studio and the dev app. The text is plain data, `en.ts` and `cs.ts` (the
-Studio language `cs` shows Czech, any other English); sections marked
+Studio and the dev app. The text is plain data, `en.ts` and `cs.ts`; a
+switch at the top picks one (remembered in the browser), starting with Czech
+for the Studio language `cs` and English for any other. Sections marked
 `publisher` are shown only to Publishers. Keep both files saying the same.
 
 The pictures are in `public/manual/`, numbered pink boxes showing where to

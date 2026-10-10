@@ -1,11 +1,24 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { cs } from './cs';
 import { en } from './en';
 import type { Block, Manual } from './types';
 
-/** The manual in the Studio language: Czech for `cs`, English for any other language. */
-function manualIn(language: string): Manual {
-  return language === 'cs' ? cs : en;
+type ManualLanguage = 'cs' | 'en';
+
+const manuals: Record<ManualLanguage, Manual> = { cs, en };
+/** Each manual's name for itself, for the switch. */
+const names: Record<ManualLanguage, string> = { cs: 'Čeština', en: 'English' };
+const STORED = 'studio.manualLanguage';
+
+/** The language last picked on the switch, else Czech for the Studio language `cs`, else English. */
+function startLanguage(studioLanguage: string): ManualLanguage {
+  try {
+    const stored = localStorage.getItem(STORED);
+    if (stored === 'cs' || stored === 'en') return stored;
+  } catch {
+    // No storage (private window): the Studio language decides.
+  }
+  return studioLanguage === 'cs' ? 'cs' : 'en';
 }
 
 /** `**bold**` in a manual text. */
@@ -43,14 +56,34 @@ function BlockView({ block }: { block: Block }) {
   );
 }
 
-/** The team manual: how to use the Studio and the dev app. Publisher sections only for Publishers. */
+/**
+ * The team manual: how to use the Studio and the dev app, in Czech or English (a switch at the top, starting from the
+ * Studio language). Publisher sections only for Publishers.
+ */
 export function HelpPanel({ language, isPublisher }: { language: string; isPublisher: boolean }) {
-  const manual = manualIn(language);
+  const [shown, setShown] = useState<ManualLanguage>(() => startLanguage(language));
+  const manual = manuals[shown];
+
+  function show(next: ManualLanguage) {
+    setShown(next);
+    try {
+      localStorage.setItem(STORED, next);
+    } catch {
+      // Not remembered; it still switches.
+    }
+  }
   const sections = manual.sections.filter((s) => isPublisher || !s.publisher);
   const firstPublisher = sections.findIndex((s) => s.publisher);
 
   return (
-    <article className="manual">
+    <article className="manual" lang={shown}>
+      <div className="manual-languages" role="group" aria-label="Language / Jazyk">
+        {(['cs', 'en'] as const).map((l) => (
+          <button key={l} type="button" lang={l} aria-pressed={l === shown} onClick={() => show(l)}>
+            {names[l]}
+          </button>
+        ))}
+      </div>
       <h1>{manual.title}</h1>
       <p className="manual-intro">{manual.intro}</p>
       <nav className="manual-contents" aria-label={manual.contents}>
