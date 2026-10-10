@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { deletedItems, restoreVersion, type DeletedItem } from '../core';
 import { studio } from '../firebase';
 import { when } from './format';
-import { useT } from './texts';
+import { useStudioTexts, useT } from './texts';
 
 const TYPES = {
   folder: 'studio.add.folder',
@@ -16,14 +16,15 @@ const TYPES = {
 /** Deleted items, most recently deleted first; each can be brought back. */
 export function DeletedPanel({ onRestored }: { onRestored: () => void }) {
   const t = useT();
+  const { language } = useStudioTexts();
   const [items, setItems] = useState<DeletedItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    deletedItems(studio)
+    deletedItems(studio, language)
       .then(setItems)
       .catch((e: Error) => setError(e.message));
-  }, []);
+  }, [language]);
 
   useEffect(load, [load]);
 

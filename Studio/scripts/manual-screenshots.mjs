@@ -134,7 +134,7 @@ async function nav(page, name) {
   await shot(page, 'studio-account', [[page.locator('.account-panel')]]);
   await page.keyboard.press('Escape');
 
-  await openInTree(page, 'Výpadek proudu');
+  await openInTree(page, 'Power outage');
   await shot(page, 'studio-card', [
     [page.locator('.card-title'), 1],
     [page.locator('.keywords'), 2],
@@ -149,7 +149,9 @@ async function nav(page, name) {
   await page.keyboard.type(' Svíčky drž dál od záclon.');
   await shot(page, 'studio-card-save', [[page.locator('.card-rail [data-dock-item="save"] button'), 1]]);
   await page.keyboard.press('Control+s');
-  await page.waitForTimeout(1500);
+  // The save is sent to the dev app a moment later; the top bar shows its code again once it is there.
+  await page.waitForTimeout(2000);
+  await page.locator('.topbar-nav button', { hasText: /Draft [0-9a-f]+/ }).waitFor();
   await page.locator('.history').scrollIntoViewIfNeeded();
   await shot(page, 'studio-history', [[page.locator('.history'), 1]]);
 

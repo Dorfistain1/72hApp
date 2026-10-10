@@ -94,6 +94,23 @@ describe('the Knowledge Base tree', () => {
       },
     ]);
   });
+
+  it('names a card in the Studio language, else the Fallback Language, whichever language was saved last', async () => {
+    const jana = await author();
+    const id = await addItem(jana, { type: 'card', folder: null, language: 'cs', title: 'Výpadek proudu' });
+    const card = await loadCard(jana, id);
+    await saveItem(jana, id, { ...card, versions: { ...card.versions, en: { title: 'Power outage', body: '', keywords: [] } } }, 1);
+    // The Czech version saved again, after the English one.
+    const { cs, ...others } = (await loadCard(jana, id)).versions;
+    await saveItem(jana, id, { ...card, versions: { ...others, cs: { ...cs, body: 'Zůstaň v klidu.' } } }, 2);
+    const only = await addItem(jana, { type: 'card', folder: null, language: 'cs', title: 'Pitná voda' });
+
+    const titles = async (studioLanguage: string) =>
+      Object.fromEntries((await loadKnowledgeBase(jana, studioLanguage)).cards.map((n) => [n.id, n.kind === 'card' && n.title]));
+    expect(await titles('cs')).toEqual({ [id]: 'Výpadek proudu', [only]: 'Pitná voda' });
+    expect(await titles('en')).toEqual({ [id]: 'Power outage', [only]: 'Pitná voda' });
+    expect(await titles('uk')).toEqual({ [id]: 'Power outage', [only]: 'Pitná voda' });
+  });
 });
 
 describe('the Add action', () => {

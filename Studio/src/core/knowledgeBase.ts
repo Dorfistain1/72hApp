@@ -414,8 +414,9 @@ export interface DeletedItem {
 }
 
 /** Deleted items, most recently deleted first. */
-export async function deletedItems(studio: Studio): Promise<DeletedItem[]> {
+export async function deletedItems(studio: Studio, studioLanguage: Language | null = null): Promise<DeletedItem[]> {
   const [snapshot, names] = await Promise.all([getDocs(items(studio)), memberNames(studio)]);
+  const cardNames = { studioLanguage, languages: languagesOf(snapshot.docs.map((d) => toItem(d.id, d.data()))) };
   return snapshot.docs
     .filter((d) => d.data().deleted === true)
     .map((d) => {
@@ -424,7 +425,7 @@ export async function deletedItems(studio: Studio): Promise<DeletedItem[]> {
       return {
         id: d.id,
         type: content.type,
-        label: itemLabel(d.id, content),
+        label: itemLabel(d.id, content, cardNames),
         version: data.version as number,
         deletedBy: names.get(data.savedBy) ?? 'Unknown author',
         deletedAt: (data.savedAt as Timestamp).toDate(),
@@ -433,13 +434,13 @@ export async function deletedItems(studio: Studio): Promise<DeletedItem[]> {
     .sort((a, b) => b.deletedAt.getTime() - a.deletedAt.getTime());
 }
 
-/** How an item is named in lists: a folder's name, a card's title, an App Text's key. */
-export function itemLabel(id: string, content: ItemContent): string {
+/** How an item is named in lists: a folder's name, a card's title (see `cardTitle`), an App Text's key. */
+export function itemLabel(id: string, content: ItemContent, names: CardNames): string {
   switch (content.type) {
     case 'folder':
       return content.name;
     case 'card':
-      return cardTitle(content) ?? id;
+      return cardTitle(content, names) ?? id;
     case 'appText':
       return content.key;
     case 'assistantInstructions':
@@ -502,7 +503,7 @@ async function memberNames(studio: Studio): Promise<Map<string, string>> {
 }
 
 /** The current Draft, arranged as the tree's sections. Deleted items are left out. */
-export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTree> {
+export async function loadKnowledgeBase(studio: Studio, studioLanguage: Language | null = null): Promise<KnowledgeBaseTree> {
   const live = await liveItems(studio);
   const languages = languagesOf(live);
   const appTexts = live
@@ -513,7 +514,7 @@ export async function loadKnowledgeBase(studio: Studio): Promise<KnowledgeBaseTr
     )
     .sort((a, b) => a.key.localeCompare(b.key));
   return {
-    cards: children(live, null, languages.languages),
+    cards: children(live, null, { studioLanguage, languages }),
     images: imageNodes(live),
     imageTree: imageTreeOf(live),
     assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
@@ -742,9 +743,11 @@ export function allLanguages(languages: Language[], used: Iterable<Language>): L
 }
 
 /** The cards showing an image, by title. */
-export async function imageUsage(studio: Studio, imageId: string): Promise<{ id: string; title: string }[]> {
-  return (await liveItems(studio))
-    .flatMap((i) => (i.content.type === 'card' && i.content.images.includes(imageId) ? [{ id: i.id, title: cardTitle(i.content) ?? i.id }] : []))
+export async function imageUsage(studio: Studio, imageId: string, studioLanguage: Language | null = null): Promise<{ id: string; title: string }[]> {
+  const live = await liveItems(studio);
+  const names = { studioLanguage, languages: languagesOf(live) };
+  return live
+    .flatMap((i) => (i.content.type === 'card' && i.content.images.includes(imageId) ? [{ id: i.id, title: cardTitle(i.content, names) ?? i.id }] : []))
     .sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
 }
 
@@ -769,15 +772,15 @@ export async function liveItems(studio: Studio): Promise<Item[]> {
 }
 
 /** Folders first, then cards; each alphabetically. */
-function children(live: Item[], parent: string | null, languages: Language[]): TreeNode[] {
+function children(live: Item[], parent: string | null, names: CardNames): TreeNode[] {
   const folders: TreeNode[] = [];
   const cards: TreeNode[] = [];
   for (const item of live) {
     const c = item.content;
     if (c.type === 'folder' && c.parent === parent) {
-      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id, languages) });
+      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id, names) });
     } else if (c.type === 'card' && c.folder === parent) {
-      cards.push({ kind: 'card', id: item.id, title: cardTitle(c) ?? item.id, missing: missingVersions(c, languages) });
+      cards.push({ kind: 'card', id: item.id, title: cardTitle(c, names) ?? item.id, missing: missingVersions(c, names.languages.languages) });
     }
   }
   const label = (n: TreeNode) => (n.kind === 'folder' ? n.name : n.title);
@@ -785,8 +788,20 @@ function children(live: Item[], parent: string | null, languages: Language[]): T
   return [...folders.sort(byLabel), ...cards.sort(byLabel)];
 }
 
-function cardTitle(card: CardContent): string | undefined {
-  return Object.values(card.versions)[0]?.title;
+/** What a card is named by: the Studio language shown (null: none chosen) and the Knowledge Base's languages. */
+interface CardNames {
+  studioLanguage: Language | null;
+  languages: LanguageSettings;
+}
+
+/**
+ * A card's title in the Studio language, else in the Fallback Language, else in the first language that has one;
+ * never by which version was saved last.
+ */
+function cardTitle(card: CardContent, { studioLanguage, languages }: CardNames): string | undefined {
+  const order = allLanguages([...(studioLanguage ? [studioLanguage] : []), languages.fallback, ...languages.languages], Object.keys(card.versions));
+  const named = order.find((l) => card.versions[l]?.title.trim());
+  return named && card.versions[named].title;
 }
 
 function toItem(id: string, data: DocumentData): Item {

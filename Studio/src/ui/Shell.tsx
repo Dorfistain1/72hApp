@@ -75,7 +75,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
 
   const reload = useCallback(
     () =>
-      loadKnowledgeBase(studio)
+      loadKnowledgeBase(studio, studioLanguage)
         .then((loaded) => {
           setTree(loaded);
           setTexts(loaded.studioTexts);
@@ -83,7 +83,7 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           setChanges((n) => n + 1);
         })
         .catch((e: Error) => setTreeError(e.message)),
-    [setTexts],
+    [setTexts, studioLanguage],
   );
 
   useEffect(() => void reload(), [reload]);

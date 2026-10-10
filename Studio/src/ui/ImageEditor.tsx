@@ -3,7 +3,7 @@ import { allLanguages, imageIdOf, imageUsage, withText, type ImageContent, type 
 import { studio } from '../firebase';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
-import { useT } from './texts';
+import { useStudioTexts, useT } from './texts';
 import { TextsPerLanguage } from './TextsPerLanguage';
 import { useItemEditor } from './useItemEditor';
 
@@ -26,14 +26,15 @@ export function ImageEditor({
   onOpenCard: (id: string) => void;
 }) {
   const t = useT();
+  const { language: studioLanguage } = useStudioTexts();
   const needsName = useCallback((image: ImageContent) => (image.name.trim() === '' ? t('studio.image.needsName') : null), [t]);
   const editor = useItemEditor({ id, accepts: isImage, validate: needsName, onSaved, onDeleted, onDirtyChange });
   const { item, content: image, dirty, status, conflict, combining, save, saveOnShortcut } = editor;
   const [usedBy, setUsedBy] = useState<{ id: string; title: string }[] | null>(null);
 
   useEffect(() => {
-    imageUsage(studio, imageIdOf(id)).then(setUsedBy, () => setUsedBy(null));
-  }, [id, item]);
+    imageUsage(studio, imageIdOf(id), studioLanguage).then(setUsedBy, () => setUsedBy(null));
+  }, [id, item, studioLanguage]);
 
   if (!item || !image) {
     return status?.kind === 'error' ? <p className="error">{status.text}</p> : <p className="hint">{t('studio.image.opening')}</p>;
