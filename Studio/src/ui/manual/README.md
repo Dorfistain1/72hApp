@@ -22,8 +22,10 @@ npm run manual:screenshots        # another
 ```
 
 `scripts/manual-screenshots.mjs` signs in as the seeded Publisher and writes
-`studio-*.png` and `publisher-*.png`. The Studio is shown in English, so the
-Czech text names its buttons in English too.
+`studio-*.png` and `publisher-*.png`. The Studio is shown in English. The
+Czech text still names the Studio's buttons as the Studio shows them in Czech
+(its built-in Studio Texts); `test/manual.test.ts` checks it. The dev app's
+own menu (Sync the Draft, Sync) is English only, so it stays English.
 
 ## Retaking the app screenshots
 

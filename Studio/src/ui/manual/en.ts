@@ -34,10 +34,9 @@ export const en: Manual = {
         },
         {
           list: [
-            '**Knowledge Cards**: the guidance itself, sorted into topic folders. Click a card to open it.',
+            '**Knowledge Cards**: the cards, sorted into topic folders. Click a card to open it.',
             '**Images**: every uploaded image. A card shows the ones attached to it.',
-            '**Assistant Instructions**: how the Assistant in the app should answer. Change them only after agreeing with the team.',
-            '**App Texts**: every word of the app’s buttons and menus (App) and of this Studio (Studio), per language.',
+            '**Assistant Instructions** and **App Texts**: what they are is in What is what.',
           ],
         },
         {
@@ -60,20 +59,17 @@ export const en: Manual = {
         },
         {
           list: [
-            '**Knowledge Cards**: short, vetted guidance on one topic each (what to do in a blackout, how to store water), with keywords and optionally images. The Assistant answers **only** from the cards: what no card says, the app does not know.',
+            '**Knowledge Cards**: short, vetted guidance on one topic each (what to do in a blackout, how to store water), with keywords and optionally images. The Assistant answers **only** from the cards, unless the Citizen switches on Guesses (below).',
             '**Tips**: cards marked **Show as a Tip**. A Tip is shown on its own, without a question: one after another while the Assistant loads, and first in the list on phones too weak to run the Assistant, where Citizens read and search the cards themselves. Mark a card as a Tip when it is worth reading even without asking.',
             '**Assistant Instructions**: one text per language that tells the Assistant how to answer every question: its tone, how long, what to stress. They hold no guidance; crisis advice belongs in cards. A change affects every answer, so agree on it with the team first.',
-            '**App Texts**: the words of the app’s buttons, menus and messages, per language. Those under Studio are the words of this Studio and never reach the phones.',
+            '**App Texts**: the words of the app’s buttons, menus and messages, per language. Those under Studio are the **Studio Texts**, the words of this Studio; they never reach the phones.',
           ],
         },
         {
           p: 'When no card covers a question, the Assistant says it does not know. Only a Citizen who switches on **Guesses** in Answer settings gets an answer from the Assistant’s own knowledge, with a clear warning that it is a Guess. A question with no card is a gap to fill with a new card.',
         },
         {
-          p: 'What you save is the **Draft**: the team sees it in the dev app. Citizens get only a **Release**, a numbered frozen copy of the Draft that a Publisher approves. A card or language that is unfinished or marked **Work in progress** is left out of both until it is done.',
-        },
-        {
-          note: 'A card not translated into the Citizen’s language is shown in the **Fallback Language** (English unless a Publisher changes it).',
+          note: 'Whatever is not translated into the Citizen’s language (a card, an App Text, the Assistant Instructions) is shown in the **Fallback Language** (English unless a Publisher changes it).',
         },
       ],
     },
@@ -94,7 +90,7 @@ export const en: Manual = {
           list: [
             '**1 Title**: short and plain, as a person in trouble would search for it.',
             '**2 Keywords and synonyms**: other words people use for the same thing (blackout, power cut, no electricity). They help the Assistant find the card. Type a word and press Enter.',
-            '**3 Show as a Tip**: a Tip is shown on its own, e.g. while the Assistant loads or on phones too weak to run it. A Tip gets a yellow-and-black band.',
+            '**3 Show as a Tip**: makes the card a Tip (see What is what). A Tip gets a yellow-and-black band.',
             '**4 Images**: attach an uploaded image, or upload a new one.',
             '**5 The body**: the guidance. **Steps** makes a numbered list, **Bullets** a plain list, **Heading** a heading.',
           ],

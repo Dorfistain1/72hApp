@@ -1,15 +1,19 @@
 import { describe, expect, it } from 'vitest';
+import { BUILT_IN_STUDIO_TEXTS } from '../src/core';
 import { cs } from '../src/ui/manual/cs';
 import { en } from '../src/ui/manual/en';
-import type { Manual } from '../src/ui/manual/types';
+import type { Block, Manual } from '../src/ui/manual/types';
+
+const kind = (block: Block) => {
+  if ('img' in block) return `img ${block.img}`;
+  if ('steps' in block) return `steps ${block.steps.length}`;
+  if ('list' in block) return `list ${block.list.length}`;
+  return Object.keys(block)[0];
+};
 
 /** What must match between the languages: the sections, who sees them, and the shape and pictures of their blocks. */
 const outline = (manual: Manual) =>
-  manual.sections.map((s) => ({
-    id: s.id,
-    publisher: s.publisher ?? false,
-    blocks: s.blocks.map((b) => ('img' in b ? `img ${b.img}` : 'steps' in b ? `steps ${b.steps.length}` : 'list' in b ? `list ${b.list.length}` : Object.keys(b)[0])),
-  }));
+  manual.sections.map((s) => ({ id: s.id, publisher: s.publisher ?? false, blocks: s.blocks.map(kind) }));
 
 describe('the team manual', () => {
   it('says the same in Czech as in English', () => {
@@ -20,5 +24,14 @@ describe('the team manual', () => {
     const ids = en.sections.map((s) => s.id);
     expect(ids.indexOf('what')).toBeGreaterThanOrEqual(0);
     expect(ids.indexOf('what')).toBeLessThan(ids.indexOf('write'));
+  });
+
+  it('names the Studio’s buttons in Czech as the Studio shows them in Czech', () => {
+    const text = JSON.stringify(cs);
+    const english = Object.values(BUILT_IN_STUDIO_TEXTS)
+      .filter((t) => t.cs !== t.en)
+      .map((t) => `**${t.en}**`)
+      .filter((label) => text.includes(label));
+    expect(english).toEqual([]);
   });
 });

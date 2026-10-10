@@ -1,6 +1,6 @@
 import type { Manual } from './types';
 
-// Screenshots show the Studio in English; the names of its buttons are given in English here too, so they match.
+// Buttons are named as the Studio shows them in Czech (its built-in Studio Texts); the screenshots still show it in English.
 export const cs: Manual = {
   title: 'Jak používat Studio a aplikaci',
   intro:
@@ -18,7 +18,7 @@ export const cs: Manual = {
         {
           img: 'studio-signin',
           alt: 'Přihlašovací stránka s poli pro e-mail a heslo',
-          caption: '1 Váš e-mail, 2 vaše heslo, 3 Sign in.',
+          caption: '1 Váš e-mail, 2 vaše heslo, 3 Přihlásit se.',
         },
         { note: 'Zapomněli jste heslo, nebo pozvánka hlásí, že není aktivní? Napište Publisherovi.' },
       ],
@@ -31,25 +31,24 @@ export const cs: Manual = {
           img: 'studio-overview',
           alt: 'Studio po přihlášení: vlevo strom, nahoře tmavomodrá lišta',
           caption:
-            '1 Strom: všechny karty, obrázky a texty. 2 Stránky Studia: vývojová aplikace, jazyky (a pro Publishery Releases, Team a Feedback). 3 Send feedback (zpětná vazba). 4 Váš účet.',
+            '1 Strom: všechny karty, obrázky a texty. 2 Stránky Studia: vývojová aplikace, jazyky (a pro Publishery Releasy, Tým a Zpětná vazba). 3 Poslat zpětnou vazbu. 4 Váš účet.',
         },
         {
           list: [
-            '**Knowledge Cards**: samotné rady, roztříděné do tematických složek. Kartu otevřete kliknutím.',
-            '**Images**: všechny nahrané obrázky. Karta ukazuje ty, které jsou k ní připojené.',
-            '**Assistant Instructions**: jak má Asistent v aplikaci odpovídat. Měňte je jen po dohodě s týmem.',
-            '**App Texts**: všechna slova na tlačítkách a v nabídkách aplikace (App) a tohoto Studia (Studio), pro každý jazyk.',
+            '**Znalostní karty**: karty, roztříděné do tematických složek. Kartu otevřete kliknutím.',
+            '**Obrázky**: všechny nahrané obrázky. Karta ukazuje ty, které jsou k ní připojené.',
+            '**Pokyny pro Asistenta** a **Texty aplikace**: co to je, popisuje kapitola Co je co.',
           ],
         },
         {
-          p: 'Kliknutím na své písmeno vpravo nahoře uvidíte svou roli, přepnete **jazyk Studia** (Studio language, jazyk Studia i tohoto návodu) a odhlásíte se.',
+          p: 'Kliknutím na své písmeno vpravo nahoře uvidíte svou roli, přepnete **Jazyk Studia** (jazyk Studia i tohoto návodu) a odhlásíte se.',
         },
         { img: 'studio-account', alt: 'Nabídka účtu s jazykem Studia a odhlášením' },
         {
           p: 'Na telefonu je strom schovaný pod tlačítkem ☰ (1). Stránky Studia jsou v řádku pod lištou, který jde posunout prstem do strany (2).',
         },
         { img: 'studio-phone', alt: 'Studio na telefonu s tlačítkem ☰ a řádkem stránek', phone: true },
-        { img: 'studio-phone-tree', alt: 'Otevřený strom na telefonu, nahoře Close', phone: true },
+        { img: 'studio-phone-tree', alt: 'Otevřený strom na telefonu, nahoře Zavřít', phone: true },
       ],
     },
     {
@@ -57,24 +56,21 @@ export const cs: Manual = {
       title: 'Co je co',
       blocks: [
         {
-          p: 'Všechno, co aplikace ví a říká, se upravuje tady. Dohromady se tomu říká **Knowledge Base** (znalostní báze):',
+          p: 'Všechno, co aplikace ví a říká, se upravuje tady. Dohromady se tomu říká **Znalostní báze**:',
         },
         {
           list: [
-            '**Knowledge Cards** (karty): krátké ověřené rady, každá k jednomu tématu (co dělat při výpadku proudu, jak skladovat vodu), s klíčovými slovy a případně obrázky. Asistent odpovídá **jen** z karet: co není v žádné kartě, to aplikace neví.',
-            '**Tipy**: karty označené **Show as a Tip**. Tip se ukazuje samostatně, bez otázky: jeden po druhém, když se Asistent načítá, a na začátku seznamu na telefonech, které Asistenta neutáhnou a kde si Občané karty čtou a hledají sami. Jako Tip označte kartu, která stojí za přečtení, i když se na ni nikdo nezeptá.',
-            '**Assistant Instructions** (pokyny pro Asistenta): jeden text pro každý jazyk, který Asistentovi říká, jak odpovídat na všechny otázky: jakým tónem, jak dlouze, co zdůraznit. Nejsou v nich rady; rady pro krizi patří do karet. Změna ovlivní každou odpověď, proto se na ní nejdřív domluvte s týmem.',
-            '**App Texts**: slova na tlačítkách, v nabídkách a hlášeních aplikace, pro každý jazyk. Ty pod Studio jsou slova tohoto Studia a do telefonů se nikdy nedostanou.',
+            '**Znalostní karty**: krátké ověřené rady, každá k jednomu tématu (co dělat při výpadku proudu, jak skladovat vodu), s klíčovými slovy a případně obrázky. Asistent odpovídá **jen** z karet, pokud si Občan nezapne odhady (viz níže).',
+            '**Tipy**: karty označené **Ukázat jako Tip**. Tip se ukazuje samostatně, bez otázky: jeden po druhém, když se Asistent načítá, a na začátku seznamu na telefonech, které Asistenta neutáhnou a kde si Občané karty čtou a hledají sami. Jako Tip označte kartu, která stojí za přečtení, i když se na ni nikdo nezeptá.',
+            '**Pokyny pro Asistenta**: jeden text pro každý jazyk, který Asistentovi říká, jak odpovídat na všechny otázky: jakým tónem, jak dlouze, co zdůraznit. Nejsou v nich rady; rady pro krizi patří do karet. Změna ovlivní každou odpověď, proto se na ní nejdřív domluvte s týmem.',
+            '**Texty aplikace**: slova na tlačítkách, v nabídkách a hlášeních aplikace, pro každý jazyk. Texty pod položkou Studio jsou **Texty Studia**, slova tohoto Studia; do telefonů se nikdy nedostanou.',
           ],
         },
         {
           p: 'Když otázku nepokrývá žádná karta, Asistent řekne, že neví. Jen Občan, který si v Nastavení odpovědí zapne **odhady**, dostane odpověď z Asistentových vlastních znalostí, s jasným upozorněním, že jde o odhad. Otázka bez karty je mezera, kterou zaplní nová karta.',
         },
         {
-          p: 'Co uložíte, je **Draft**: tým ho vidí ve vývojové aplikaci. Občané dostanou jen **Release**, očíslovanou zmrazenou kopii Draftu, kterou schválí Publisher. Karta nebo jazyk, který je nedokončený nebo označený jako **Rozpracováno**, v obou chybí, dokud není hotový.',
-        },
-        {
-          note: 'Karta, která není přeložená do jazyka Občana, se ukáže v **Fallback Language** (záložním jazyce; angličtina, pokud ho Publisher nezmění).',
+          note: 'Co není přeložené do jazyka Občana (karta, text aplikace, pokyny pro Asistenta), ukáže se v **záložním jazyce** (angličtina, pokud ho Publisher nezmění).',
         },
       ],
     },
@@ -85,7 +81,7 @@ export const cs: Manual = {
         {
           steps: [
             'Otevřete složku, kam karta patří (nebo kteroukoli kartu v ní).',
-            'Klikněte na **New card** vedle Knowledge Cards (1).',
+            'Klikněte na **Nová karta** vedle Znalostních karet (1).',
             'Napište název (2) a stiskněte Enter. Nová karta se otevře.',
           ],
         },
@@ -94,14 +90,14 @@ export const cs: Manual = {
         {
           list: [
             '**1 Název**: krátký a srozumitelný, tak jak by ho hledal člověk v nesnázích.',
-            '**2 Keywords and synonyms**: jiná slova, kterými lidé říkají totéž (výpadek proudu, blackout, nejde elektřina). Pomáhají Asistentovi kartu najít. Napište slovo a stiskněte Enter.',
-            '**3 Show as a Tip**: Tip se ukazuje samostatně, např. když se Asistent načítá nebo na telefonech, které ho neutáhnou. Tip dostane žlutočerný pruh.',
-            '**4 Images**: připojte nahraný obrázek, nebo nahrajte nový.',
-            '**5 Text karty**: samotná rada. **Steps** udělá číslovaný seznam, **Bullets** odrážky, **Heading** nadpis.',
+            '**2 Klíčová slova a synonyma**: jiná slova, kterými lidé říkají totéž (výpadek proudu, blackout, nejde elektřina). Pomáhají Asistentovi kartu najít. Napište slovo a stiskněte Enter.',
+            '**3 Ukázat jako Tip**: z karty udělá Tip (viz Co je co). Tip dostane žlutočerný pruh.',
+            '**4 Obrázky**: připojte nahraný obrázek, nebo nahrajte nový.',
+            '**5 Text karty**: samotná rada. **Kroky** udělá číslovaný seznam, **Odrážky** odrážky, **Nadpis** nadpis.',
           ],
         },
         {
-          p: 'Kartu přesunete do jiné složky výběrem v poli **In** nad názvem a uložením. Na počítači ji můžete také přetáhnout ve stromu.',
+          p: 'Kartu přesunete do jiné složky výběrem v poli **Ve složce** nad názvem a uložením. Na počítači ji můžete také přetáhnout ve stromu.',
         },
         { note: 'Pište jen ověřené rady. Asistent odpovídá jen z karet: co je v kartě, to řekne aplikace.' },
       ],
@@ -111,9 +107,9 @@ export const cs: Manual = {
       title: 'Ukládání',
       blocks: [
         {
-          p: 'Nic se neuloží, dokud nekliknete na **Save card** (1) nebo nestisknete **Ctrl+S**. Do té doby Studio ukazuje „Unsaved changes“.',
+          p: 'Nic se neuloží, dokud nekliknete na **Uložit kartu** (1) nebo nestisknete **Ctrl+S**. Do té doby Studio ukazuje „Neuložené změny“.',
         },
-        { img: 'studio-card-save', alt: 'Tlačítko Save card pod upravenou kartou' },
+        { img: 'studio-card-save', alt: 'Tlačítko Uložit kartu pod upravenou kartou' },
         {
           list: [
             'Má-li stejnou kartu otevřenou někdo jiný, Studio to napíše nad ni. Domluvte se, kdo ji upravuje.',
@@ -130,13 +126,13 @@ export const cs: Manual = {
       blocks: [
         {
           steps: [
-            'V kartě klikněte pod Images na **Upload new…** a vyberte soubor. Připojí se ke kartě.',
+            'V kartě klikněte pod Obrázky na **Nahrát nový…** a vyberte soubor. Připojí se ke kartě.',
             'Pod obrázek napište, **co ukazuje**. Občanům, kteří ho nevidí, se to přečte nahlas.',
             'Uložte kartu.',
           ],
         },
         {
-          p: 'Už nahraný obrázek vyberete v seznamu Images v kartě. Když obrázek otevřete ve stromu, můžete ho přejmenovat a uvidíte, které karty ho ukazují.',
+          p: 'Už nahraný obrázek vyberete v seznamu Obrázky v kartě. Když obrázek otevřete ve stromu, můžete ho přejmenovat a uvidíte, které karty ho ukazují.',
         },
       ],
     },
@@ -145,11 +141,11 @@ export const cs: Manual = {
       title: 'Překládání',
       blocks: [
         {
-          p: 'Každá karta má záložku pro každý jazyk (1). Oranžová přerušovaná záložka ještě není přeložená: otevřete ji a napište kartu v tom jazyce. **Beside it** (2) vedle ní ukáže jiný jazyk, jen ke čtení, ze kterého můžete překládat.',
+          p: 'Každá karta má záložku pro každý jazyk (1). Oranžová přerušovaná záložka ještě není přeložená: otevřete ji a napište kartu v tom jazyce. **Vedle** (2) vedle ní ukáže jiný jazyk, jen ke čtení, ze kterého můžete překládat.',
         },
         { img: 'studio-card-languages', alt: 'Karta v angličtině a vedle ní česká verze' },
         {
-          p: 'App Texts jsou slova na tlačítkách a v nabídkách aplikace a Studia. Ve stromu otevřete App Texts, pak App nebo Studio a jazyk. Každý text napište vpravo (1) a klikněte na **Save translations** (2). Oranžová pole zbývá přeložit.',
+          p: 'Texty aplikace jsou slova na tlačítkách a v nabídkách aplikace a Studia. Ve stromu otevřete Texty aplikace, pak Aplikace nebo Studio a jazyk. Každý text napište vpravo (1) a klikněte na **Uložit překlady** (2). Oranžová pole zbývá přeložit.',
         },
         { img: 'studio-translate', alt: 'Překlad textů Studia do češtiny ve dvou sloupcích' },
         {
@@ -162,13 +158,13 @@ export const cs: Manual = {
       title: 'Historie a vracení změn',
       blocks: [
         {
-          p: 'Každé uložení zůstává. **History** vedle karty ukazuje, kdo ji kdy uložil; kliknutím na záznam uvidíte, co se změnilo, a tu verzi můžete **obnovit** (Restore).',
+          p: 'Každé uložení zůstává. **Historie** vedle karty ukazuje, kdo ji kdy uložil; kliknutím na záznam uvidíte, co se změnilo, a tu verzi můžete **obnovit**.',
         },
         { img: 'studio-history', alt: 'Historie karty se dvěma verzemi' },
         {
-          p: 'Smazaná karta, obrázek nebo text se neztratí. Otevřete **Deleted items** (1) nahoře ve stromu a klikněte na **Restore** (2).',
+          p: 'Smazaná karta, obrázek nebo text se neztratí. Otevřete **Smazané položky** (1) nahoře ve stromu a klikněte na **Obnovit** (2).',
         },
-        { img: 'studio-deleted', alt: 'Smazané položky s tlačítkem Restore' },
+        { img: 'studio-deleted', alt: 'Smazané položky s tlačítkem Obnovit' },
       ],
     },
     {
@@ -176,19 +172,19 @@ export const cs: Manual = {
       title: 'Zkoušení na telefonu (vývojová aplikace)',
       blocks: [
         {
-          p: 'Vývojová aplikace (dev app) je týmová verze aplikace 72h. Ukazuje Draft, takže své karty vyzkoušíte na skutečném telefonu ještě před Releasem. Běží na Androidu.',
+          p: 'Vývojová aplikace je týmová verze aplikace 72h. Ukazuje Draft, takže své karty vyzkoušíte na skutečném telefonu ještě před Releasem. Běží na Androidu.',
         },
         {
           steps: [
-            'Na telefonu otevřete pozvánku ze stránky **Dev app** ve Studiu a nainstalujte aplikaci z Firebase App Distribution. (Android se zeptá, jestli povolit instalaci z tohoto zdroje.)',
+            'Na telefonu otevřete pozvánku ze stránky **Vývojová aplikace** ve Studiu a nainstalujte aplikaci z Firebase App Distribution. (Android se zeptá, jestli povolit instalaci z tohoto zdroje.)',
             'Otevřete aplikaci. Poprvé se připraví: přes Wi-Fi stáhne Asistenta (několik GB, chvíli to trvá). Nechte ji otevřenou, dokud nedoběhne.',
             'Zeptejte se, jako by se ptal Občan.',
           ],
         },
         {
-          p: 'Každá změna uložená ve Studiu odejde do vývojové aplikace o chvilku později. Stránka **Dev app** ve Studiu (1) ukazuje kód posledního Draftu (2).',
+          p: 'Každá změna uložená ve Studiu odejde do vývojové aplikace o chvilku později. Stránka **Vývojová aplikace** ve Studiu (1) ukazuje kód posledního Draftu (2).',
         },
-        { img: 'studio-dev-app', alt: 'Stránka Dev app s kódem Draftu' },
+        { img: 'studio-dev-app', alt: 'Stránka Vývojová aplikace s kódem Draftu' },
         {
           steps: [
             'V aplikaci klepněte vpravo nahoře na **⋮** (1) a pak na **Sync the Draft** (2).',
@@ -202,7 +198,7 @@ export const cs: Manual = {
         },
         { img: 'app-settings', alt: 'Nastavení odpovědí v aplikaci', phone: true },
         {
-          note: 'Neobjevila se karta v telefonu? Nejspíš je nedokončená (chybí název nebo text v tom jazyce) nebo označená jako Rozpracováno: stránka Dev app ve Studiu vypisuje, co bylo vynecháno.',
+          note: 'Neobjevila se karta v telefonu? Nejspíš je nedokončená (chybí název nebo text v tom jazyce) nebo označená jako Rozpracováno: stránka Vývojová aplikace ve Studiu vypisuje, co bylo vynecháno.',
         },
       ],
     },
@@ -211,9 +207,9 @@ export const cs: Manual = {
       title: 'Zpětná vazba',
       blocks: [
         {
-          p: 'Něco ve Studiu nebo v aplikaci nefunguje, nebo by mohlo být lepší? Klikněte nahoře na **Send feedback**, vyberte návrh (suggestion) nebo chybu (bug), pak Studio nebo aplikaci, popište to a odešlete. Uvidí to Publisheři.',
+          p: 'Něco ve Studiu nebo v aplikaci nefunguje, nebo by mohlo být lepší? Klikněte nahoře na **Poslat zpětnou vazbu**, vyberte Návrh nebo Chyba, pak Studio nebo aplikaci, popište to a odešlete. Uvidí to Publisheři.',
         },
-        { img: 'studio-feedback', alt: 'Okno Send feedback s volbou návrh, nebo chyba' },
+        { img: 'studio-feedback', alt: 'Okno Poslat zpětnou vazbu s volbou Návrh, nebo Chyba' },
         { note: 'U chyby napište, co jste udělali, co se stalo a co jste čekali.' },
       ],
     },
@@ -223,17 +219,17 @@ export const cs: Manual = {
       publisher: true,
       blocks: [
         {
-          p: 'Release je očíslovaná kopie Draftu, kterou dostanou Občané. **Releases** ukazuje, co se od posledního změnilo a co je nedokončené (vynechané).',
+          p: 'Release je očíslovaná kopie Draftu, kterou dostanou Občané. Stránka **Releasy** ukazuje, co se od posledního změnilo a co je nedokončené (vynechané).',
         },
-        { img: 'publisher-releases', alt: 'Stránka Releases s tlačítkem Cut Release' },
+        { img: 'publisher-releases', alt: 'Stránka Releasy s tlačítkem Vydat Release' },
         {
           steps: [
             'Nejdřív změny vyzkoušejte na telefonu ve vývojové aplikaci.',
-            'Klikněte na **Cut Release** (1) a potvrďte. Aplikace Občanů ho od té chvíle nabízejí.',
+            'Klikněte na **Vydat Release** (1) a potvrďte. Aplikace Občanů ho od té chvíle nabízejí.',
           ],
         },
         {
-          p: 'U starších Releasů vrátí **Roll the Draft back to this** celý Draft do stavu toho Releasu. Žádný Release se tím nemění; mají-li to Občané dostat, vydejte potom nový.',
+          p: 'U Starších Releasů vrátí **Vrátit Draft do tohoto stavu** celý Draft do stavu toho Releasu. Žádný Release se tím nemění; mají-li to Občané dostat, vydejte potom nový.',
         },
       ],
     },
@@ -243,9 +239,9 @@ export const cs: Manual = {
       publisher: true,
       blocks: [
         {
-          p: '**New invite link** (1) vytvoří odkaz, který pošlete novým Authorům. Až se všichni přidají, deaktivujte ho (Deactivate). **Remove** Authorovi odebere přístup.',
+          p: '**Nová pozvánka** (1) vytvoří odkaz, který pošlete novým Authorům. Až se všichni přidají, **deaktivujte** ji. **Odebrat** Authorovi odebere přístup.',
         },
-        { img: 'publisher-team', alt: 'Stránka Team s pozvánkami a členy' },
+        { img: 'publisher-team', alt: 'Stránka Tým s pozvánkami a členy' },
       ],
     },
     {
@@ -254,20 +250,20 @@ export const cs: Manual = {
       publisher: true,
       blocks: [
         {
-          p: 'Jazyk přidáte jeho kódem (2), např. uk pro ukrajinštinu. **Fallback Language** (záložní jazyk, 1) se ukáže všude, kde text nebo karta není přeložená do jazyka Občana.',
+          p: 'Jazyk přidáte jeho kódem (2), např. uk pro ukrajinštinu. **Záložní jazyk** (1) se ukáže všude, kde text nebo karta není přeložená do jazyka Občana.',
         },
-        { img: 'publisher-languages', alt: 'Stránka Languages' },
+        { img: 'publisher-languages', alt: 'Stránka Jazyky' },
       ],
     },
     {
       id: 'triage',
-      title: 'Stránka Feedback',
+      title: 'Stránka Zpětná vazba',
       publisher: true,
       blocks: [
         {
-          p: '**Feedback** v horní liště ukazuje, kolik položek je nových. Filtrujte je (1) podle druhu, toho, čeho se týkají, a stavu; vyřízenou označte **Mark done** (2).',
+          p: '**Zpětná vazba** v horní liště ukazuje, kolik položek je nových. Filtrujte je (1) podle druhu, toho, čeho se týkají, a stavu; vyřízenou označte **Označit jako vyřízené** (2).',
         },
-        { img: 'publisher-feedback', alt: 'Stránka Feedback s filtry a jedním hlášením chyby' },
+        { img: 'publisher-feedback', alt: 'Stránka Zpětná vazba s filtry a jedním hlášením chyby' },
         { note: 'Zpětnou vazbu nejde smazat ani upravit. Označte ji jako vyřízenou.' },
       ],
     },
