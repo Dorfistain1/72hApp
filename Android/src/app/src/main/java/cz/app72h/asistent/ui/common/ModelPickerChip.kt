@@ -26,7 +26,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -84,7 +83,9 @@ fun ModelPickerChip(
 
   val initStatus by initialModel.initStatusFlow.collectAsState()
 
-  Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+  // Only as wide as the chip: a full-width title can't be centred on the screen when the app bar's
+  // navigation icon and actions differ in width.
+  Box(contentAlignment = Alignment.Center) {
     Row(
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(2.dp),
