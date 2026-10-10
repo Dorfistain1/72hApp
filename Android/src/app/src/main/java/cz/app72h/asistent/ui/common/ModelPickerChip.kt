@@ -108,7 +108,6 @@ fun ModelPickerChip(
       ) Inner@{
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(21.dp)) {
           StatusIcon(
-            task = task,
             model = initialModel,
             downloadStatus = modelManagerUiState.modelDownloadStatus[initialModel.name],
           )

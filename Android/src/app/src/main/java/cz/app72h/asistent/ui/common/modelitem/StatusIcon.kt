@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.filled.DownloadForOffline
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.rounded.Downloading
 import androidx.compose.material.icons.rounded.Error
 import androidx.compose.material3.Icon
@@ -36,8 +36,6 @@ import cz.app72h.asistent.data.MODEL_INFO_ICON_SIZE
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.ModelDownloadStatus
 import cz.app72h.asistent.data.ModelDownloadStatusType
-import cz.app72h.asistent.data.Task
-import cz.app72h.asistent.ui.common.getTaskBgGradientColors
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
@@ -45,7 +43,6 @@ import cz.app72h.asistent.ui.theme.customColors
 /** Composable function to display an icon representing the download status of a model. */
 @Composable
 fun StatusIcon(
-  task: Task?,
   model: Model,
   downloadStatus: ModelDownloadStatus?,
   modifier: Modifier = Modifier,
@@ -55,19 +52,8 @@ fun StatusIcon(
     horizontalArrangement = Arrangement.Center,
     modifier = modifier,
   ) {
-    val color =
-      if (task != null) {
-        getTaskBgGradientColors(task = task).getOrNull(1) ?: MaterialTheme.colorScheme.primary
-      } else {
-        MaterialTheme.colorScheme.primary
-      }
     if (model.downloadInfo.localRelativeDirPathOverride.isNotEmpty()) {
-      Icon(
-        Icons.Filled.DownloadForOffline,
-        tint = color,
-        contentDescription = appText(AppText.A11Y_DOWNLOADED),
-        modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
-      )
+      DownloadedIcon()
     } else {
       when (downloadStatus?.status) {
         ModelDownloadStatusType.NOT_DOWNLOADED ->
@@ -78,14 +64,7 @@ fun StatusIcon(
             modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
           )
 
-        ModelDownloadStatusType.SUCCEEDED -> {
-          Icon(
-            Icons.Filled.DownloadForOffline,
-            tint = color,
-            contentDescription = appText(AppText.A11Y_DOWNLOADED),
-            modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
-          )
-        }
+        ModelDownloadStatusType.SUCCEEDED -> DownloadedIcon()
 
         ModelDownloadStatusType.FAILED ->
           Icon(
@@ -106,6 +85,20 @@ fun StatusIcon(
       }
     }
   }
+}
+
+/**
+ * A downloaded model is ready to use offline. A green check mark says "ready"; the upstream
+ * filled down-arrow in the task accent colour read as "tap to download" (#25).
+ */
+@Composable
+private fun DownloadedIcon() {
+  Icon(
+    Icons.Filled.CheckCircle,
+    tint = MaterialTheme.customColors.successColor,
+    contentDescription = appText(AppText.A11Y_DOWNLOADED),
+    modifier = Modifier.size(MODEL_INFO_ICON_SIZE),
+  )
 }
 
 // @Preview(showBackground = true)

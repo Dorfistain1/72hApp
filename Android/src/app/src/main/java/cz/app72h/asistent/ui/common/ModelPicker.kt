@@ -123,7 +123,6 @@ fun ModelPicker(
             verticalAlignment = Alignment.CenterVertically,
           ) {
             StatusIcon(
-              task = task,
               model = model,
               downloadStatus = modelManagerUiState.modelDownloadStatus[model.name],
             )
