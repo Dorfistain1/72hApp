@@ -27,10 +27,18 @@ Czech text names its buttons in English too.
 ## Retaking the app screenshots
 
 `app-menu.png`, `app-sync.png` and `app-settings.png` come from a phone
-running the `dev` app (Czech, the chat open):
+running the `dev` app in Czech, on a **new conversation** (no messages, so
+nothing from earlier chats shows):
 
-1. `adb exec-out screencap -p > app-….png` with the ⋮ menu open, the Sync the
+1. Hide notification icons: `adb shell settings put global sysui_demo_allowed 1`,
+   then `adb shell am broadcast -a com.android.systemui.demo -e command enter`
+   and `… -e command notifications -e visible false` (`… -e command exit`
+   afterwards).
+2. `adb exec-out screencap -p > app-….png` with the ⋮ menu open, the Sync the
    Draft dialog open, and Answer settings open.
-2. Find what to box with `adb shell uiautomator dump` (bounds in pixels).
-3. Draw the boxes as in the Studio ones (`#e5007d`, 3 px, numbered badge) and
+3. Paint over the phone's real status bar (the top 100 px at 1080 px wide)
+   with a neutral one: 12:00, full signal, Wi-Fi and battery. Samsung phones
+   ignore demo mode's clock and battery.
+4. Find what to box with `adb shell uiautomator dump` (bounds in pixels),
+   draw the boxes as in the Studio ones (`#e5007d`, 3 px, numbered badge) and
    scale the picture to 540 px wide.
