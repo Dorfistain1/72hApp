@@ -6,8 +6,9 @@ switch at the top picks one (remembered in the browser), starting with Czech
 for the Studio language `cs` and English for any other. Sections marked
 `publisher` are shown only to Publishers. Keep both files saying the same.
 
-The pictures are in `public/manual/`, numbered pink boxes showing where to
-click.
+The pictures are in `img/`, with numbered pink boxes showing where to click.
+The build gives each a content hash in its file name, so a retaken picture is
+never shown from a browser cache.
 
 ## Retaking the Studio screenshots
 

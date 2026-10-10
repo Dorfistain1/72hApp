@@ -3,6 +3,14 @@ import { cs } from './cs';
 import { en } from './en';
 import type { Block, Manual } from './types';
 
+/** The pictures, by name; built with a content hash in the file name, so a retaken one is never shown from a cache. */
+const pictures = Object.fromEntries(
+  Object.entries(import.meta.glob<string>('./img/*.png', { eager: true, query: '?url', import: 'default' })).map(([path, url]) => [
+    path.slice('./img/'.length, -'.png'.length),
+    url,
+  ]),
+);
+
 type ManualLanguage = 'cs' | 'en';
 
 const manuals: Record<ManualLanguage, Manual> = { cs, en };
@@ -45,7 +53,7 @@ function BlockView({ block }: { block: Block }) {
         ))}
       </ul>
     );
-  const src = `/manual/${block.img}.png`;
+  const src = pictures[block.img];
   return (
     <figure className={block.phone ? 'manual-figure phone' : 'manual-figure'}>
       <a href={src} target="_blank" rel="noreferrer">

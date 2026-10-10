@@ -1,6 +1,6 @@
 /**
  * The team manual: plain data, one file per language (en.ts, cs.ts), shown by HelpPanel. Text may hold `**bold**`;
- * images are files in public/manual/ (see README.md beside this file for retaking them).
+ * images are files in img/ beside this file (see README.md beside this file for retaking them).
  */
 export type Block =
   | { p: string }

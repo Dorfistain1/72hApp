@@ -1,5 +1,5 @@
 // Takes the Studio screenshots for the team manual (src/ui/manual), with
-// numbered boxes around what to click, into public/manual/. Run it against
+// numbered boxes around what to click, into src/ui/manual/img/. Run it against
 // `npm run dev` (fresh emulators, so the seeded sample Knowledge Base) after
 // the UI changes:
 //
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
 
 const studio = process.env.STUDIO_URL ?? 'http://localhost:5173';
-const out = fileURLToPath(new URL('../public/manual/', import.meta.url));
+const out = fileURLToPath(new URL('../src/ui/manual/img/', import.meta.url));
 const desktop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 844 };
 
