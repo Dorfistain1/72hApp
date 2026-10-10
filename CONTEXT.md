@@ -46,7 +46,11 @@ _Avoid_: Default language, base language
 
 **Draft**:
 The current, in-progress state of the Knowledge Base in the Studio. Seen only by the team's development app.
-_Avoid_: Dev version, work in progress
+_Avoid_: Dev version, in-progress version
+
+**Work in progress**:
+A mark an Author puts on one language of a Knowledge Card while still writing it. That language is saved and kept in history like any other, but left out of the Draft the dev app Syncs and of Releases, the same as an unfinished one (no title or no body), until the mark is taken off.
+_Avoid_: Draft (that is the whole Knowledge Base), hidden, unpublished
 
 **Release**:
 A numbered, frozen snapshot of the Knowledge Base, approved by a Publisher. The only thing Citizens ever receive.

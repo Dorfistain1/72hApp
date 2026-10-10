@@ -24,9 +24,9 @@ export interface DraftSnapshot {
 }
 
 /**
- * The current Draft as a snapshot (`contract/snapshot.md`). The Draft may hold work in progress the
- * contract does not allow, e.g. a card just added with no body yet; that is left out and listed, so
- * the rest still reaches the dev app. Only empty Assistant Instructions stop the export.
+ * The current Draft as a snapshot (`contract/snapshot.md`). The Draft may hold unfinished work the
+ * contract does not allow, e.g. a card just added with no body yet, and card versions marked work in
+ * progress; those are left out and listed, so the rest still reaches the dev app. Only empty Assistant Instructions stop the export.
  */
 export async function draftSnapshot(studio: Studio): Promise<DraftSnapshot> {
   return snapshotOf(await liveItems(studio));
@@ -144,13 +144,14 @@ function draftDoc(studio: Studio) {
   return doc(studio.db, 'snapshots', 'draft');
 }
 
-/** The card's versions the contract accepts; each unfinished one is listed in `leftOut`. */
+/** The card's versions the contract accepts; each unfinished or work-in-progress one is listed in `leftOut`. */
 function finishedVersions(card: SnapshotCard, leftOut: string[]): SnapshotCard['versions'] {
   const title = Object.values(card.versions).find((v) => v.title.trim())?.title ?? card.id;
   const finished: SnapshotCard['versions'] = {};
   for (const [language, v] of Object.entries(card.versions).sort(([a], [b]) => byCodePoint(a, b))) {
     if (!v.title.trim()) leftOut.push(`Card "${title}": no title in ${language}`);
     else if (!v.body.trim()) leftOut.push(`Card "${title}": no body in ${language}`);
+    else if (v.workInProgress) leftOut.push(`Card "${title}": work in progress in ${language}`);
     else finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()) };
   }
   if (Object.keys(card.versions).length === 0) leftOut.push(`Card "${title}": no text in any language`);

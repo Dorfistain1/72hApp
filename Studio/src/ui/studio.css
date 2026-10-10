@@ -786,7 +786,7 @@ button.tree-toggle:hover:not(:disabled) {
   border-bottom: 1px solid var(--blue);
 }
 
-.tip-switch {
+.switch {
   display: grid;
   grid-template-columns: auto 1fr;
   column-gap: 0.625rem;
@@ -798,11 +798,11 @@ button.tree-toggle:hover:not(:disabled) {
   font-weight: 700;
 }
 
-.tip-switch:hover:not(:disabled) {
+.switch:hover:not(:disabled) {
   color: inherit;
 }
 
-.tip-knob {
+.switch-knob {
   grid-row: span 2;
   width: 2.5rem;
   height: 1.375rem;
@@ -812,7 +812,7 @@ button.tree-toggle:hover:not(:disabled) {
   transition: background 180ms ease-out;
 }
 
-.tip-knob::after {
+.switch-knob::after {
   content: '';
   position: absolute;
   top: 0.1875rem;
@@ -824,16 +824,16 @@ button.tree-toggle:hover:not(:disabled) {
   transition: transform 180ms ease-out;
 }
 
-.tip-switch[aria-checked='true'] .tip-knob {
+.switch[aria-checked='true'] .switch-knob {
   background: var(--ink);
 }
 
-.tip-switch[aria-checked='true'] .tip-knob::after {
+.switch[aria-checked='true'] .switch-knob::after {
   background: var(--signal);
   transform: translateX(1.125rem);
 }
 
-.tip-explain {
+.switch-explain {
   font-size: 0.875rem;
   font-weight: 400;
   color: var(--ink-soft);
@@ -1426,8 +1426,8 @@ button.danger:hover:not(:disabled) {
   .tree.open,
   .tree-twisty,
   .card-sheet::before,
-  .tip-knob,
-  .tip-knob::after {
+  .switch-knob,
+  .switch-knob::after {
     transition: none;
   }
 }

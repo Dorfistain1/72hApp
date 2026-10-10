@@ -200,6 +200,11 @@ describe('missing translations', () => {
       cs: { title: 'Zima', body: 'Oblékněte se.', keywords: [] },
       en: { title: 'Cold', body: ' ', keywords: [] },
     });
+    // Nor is one marked work in progress.
+    const marked = await writeCard(petr, {
+      cs: { title: 'Bouře', body: 'Zůstaňte uvnitř.', keywords: [] },
+      en: { title: 'Storm', body: 'Stay in', keywords: [], workInProgress: true },
+    });
     await writeAppText(petr, 'chat.send', { cs: 'Odeslat', en: 'Send', uk: 'Надіслати' });
     await writeAppText(petr, 'chat.stop', { cs: 'Zastavit', en: '' });
 
@@ -208,6 +213,7 @@ describe('missing translations', () => {
     const missing = (id: string) => tree.cards.flatMap((n) => (n.kind === 'card' && n.id === id ? [n.missing] : []))[0];
     expect(missing(both)).toEqual(['uk']);
     expect(missing(unfinished)).toEqual(['en', 'uk']);
+    expect(missing(marked)).toEqual(['en', 'uk']);
     expect(tree.appTexts.map((t) => [t.key, t.missing])).toEqual([
       ['chat.send', []],
       ['chat.stop', ['en', 'uk']],

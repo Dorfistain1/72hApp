@@ -173,6 +173,24 @@ describe('history', () => {
 });
 
 describe('differences between versions', () => {
+  it('shows a card version marked work in progress, and unmarked again', async () => {
+    const jana = await author();
+    const id = await addItem(jana, { type: 'card', folder: null, language: 'cs', title: 'Voda' });
+    const card = await loadCard(jana, id);
+    const plain = { title: 'Voda', body: 'Převař ji', keywords: [] };
+    await saveItem(jana, id, { ...card, versions: { cs: plain } });
+    await saveItem(jana, id, { ...card, versions: { cs: { ...plain, workInProgress: true } } });
+    await saveItem(jana, id, { ...card, versions: { cs: plain } });
+    const [unmarked, marked, first] = await itemHistory(jana, id);
+
+    expect(diffVersions(first.content, marked.content)).toEqual([
+      { field: 'Work in progress (cs)', lines: [{ kind: 'added', text: 'yes' }] },
+    ]);
+    expect(diffVersions(marked.content, unmarked.content)).toEqual([
+      { field: 'Work in progress (cs)', lines: [{ kind: 'removed', text: 'yes' }] },
+    ]);
+  });
+
   it('shows the changed fields of a card, with the body compared line by line', async () => {
     const jana = await author();
     const id = await addItem(jana, { type: 'card', folder: null, language: 'cs', title: 'Voda' });

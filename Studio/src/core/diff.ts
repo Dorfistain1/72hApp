@@ -49,6 +49,7 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
         ['Images', content.images.join('\n')],
         ...Object.entries(content.versions).flatMap(([language, v]): [string, string][] => [
           [`Title (${language})`, v.title],
+          ...(v.workInProgress ? [[`Work in progress (${language})`, 'yes'] as [string, string]] : []),
           [`Keywords (${language})`, v.keywords.join('\n')],
           [`Body (${language})`, v.body],
         ]),

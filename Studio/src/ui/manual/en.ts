@@ -92,6 +92,7 @@ export const en: Manual = {
             'If someone else has the same card open, the Studio says so above it. Agree who edits it.',
             'If someone saved the card after you opened it, your save stops and the Studio shows both versions. Keep yours, keep theirs, or combine them by hand.',
             'A card without a title in some language is unfinished in that language: the app does not get that language of it until it has one.',
+            'Still writing a language of the card? Switch on **Work in progress** before saving. It is saved and kept in history as usual, but the app and Releases do not get that language until you switch it off and save again.',
           ],
         },
       ],
@@ -174,7 +175,7 @@ export const en: Manual = {
         },
         { img: 'app-settings', alt: 'The app’s Answer settings', phone: true },
         {
-          note: 'A card that does not show up on the phone is probably unfinished (no title or body in that language): the Studio’s Dev app page lists what was left out.',
+          note: 'A card that does not show up on the phone is probably unfinished (no title or body in that language) or marked Work in progress: the Studio’s Dev app page lists what was left out.',
         },
       ],
     },

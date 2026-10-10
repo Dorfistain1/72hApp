@@ -181,6 +181,33 @@ describe('exporting the Draft for the dev app', () => {
     ]);
   });
 
+  it('leaves out a version marked work in progress, though it is finished, and says so', async () => {
+    const jana = await author();
+    await writeInstructions(jana);
+    const winter = await addItem(jana, { type: 'card', folder: null, language: 'cs', title: 'Zima' });
+    await editCard(jana, winter, (c) => ({
+      ...c,
+      versions: {
+        cs: { title: 'Zima', body: 'Oblékněte se do vrstev.', keywords: [] },
+        en: { title: 'Winter', body: 'Wear lay', keywords: [], workInProgress: true },
+      },
+    }));
+    const flood = await addItem(jana, { type: 'card', folder: null, language: 'cs', title: 'Povodeň' });
+    await editCard(jana, flood, (c) => ({
+      ...c,
+      versions: { cs: { title: 'Povodeň', body: 'Půl', keywords: [], workInProgress: true } },
+    }));
+
+    const result = await exportDraft(jana);
+
+    const { snapshot } = await draftAsTheAppSeesIt();
+    expect(validateSnapshot(snapshot)).toEqual([]);
+    expect(snapshot.cards.map((c) => [c.id, c.versions])).toEqual([
+      [winter, { cs: { title: 'Zima', body: 'Oblékněte se do vrstev.', keywords: [] } }],
+    ]);
+    expect(result.leftOut).toEqual(['Card "Povodeň": work in progress in cs', 'Card "Zima": work in progress in en']);
+  });
+
   it('lists every language the Draft uses', async () => {
     const jana = await author();
     await writeInstructions(jana);

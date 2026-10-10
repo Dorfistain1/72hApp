@@ -69,10 +69,12 @@ export function CardEditor({
   function editVersion(change: Partial<CardVersion>) {
     editor.edit((c) => {
       const { [language]: was, ...others } = c.versions;
-      const next = { ...EMPTY_VERSION, ...was, ...change };
-      // A translation started and wiped out again is no version at all.
-      const empty = !next.title.trim() && !next.body.trim() && next.keywords.length === 0;
-      return { ...c, versions: empty ? others : { ...others, [language]: next } };
+      const { workInProgress, ...next } = { ...EMPTY_VERSION, ...was, ...change };
+      // A translation started and wiped out again is no version at all, unless it is marked: rewriting it keeps the mark.
+      const empty = !next.title.trim() && !next.body.trim() && next.keywords.length === 0 && !workInProgress;
+      // Only a marked version carries the mark, so unmarking gives back the version as it was.
+      const version = workInProgress ? { ...next, workInProgress } : next;
+      return { ...c, versions: empty ? others : { ...others, [language]: version } };
     });
   }
 
@@ -107,16 +109,31 @@ export function CardEditor({
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
             <Keywords key={language} keywords={version.keywords} onChange={(keywords) => editVersion({ keywords })} />
+            {/* Per language; a version not started yet has nothing to hold back. */}
+            <button
+              type="button"
+              role="switch"
+              aria-checked={version.workInProgress === true}
+              className="switch"
+              disabled={!(language in card.versions)}
+              onClick={() => editVersion({ workInProgress: !version.workInProgress })}
+            >
+              <span className="switch-knob" aria-hidden="true" />
+              {t('studio.card.workInProgress')}
+              <span className="switch-explain">
+                {version.workInProgress ? t('studio.card.workInProgressOn') : t('studio.card.workInProgressOff')}
+              </span>
+            </button>
             <button
               type="button"
               role="switch"
               aria-checked={card.isTip}
-              className="tip-switch"
+              className="switch tip-switch"
               onClick={() => edit({ isTip: !card.isTip })}
             >
-              <span className="tip-knob" aria-hidden="true" />
+              <span className="switch-knob" aria-hidden="true" />
               {t('studio.card.tip')}
-              <span className="tip-explain">
+              <span className="switch-explain">
                 {card.isTip ? t('studio.card.tipOn') : t('studio.card.tipOff')}
               </span>
             </button>
@@ -173,6 +190,7 @@ function ReferenceSheet({ language, version }: { language: Language; version: Ca
         <>
           <h2 className="card-title">{version.title}</h2>
           {version.keywords.length > 0 && <p className="reference-keywords">{version.keywords.join(', ')}</p>}
+          {version.workInProgress && <p className="hint">{t('studio.card.workInProgressOn')}</p>}
           <BodyView key={version.body} markdown={version.body} />
         </>
       ) : (

@@ -93,6 +93,7 @@ export const cs: Manual = {
             'Má-li stejnou kartu otevřenou někdo jiný, Studio to napíše nad ni. Domluvte se, kdo ji upravuje.',
             'Uložil-li kartu někdo jiný potom, co jste ji otevřeli, vaše uložení se zastaví a Studio ukáže obě verze. Ponechte svou, jeho, nebo je ručně spojte.',
             'Karta bez názvu v nějakém jazyce je v tom jazyce nedokončená: aplikace ji v tom jazyce nedostane, dokud ho nemá.',
+            'Píšete jazyk karty ještě? Před uložením zapněte **Rozpracováno**. Uloží se a zůstane v historii jako obvykle, ale aplikace ani Release ten jazyk nedostanou, dokud to nevypnete a znovu neuložíte.',
           ],
         },
       ],
@@ -175,7 +176,7 @@ export const cs: Manual = {
         },
         { img: 'app-settings', alt: 'Nastavení odpovědí v aplikaci', phone: true },
         {
-          note: 'Neobjevila se karta v telefonu? Nejspíš je nedokončená (chybí název nebo text v tom jazyce): stránka Dev app ve Studiu vypisuje, co bylo vynecháno.',
+          note: 'Neobjevila se karta v telefonu? Nejspíš je nedokončená (chybí název nebo text v tom jazyce) nebo označená jako Rozpracováno: stránka Dev app ve Studiu vypisuje, co bylo vynecháno.',
         },
       ],
     },

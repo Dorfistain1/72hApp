@@ -24,6 +24,8 @@ export interface CardVersion {
   /** Markdown. */
   body: string;
   keywords: string[];
+  /** Saved and kept in history, but left out of the Draft the dev app Syncs and of Releases. */
+  workInProgress?: boolean;
 }
 
 /** A topic folder under Knowledge Cards. `parent` null: directly under Knowledge Cards. */
@@ -599,9 +601,12 @@ export function languagesOf(live: Item[]): LanguageSettings {
   return c?.type === 'languages' ? { languages: c.languages, fallback: c.fallback } : DEFAULT_LANGUAGES;
 }
 
-/** The `languages` a card has no finished version in: one with a title and a body. */
+/** The `languages` a card has no finished version in: one with a title and a body, not marked work in progress. */
 export function missingVersions(card: CardContent, languages: Language[]): Language[] {
-  return languages.filter((l) => !card.versions[l]?.title.trim() || !card.versions[l]?.body.trim());
+  return languages.filter((l) => {
+    const v = card.versions[l];
+    return !v?.title.trim() || !v.body.trim() || v.workInProgress === true;
+  });
 }
 
 /** The `languages` with no text among `texts`. */
