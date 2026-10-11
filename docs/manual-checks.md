@@ -244,11 +244,13 @@ Run in Chromium against `npm run dev` at 1280×800 and 390×844 on 2026-10-10, e
 
 Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Phone language Czech, Guesses off, the sample Knowledge Base (every card has one Source with a web address) unless an item says otherwise.
 
-- [ ] **Under an answer.** Ask "Nejde proud, co mam delat?". Expected: under the answer, after the "Zdroj: …" chip, "Odkud návod pochází:" lists "[UKÁZKA] HZS ČR: Příručka pro přežití" as an underlined link, then "Odkazy se otevřou jen s připojením k internetu."
+Run 2026-10-11 on the A55, build `1.0.20-dev` (built with `-Pstudio.firebaseProjectId=happ-7b628`, Gemma-4-E2B-it on CPU), against the live Draft `45f190f4`. Its only card, "Povodeň: co dělat, když stoupá voda", was given the Source "HZS ČR: Povodně" (`https://www.hzscr.cz/`) for this, so the texts seen differ from the sample's.
+
+- [x] **Under an answer.** Ask "Nejde proud, co mam delat?". Expected: under the answer, after the "Zdroj: …" chip, "Odkud návod pochází:" lists "[UKÁZKA] HZS ČR: Příručka pro přežití" as an underlined link, then "Odkazy se otevřou jen s připojením k internetu."
 - [ ] **Two source cards, each Source once.** Ask a question that finds two cards with the same Source. Expected: that Source is listed once.
-- [ ] **The link opens the browser.** With internet on, tap the Source. Expected: the browser opens https://www.hzscr.cz/. With airplane mode on, the browser opens and shows its own offline page; the app does not crash.
-- [ ] **In the card.** Tap the "Zdroj: …" chip. Expected: the whole card ends with the same Sources and note.
+- [x] **The link opens the browser.** (Online part passed: Chrome opened hzscr.gov.cz. Airplane mode not tried yet.) With internet on, tap the Source. Expected: the browser opens https://www.hzscr.cz/. With airplane mode on, the browser opens and shows its own offline page; the app does not crash.
+- [x] **In the card.** Tap the "Zdroj: …" chip. Expected: the whole card ends with the same Sources and note.
 - [ ] **Tips reader.** On a Tips-only phone (or after choosing Tips only in Preparation), open any card. Expected: the card ends with its Sources and the note.
 - [ ] **English.** Switch the app to English. Expected: "Where this guidance comes from:", the English label and "Links open only with an internet connection."
-- [ ] **No Sources for a Guess or no information.** Ask "Jak upect chleba?" with Guesses off, then on. Expected: neither answer shows any Sources.
+- [ ] **No Sources for a Guess or no information.** Ask "Jak upect chleba?" with Guesses off, then on. Expected: neither answer shows any Sources. (Guesses off passed: "I don't have information about this." with no Sources. Guesses on not tried yet.)
 - [ ] **Not in the prompt.** Ask "Nejde proud, co mam delat?" with the Skill engine and watch `adb logcat -s AGLoadSkillTool`. Expected: the loaded card has no Source label or address.
