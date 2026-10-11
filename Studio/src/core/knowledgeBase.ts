@@ -12,6 +12,7 @@ import {
 } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
 import { appTextRowsOf, studioTextsOf, type TextScope } from './builtInAppTexts';
+import { cardChecks, todayIso, type CardCheck } from './cardChecks';
 import { byCodePoint, type SnapshotCard, type SnapshotImage } from './snapshot';
 import type { Studio } from './studio';
 
@@ -43,6 +44,16 @@ export interface CardContent {
   /** Image ids, in display order. */
   images: string[];
   versions: Record<Language, CardVersion>;
+  /** Where the card's guidance comes from, in display order. Absent on cards saved before the Studio had Sources. */
+  sources?: CardSource[];
+  /** `YYYY-MM-DD`: when an Author last checked the card's facts against its Sources. Set by hand, never by saving. */
+  verifiedOn?: string | null;
+}
+
+/** One Source of a card: a label per language, translated like the card, and a web address ('' for none). */
+export interface CardSource {
+  label: Record<Language, string>;
+  url: string;
 }
 
 /** The Assistant's instructions, per language: one fixed item. */
@@ -111,6 +122,8 @@ export type TreeNode =
       title: string;
       /** The languages the card has no finished version in (a title and a body), in the languages' order. */
       missing: Language[];
+      /** What is left to check: a Source, a recent Verified on date. */
+      checks: CardCheck[];
     };
 
 /** An image as the Images section lists it. */
@@ -503,7 +516,7 @@ async function memberNames(studio: Studio): Promise<Map<string, string>> {
 }
 
 /** The current Draft, arranged as the tree's sections. Deleted items are left out. */
-export async function loadKnowledgeBase(studio: Studio, studioLanguage: Language | null = null): Promise<KnowledgeBaseTree> {
+export async function loadKnowledgeBase(studio: Studio, studioLanguage: Language | null = null, today = todayIso()): Promise<KnowledgeBaseTree> {
   const live = await liveItems(studio);
   const languages = languagesOf(live);
   const appTexts = live
@@ -514,7 +527,7 @@ export async function loadKnowledgeBase(studio: Studio, studioLanguage: Language
     )
     .sort((a, b) => a.key.localeCompare(b.key));
   return {
-    cards: children(live, null, { studioLanguage, languages }),
+    cards: children(live, null, { studioLanguage, languages }, today),
     images: imageNodes(live),
     imageTree: imageTreeOf(live),
     assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
@@ -642,8 +655,9 @@ export function cardsOf(live: Item[]): DraftCard[] {
   return live.flatMap((i) => {
     const c = i.content;
     if (c.type !== 'card') return [];
-    // The Studio cannot edit Sources or Verified on yet.
-    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images.filter((m) => images.has(m)), sources: [], versions: c.versions }];
+    const sources = (c.sources ?? []).map((s) => ({ label: s.label, ...(s.url.trim() ? { url: s.url.trim() } : {}) }));
+    const verifiedOn = c.verifiedOn ? { verifiedOn: c.verifiedOn } : {};
+    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images.filter((m) => images.has(m)), sources, ...verifiedOn, versions: c.versions }];
   });
 }
 
@@ -773,15 +787,21 @@ export async function liveItems(studio: Studio): Promise<Item[]> {
 }
 
 /** Folders first, then cards; each alphabetically. */
-function children(live: Item[], parent: string | null, names: CardNames): TreeNode[] {
+function children(live: Item[], parent: string | null, names: CardNames, today: string): TreeNode[] {
   const folders: TreeNode[] = [];
   const cards: TreeNode[] = [];
   for (const item of live) {
     const c = item.content;
     if (c.type === 'folder' && c.parent === parent) {
-      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id, names) });
+      folders.push({ kind: 'folder', id: item.id, name: c.name, children: children(live, item.id, names, today) });
     } else if (c.type === 'card' && c.folder === parent) {
-      cards.push({ kind: 'card', id: item.id, title: cardTitle(c, names) ?? item.id, missing: missingVersions(c, names.languages.languages) });
+      cards.push({
+        kind: 'card',
+        id: item.id,
+        title: cardTitle(c, names) ?? item.id,
+        missing: missingVersions(c, names.languages.languages),
+        checks: cardChecks(c, today),
+      });
     }
   }
   const label = (n: TreeNode) => (n.kind === 'folder' ? n.name : n.title);

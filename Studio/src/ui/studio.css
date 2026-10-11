@@ -1765,6 +1765,31 @@ textarea.card-title:focus-visible {
   background: var(--missing-wash);
 }
 
+/* What is left to check on a card: a Source, a recent Verified on date. Outlined, so it reads apart from a missing language. */
+.tree-check {
+  display: inline-block;
+  margin-left: 0.375rem;
+  padding: 0 0.375rem;
+  border: 1px solid currentColor;
+  border-radius: var(--r-round);
+  color: var(--missing);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  vertical-align: 0.0625rem;
+}
+
+.tree-filter {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 0.25rem 0.25rem;
+}
+
+.tree-add[aria-pressed='true'] {
+  background: var(--blue-wash);
+  color: var(--blue-deep);
+}
+
 .tree-missing {
   display: inline-block;
   margin-left: 0.5rem;
@@ -3256,4 +3281,87 @@ textarea.translate-target[readonly] {
   .switch-knob::after {
     transition: none;
   }
+}
+
+/* A card's Sources and Verified on date, in the settings. */
+.card-sources {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.card-sources > .item-label {
+  padding: 0;
+  margin: 0 0 0.25rem;
+}
+
+.card-sources .hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.8125rem;
+}
+
+.card-sources ol {
+  list-style: none;
+  margin: 0 0 0.625rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.card-source {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-control);
+}
+
+.card-source label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  font-size: 0.8125rem;
+  color: var(--ink-soft);
+}
+
+.card-source input {
+  width: 100%;
+  min-height: 2rem;
+  border-color: var(--rule);
+  background: var(--field);
+  font-size: 0.875rem;
+  color: var(--ink);
+}
+
+.card-source-others {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--ink-faint);
+  overflow-wrap: anywhere;
+}
+
+.card-source .card-image-actions {
+  justify-content: flex-end;
+}
+
+.card-verified-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.card-verified .hint {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+}
+
+.card-check {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--missing);
 }

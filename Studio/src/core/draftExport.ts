@@ -2,7 +2,7 @@ import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/f
 import { listMembers, memberName } from './access';
 import { textScope } from './builtInAppTexts';
 import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, type DraftCard, type Item, type Language } from './knowledgeBase';
-import { byCodePoint, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard } from './snapshot';
+import { byCodePoint, isWebAddress, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard, type SnapshotSource } from './snapshot';
 import type { Studio } from './studio';
 
 /** Firestore keeps at most 1 MiB per document; the snapshot shares it with a few small fields. */
@@ -56,7 +56,7 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
 
   const cards = cardsOf(live).flatMap((card) => {
     const finished = finishedVersions(card, leftOut);
-    return Object.keys(finished).length === 0 ? [] : [{ ...card, versions: finished }];
+    return Object.keys(finished).length === 0 ? [] : [{ ...card, sources: finishedSources(card, leftOut), versions: finished }];
   });
 
   const images = imagesOf(live).map((image) => ({ ...image, description: filled(image.description) }));
@@ -148,7 +148,7 @@ function draftDoc(studio: Studio) {
 
 /** The card's versions the contract accepts; each unfinished or work-in-progress one is listed in `leftOut`. */
 function finishedVersions(card: DraftCard, leftOut: string[]): SnapshotCard['versions'] {
-  const title = Object.values(card.versions).find((v) => v.title.trim())?.title ?? card.id;
+  const title = draftTitle(card);
   const finished: SnapshotCard['versions'] = {};
   for (const [language, v] of Object.entries(card.versions).sort(([a], [b]) => byCodePoint(a, b))) {
     if (!v.title.trim()) leftOut.push(`Card "${title}": no title in ${language}`);
@@ -160,6 +160,32 @@ function finishedVersions(card: DraftCard, leftOut: string[]): SnapshotCard['ver
   }
   if (Object.keys(card.versions).length === 0) leftOut.push(`Card "${title}": no text in any language`);
   return finished;
+}
+
+/**
+ * The card's Sources the contract accepts, blank labels dropped. A Source with no label at all is left out,
+ * and so is an address that is not http(s) (the Source stays); each is listed in `leftOut`.
+ */
+function finishedSources(card: DraftCard, leftOut: string[]): SnapshotSource[] {
+  const title = draftTitle(card);
+  return card.sources.flatMap((s) => {
+    const label = filled(s.label);
+    const named = Object.values(label)[0];
+    if (named === undefined) {
+      leftOut.push(`Card "${title}": a Source with no label`);
+      return [];
+    }
+    if (s.url && !isWebAddress(s.url)) {
+      leftOut.push(`Card "${title}": Source "${named}" has no http(s) address`);
+      return [{ label }];
+    }
+    return [{ label, ...(s.url ? { url: s.url } : {}) }];
+  });
+}
+
+/** A card named in `leftOut`: its first title. */
+function draftTitle(card: DraftCard): string {
+  return Object.values(card.versions).find((v) => v.title.trim())?.title ?? card.id;
 }
 
 /** The texts that are not blank, by language. */

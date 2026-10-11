@@ -1,9 +1,11 @@
 import { useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
 import {
   addItem,
+  cardsToCheck,
   imageItemId,
   IMAGES_ON_NO_CARD,
   moveItem,
+  type CardCheck,
   type EditingMember,
   type ImageTreeNode,
   type KnowledgeBaseTree,
@@ -84,6 +86,8 @@ export function Sidebar({
   const t = useT();
   const folders = useCollapsed();
   const [creating, setCreating] = useState<Creating | null>(null);
+  /** Only the cards with no Source or not verified for long, every folder leading to them open. */
+  const [toCheck, setToCheck] = useState(false);
   const selected = selection.kind === 'item' ? selection.id : null;
 
   /** New items go into the open folder, or beside the open card. */
@@ -91,6 +95,8 @@ export function Sidebar({
     const parent = selected === null ? null : (placeOf(tree.cards, selected) ?? null);
     if (parent !== null) folders.expand(parent);
     folders.expand('section:cards');
+    // The new item's folder may be filtered out of the tree.
+    setToCheck(false);
     setCreating({ kind, parent });
   }
 
@@ -105,13 +111,15 @@ export function Sidebar({
     actions.added(kind, id);
   }
 
+  const cardNodes = toCheck ? cardsToCheck(tree.cards) : tree.cards;
   const cards = (
     <CardNodes
-      nodes={tree.cards}
+      nodes={cardNodes}
       parent={null}
       selected={selected}
       editing={editing}
-      folders={folders}
+      // Filtered, every folder stays open: opening and closing them would only change what the whole tree shows later.
+      folders={toCheck ? { isOpen: () => true, toggle: () => {}, expand: () => {} } : folders}
       creating={creating}
       onCreate={create}
       onCancelCreate={() => setCreating(null)}
@@ -137,7 +145,15 @@ export function Sidebar({
           </>
         }
       >
+        {(tree.cards.length > 0 || toCheck) && (
+          <div className="tree-filter">
+            <button type="button" className="tree-add" aria-pressed={toCheck} title={t('studio.tree.toCheckTitle')} onClick={() => setToCheck(!toCheck)}>
+              {toCheck ? t('studio.tree.showAll') : t('studio.tree.toCheck')}
+            </button>
+          </div>
+        )}
         {tree.cards.length === 0 && !creating && <p className="hint tree-empty">{t('studio.tree.noCards')}</p>}
+        {toCheck && tree.cards.length > 0 && cardNodes.length === 0 && <p className="hint tree-empty">{t('studio.tree.nothingToCheck')}</p>}
         {cards}
       </Section>
 
@@ -358,6 +374,7 @@ function CardNodes({
               <TreeLink id={n.id} selected={selected} editors={editing(n.id)} onOpen={(id) => actions.open('card', id)} dragFrom={parent}>
                 {n.title}
                 <Missing languages={n.missing} />
+                <Checks checks={n.checks} />
               </TreeLink>
             </Row>
           </li>
@@ -567,6 +584,19 @@ function Missing({ languages }: { languages: Language[] }) {
       <span className="visually-hidden">{t('studio.shell.notTranslatedAfter', { languages: names })}</span>
     </span>
   );
+}
+
+/** After a card in the tree: what is left to check on it. */
+function Checks({ checks }: { checks: CardCheck[] }) {
+  const t = useT();
+  const label = { noSource: t('studio.tree.checkNoSource'), notVerified: t('studio.tree.checkNotVerified') };
+  const title = { noSource: t('studio.tree.checkNoSourceTitle'), notVerified: t('studio.tree.checkNotVerifiedTitle') };
+  return checks.map((c) => (
+    <span key={c} className="tree-check" title={title[c]}>
+      <span aria-hidden="true">{label[c]}</span>
+      <span className="visually-hidden">, {title[c]}</span>
+    </span>
+  ));
 }
 
 function TreeLink({

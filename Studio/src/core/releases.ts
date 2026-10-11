@@ -11,6 +11,7 @@ import {
   type Timestamp,
 } from 'firebase/firestore';
 import { listMembers, memberName, requirePublisher } from './access';
+import { releaseChecks, todayIso, type ReleaseCheck } from './cardChecks';
 import { DraftNotReadyError, MAX_SNAPSHOT_BYTES, snapshotOf } from './draftExport';
 import { liveItems, type HistoryAction, type Item, type ItemContent } from './knowledgeBase';
 import { byCodePoint, canonicalJson, type Snapshot, type SnapshotCard } from './snapshot';
@@ -35,6 +36,8 @@ export interface ReleasePreview {
   changes: string[];
   /** Unfinished work the Release leaves out, as in the dev app's Draft. */
   leftOut: string[];
+  /** Its cards with no Source or not verified for a long time; they never stop the Release. */
+  checks: ReleaseCheck[];
 }
 
 /** The Draft holds nothing new since the previous Release. */
@@ -83,12 +86,13 @@ interface Prepared {
   live: Item[];
 }
 
-async function prepare(studio: Studio): Promise<Prepared> {
+async function prepare(studio: Studio, today = todayIso()): Promise<Prepared> {
   const [live, latest] = await Promise.all([liveItems(studio), getDoc(latestDoc(studio))]);
   const previous = latest.exists() ? (JSON.parse(latest.data().snapshot) as Snapshot) : null;
   const number = (previous?.releaseNumber ?? 0) + 1;
   const { snapshot, leftOut } = await snapshotOf(live, number);
-  return { preview: { number, hash: snapshot.hash, changes: releaseChanges(previous, snapshot), leftOut }, snapshot, live };
+  const preview = { number, hash: snapshot.hash, changes: releaseChanges(previous, snapshot), leftOut, checks: releaseChecks(snapshot, today) };
+  return { preview, snapshot, live };
 }
 
 /** What cutting a Release now would release, and what changed since the previous one. */

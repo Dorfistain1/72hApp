@@ -121,6 +121,32 @@ export const cs: Manual = {
       ],
     },
     {
+      id: 'sources',
+      title: 'Zdroje a Ověřeno dne',
+      blocks: [
+        {
+          p: 'Každá karta má říkat, odkud její rady pocházejí. V části **Zdroje** v panelu vedle karty klikněte na **Přidat zdroj** a napište jeho název, např. „HZS ČR: Příručka pro přežití“, a webovou adresu, pokud ji má. Název se překládá jako karta: přepněte jazyk karty a napište ho v jiném jazyce. Šipkami dejte nejdůležitější zdroj na první místo.',
+        },
+        {
+          p: 'Aplikace ukáže zdroje pod odpovědí, která kartu použila, a webová adresa se otevře, když je telefon online. Asistent je nikdy nečte, takže zdroj nemůže změnit, co říká.',
+        },
+        {
+          p: '**Ověřeno dne** je den, kdy jste naposledy porovnali údaje na kartě s jejími zdroji. Po takové kontrole klikněte na **Ověřeno dnes** a uložte. Samotné uložení datum nemění.',
+        },
+        {
+          list: [
+            'Kontrola znamená přečíst kartu vedle jejích zdrojů a potvrdit, že každý údaj, číslo a krok s nimi stále souhlasí.',
+            'Oprava překlepu, přeformulování nebo překlad kontrola není: datum nechte, jak je.',
+            'Změnil se zdroj? Nejdřív upravte kartu, potom ji označte jako ověřenou.',
+          ],
+        },
+        {
+          p: 'Strom označí kartu **bez zdroje** nebo **neověřeno** (vůbec, nebo déle než 12 měsíců). **Ke kontrole** vedle Znalostních karet ukáže jen tyto karty; **Ukázat vše** vrátí celý strom.',
+        },
+        { note: 'Žádné z označení Release nezastaví, ale kartě, která nic necituje, město ani IZS těžko uvěří.' },
+      ],
+    },
+    {
       id: 'images',
       title: 'Obrázky',
       blocks: [
@@ -230,6 +256,9 @@ export const cs: Manual = {
         },
         {
           p: 'U Starších Releasů vrátí **Vrátit Draft do tohoto stavu** celý Draft do stavu toho Releasu. Žádný Release se tím nemění; mají-li to Občané dostat, vydejte potom nový.',
+        },
+        {
+          p: 'Před vydáním se podívejte na karty ke kontrole: bez zdroje, nebo neověřené déle než 12 měsíců. Release nikdy nezastaví, ale požádejte jejich Autory, ať je brzy zkontrolují.',
         },
       ],
     },

@@ -1,11 +1,25 @@
 import { useCallback, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { allLanguages, missingVersions, type CardContent, type CardVersion, type ImageNode, type ItemContent, type Language, type LanguageSettings } from '../core';
+import {
+  allLanguages,
+  cardChecks,
+  isWebAddress,
+  missingVersions,
+  todayIso,
+  withText,
+  type CardContent,
+  type CardSource,
+  type CardVersion,
+  type ImageNode,
+  type ItemContent,
+  type Language,
+  type LanguageSettings,
+} from '../core';
 import { BodyEditor, BodyView } from './BodyEditor';
 import { CardImages } from './CardImages';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
-import { languageName } from './format';
+import { formatDay, languageName } from './format';
 import { LanguageBar } from './LanguageBar';
 import { useScrollDock, useWidth } from './dock';
 import { useT, type T } from './texts';
@@ -16,6 +30,21 @@ const isCard = (c: ItemContent): c is CardContent => c.type === 'card';
 function needsTitle(card: CardContent, t: T): string | null {
   const untitled = Object.entries(card.versions).find(([, v]) => v.title.trim() === '');
   return untitled ? t('studio.card.needsTitle', { language: languageName(untitled[0]) }) : null;
+}
+
+/** A Verified on date is a day that has been: not in the future, nor a year half typed. */
+function verifiedOnProblem(card: CardContent, t: T): string | null {
+  const day = card.verifiedOn;
+  return day && (day > todayIso() || day < '2000-01-01') ? t('studio.card.verifiedOnInvalid') : null;
+}
+
+/** Each Source needs a label in some language; its web address, when there is one, must be http(s). */
+function sourceProblem(card: CardContent, t: T): string | null {
+  for (const [i, s] of (card.sources ?? []).entries()) {
+    if (!Object.values(s.label).some((l) => l.trim())) return t('studio.card.sourceNeedsLabel', { number: i + 1 });
+    if (s.url.trim() && !isWebAddress(s.url.trim())) return t('studio.card.sourceBadUrl', { number: i + 1 });
+  }
+  return null;
 }
 
 const EMPTY_VERSION: CardVersion = { title: '', body: '', keywords: [] };
@@ -51,7 +80,7 @@ export function CardEditor({
   onImagesChanged: () => Promise<void>;
 }) {
   const t = useT();
-  const validate = useCallback((card: CardContent) => needsTitle(card, t), [t]);
+  const validate = useCallback((card: CardContent) => needsTitle(card, t) ?? sourceProblem(card, t) ?? verifiedOnProblem(card, t), [t]);
   const editor = useItemEditor({ id, accepts: isCard, validate, onSaved, onDeleted, onDirtyChange });
   const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
   const [chosen, setChosen] = useState<Language | null>(null);
@@ -173,6 +202,8 @@ export function CardEditor({
         onChange={(attached) => edit({ images: attached })}
         onImagesChanged={onImagesChanged}
       />
+      <Sources sources={card.sources ?? []} language={language} onChange={(sources) => edit({ sources })} />
+      <VerifiedOn card={card} onChange={(verifiedOn) => edit({ verifiedOn })} />
       <button
         type="button"
         className="danger card-delete"
@@ -419,6 +450,111 @@ function Keywords({ keywords, onChange }: { keywords: string[]; onChange: (keywo
           />
         </li>
       </ul>
+    </div>
+  );
+}
+
+/** Where the card's guidance comes from: a label per language, edited in the card's language, and an optional web address. */
+function Sources({ sources, language, onChange }: { sources: CardSource[]; language: Language; onChange: (sources: CardSource[]) => void }) {
+  const t = useT();
+  // A key per row that moves with its Source, so focus stays with the Source when rows move or go.
+  const keys = useRef<number[]>([]);
+  const nextKey = useRef(0);
+  while (keys.current.length < sources.length) keys.current.push(nextKey.current++);
+  keys.current.length = sources.length;
+  const change = (i: number, source: CardSource) => onChange(sources.map((s, j) => (j === i ? source : s)));
+  const swap = (i: number, j: number) => {
+    const next = [...sources];
+    [next[i], next[j]] = [next[j], next[i]];
+    [keys.current[i], keys.current[j]] = [keys.current[j], keys.current[i]];
+    onChange(next);
+  };
+  const remove = (i: number) => {
+    keys.current.splice(i, 1);
+    onChange(sources.filter((_, j) => j !== i));
+  };
+  return (
+    <fieldset className="card-setting card-sources">
+      <legend className="item-label">{t('studio.card.sources')}</legend>
+      <p className="hint">{t('studio.card.sourcesHint')}</p>
+      {sources.length === 0 ? (
+        <p className="card-check">{t('studio.card.noSources')}</p>
+      ) : (
+        <ol>
+          {sources.map((s, i) => {
+            const number = i + 1;
+            // The label in the card's other languages, to translate from.
+            const others = Object.entries(s.label).filter(([l, text]) => l !== language && text.trim());
+            return (
+              <li key={keys.current[i]} className="card-source">
+                <label>
+                  <span>{t('studio.card.sourceLabel', { language: languageName(language) })}</span>
+                  <input
+                    lang={language}
+                    value={s.label[language] ?? ''}
+                    placeholder={others[0]?.[1]}
+                    onChange={(e) => change(i, { ...s, label: withText(s.label, language, e.target.value) })}
+                  />
+                </label>
+                {others.length > 0 && <p className="card-source-others">{others.map(([l, text]) => `${l}: ${text}`).join(' · ')}</p>}
+                <label>
+                  <span>{t('studio.card.sourceUrl')}</span>
+                  <input type="url" value={s.url} placeholder="https://" onChange={(e) => change(i, { ...s, url: e.target.value })} />
+                </label>
+                <div className="card-image-actions">
+                  <button type="button" aria-label={t('studio.card.moveSourceUp', { number })} disabled={i === 0} onClick={() => swap(i, i - 1)}>
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={t('studio.card.moveSourceDown', { number })}
+                    disabled={i === sources.length - 1}
+                    onClick={() => swap(i, i + 1)}
+                  >
+                    ↓
+                  </button>
+                  <button type="button" aria-label={t('studio.card.removeSource', { number })} onClick={() => remove(i)}>
+                    ×
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      <div>
+        <button type="button" onClick={() => onChange([...sources, { label: {}, url: '' }])}>
+          {t('studio.card.addSource')}
+        </button>
+      </div>
+    </fieldset>
+  );
+}
+
+/** The day the card's facts were last checked against its Sources: set by the Author, never by saving. */
+function VerifiedOn({ card, onChange }: { card: CardContent; onChange: (verifiedOn: string | null) => void }) {
+  const t = useT();
+  const today = todayIso();
+  const verifiedOn = card.verifiedOn ?? null;
+  const stale = verifiedOn !== null && cardChecks(card, today).includes('notVerified');
+  return (
+    <div className="card-setting card-verified">
+      <label className="item-label" htmlFor="card-verified-on">
+        {t('studio.card.verifiedOn')}
+      </label>
+      <div className="card-verified-row">
+        <input id="card-verified-on" type="date" value={verifiedOn ?? ''} max={today} onChange={(e) => onChange(e.target.value || null)} />
+        <button type="button" disabled={verifiedOn === today} onClick={() => onChange(today)}>
+          {t('studio.card.verifiedToday')}
+        </button>
+      </div>
+      {verifiedOn === null && <p className="card-check">{t('studio.card.neverVerified')}</p>}
+      {stale && (
+        <p className="card-check">
+          {formatDay(verifiedOn)}: {t('studio.card.verifiedLongAgo')}
+        </p>
+      )}
+      <p className="hint">{t('studio.card.verifiedOnHint')}</p>
     </div>
   );
 }

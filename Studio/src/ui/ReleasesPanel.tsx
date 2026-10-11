@@ -7,10 +7,11 @@ import {
   rollBackDraft,
   shortHash,
   type Release,
+  type ReleaseCheck,
   type ReleasePreview,
 } from '../core';
 import { studio } from '../firebase';
-import { when } from './format';
+import { formatDay, when } from './format';
 import { useT } from './texts';
 
 /**
@@ -123,6 +124,18 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
               </ul>
             </>
           )}
+          {preview.checks.length > 0 && (
+            <>
+              <p className="hint">{t('studio.publisher.releases.checks')}</p>
+              <ul>
+                {preview.checks.map((c) => (
+                  <li key={c.id}>
+                    <CheckLine check={c} />
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <button className="primary" disabled={busy} onClick={() => cut(preview)}>
             {t('studio.publisher.releases.cut', { number: preview.number })}
           </button>
@@ -150,5 +163,22 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
         ))}
       </ol>
     </section>
+  );
+}
+
+/** A card to check, e.g. `Water: no Source, last verified 1 Mar 2024`. */
+function CheckLine({ check }: { check: ReleaseCheck }) {
+  const t = useT();
+  const what = check.checks.map((c) =>
+    c === 'noSource'
+      ? t('studio.tree.checkNoSource')
+      : check.verifiedOn
+        ? t('studio.publisher.releases.lastVerified', { date: formatDay(check.verifiedOn) })
+        : t('studio.tree.checkNotVerified'),
+  );
+  return (
+    <>
+      <strong>{check.title}</strong>: {what.join(', ')}
+    </>
   );
 }

@@ -1,6 +1,14 @@
 /** When something was saved or deleted, as history and the deleted-items list show it. */
 export const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 
+/** A calendar day, e.g. a card's Verified on date. */
+const days = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** `YYYY-MM-DD` as the Studio shows a day. */
+export function formatDay(day: string): string {
+  return days.format(new Date(`${day}T00:00:00Z`));
+}
+
 let languageNames = displayNames('en');
 
 function displayNames(language: string): Intl.DisplayNames {

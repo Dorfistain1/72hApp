@@ -120,6 +120,32 @@ export const en: Manual = {
       ],
     },
     {
+      id: 'sources',
+      title: 'Sources and Verified on',
+      blocks: [
+        {
+          p: 'Every card should say where its guidance comes from. Under **Sources** in the panel beside the card, click **Add a Source** and give it a label, e.g. “HZS ČR: Příručka pro přežití”, and its web address if it has one. The label is translated like the card: switch the card’s language to write it in another one. Use the arrows to put the most important Source first.',
+        },
+        {
+          p: 'The app shows the Sources under an answer that used the card, and the web address opens when the phone is online. The Assistant never reads them, so a Source cannot change what it says.',
+        },
+        {
+          p: '**Verified on** is the day you last checked the card’s facts against its Sources. Click **Verified today** after such a check, then save. Saving does not change the date by itself.',
+        },
+        {
+          list: [
+            'A check means reading the card next to its Sources and confirming that every fact, number and step still matches them.',
+            'Fixing a typo, rewording or translating is not a check: leave the date as it is.',
+            'A Source that changed? Update the card first, then mark it verified.',
+          ],
+        },
+        {
+          p: 'The tree marks a card with **no Source** or **not verified** (never, or not for over 12 months). **To check** next to Knowledge Cards lists only those cards; **Show all** brings the whole tree back.',
+        },
+        { note: 'Neither mark stops a Release, but a card that cites nothing is hard for the city or IZS to trust.' },
+      ],
+    },
+    {
       id: 'images',
       title: 'Images',
       blocks: [
@@ -229,6 +255,9 @@ export const en: Manual = {
         },
         {
           p: 'Under Earlier Releases, **Roll the Draft back to this** puts the whole Draft back as it was in that Release. It does not change any Release; cut a new one afterwards if Citizens should get it.',
+        },
+        {
+          p: 'Before cutting, look at the cards to check: those with no Source, or not verified for over 12 months. They never stop the Release, but ask their Authors to check them soon.',
         },
       ],
     },

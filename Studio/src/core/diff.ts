@@ -1,4 +1,4 @@
-import type { ItemContent } from './knowledgeBase';
+import type { CardSource, ItemContent } from './knowledgeBase';
 
 /** One line of a field's difference between two versions. */
 export interface DiffLine {
@@ -47,6 +47,9 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
         ['Folder', folder(content.folder)],
         ['Tip', content.isTip ? 'yes' : 'no'],
         ['Images', content.images.join('\n')],
+        // One line per Source, so adding, removing and reordering show line by line.
+        ['Sources', (content.sources ?? []).map(sourceLine).join('\n')],
+        ['Verified on', content.verifiedOn ?? ''],
         ...Object.entries(content.versions).flatMap(([language, v]): [string, string][] => [
           [`Title (${language})`, v.title],
           ...(v.workInProgress ? [[`Work in progress (${language})`, 'yes'] as [string, string]] : []),
@@ -73,6 +76,11 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
         ['Fallback Language', content.fallback],
       ];
   }
+}
+
+/** A Source as one line: its label per language, then its web address. */
+function sourceLine(source: CardSource): string {
+  return [...Object.entries(source.label).map(([language, label]) => `${language}: ${label}`), ...(source.url ? [source.url] : [])].join(' · ');
 }
 
 function lines(text: string): string[] {

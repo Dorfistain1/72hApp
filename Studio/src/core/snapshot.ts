@@ -363,6 +363,11 @@ function checkRules(s: Wire): string[] {
   return errors;
 }
 
+/** Whether the contract accepts `text` as a web address: http(s), no spaces. */
+export function isWebAddress(text: string): boolean {
+  return URL.test(text);
+}
+
 /** `YYYY-MM-DD`, a day that exists. */
 function isDate(text: string): boolean {
   if (!DATE.test(text)) return false;

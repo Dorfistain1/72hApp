@@ -90,9 +90,23 @@ describe('the Knowledge Base tree', () => {
         kind: 'folder',
         id: blackout,
         name: 'Blackout',
-        children: [{ kind: 'card', id: card, title: 'No electricity', missing: ['cs', 'en'] }],
+        children: [{ kind: 'card', id: card, title: 'No electricity', missing: ['cs', 'en'], checks: ['noSource', 'notVerified'] }],
       },
     ]);
+  });
+
+  it('marks a card no longer once it has a Source and was verified, and keeps the date through later saves', async () => {
+    const jana = await author();
+    const id = await addItem(jana, { type: 'card', folder: null, language: 'en', title: 'Water' });
+    const card = await loadCard(jana, id);
+    const sources = [{ label: { en: 'HZS ČR handbook' }, url: 'https://www.hzscr.cz' }];
+    await saveItem(jana, id, { ...card, sources, verifiedOn: '2026-10-01' });
+    const verified = await loadCard(jana, id);
+    await saveItem(jana, id, { ...verified, versions: { en: { title: 'Water', body: 'Boil it.', keywords: [] } } });
+
+    expect((await loadCard(jana, id)).verifiedOn).toBe('2026-10-01');
+    expect((await loadKnowledgeBase(jana, null, '2026-10-11')).cards).toEqual([{ kind: 'card', id, title: 'Water', missing: ['cs'], checks: [] }]);
+    expect((await loadKnowledgeBase(jana, null, '2027-10-02')).cards[0]).toMatchObject({ checks: ['notVerified'] });
   });
 
   it('names a card in the Studio language, else the Fallback Language, whichever language was saved last', async () => {
@@ -402,7 +416,7 @@ describe('deleting', () => {
 
     await restoreVersion(jana, id, 2);
 
-    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Water', missing: ['cs', 'en'] }]);
+    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Water', missing: ['cs', 'en'], checks: ['noSource', 'notVerified'] }]);
     expect(await deletedItems(jana)).toEqual([]);
   });
 
@@ -415,7 +429,7 @@ describe('deleting', () => {
 
     await restoreVersion(jana, id, 2);
 
-    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Candles', missing: ['cs', 'en'] }]);
+    expect((await loadKnowledgeBase(jana)).cards).toEqual([{ kind: 'card', id, title: 'Candles', missing: ['cs', 'en'], checks: ['noSource', 'notVerified'] }]);
   });
 
   it('refuses to delete a topic folder that still holds cards or folders', async () => {
@@ -450,7 +464,7 @@ describe('organising the tree', () => {
         id: blackout,
         name: 'Power cut',
         children: [
-          { kind: 'folder', id: water, name: 'Water', children: [{ kind: 'card', id: card, title: 'Boil water', missing: ['cs', 'en'] }] },
+          { kind: 'folder', id: water, name: 'Water', children: [{ kind: 'card', id: card, title: 'Boil water', missing: ['cs', 'en'], checks: ['noSource', 'notVerified'] }] },
         ],
       },
     ]);
