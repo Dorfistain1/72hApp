@@ -38,6 +38,7 @@ import cz.app72h.asistent.core.UrlHttp
 import cz.app72h.asistent.core.citizenLanguage
 import cz.app72h.asistent.core.loadSnapshot
 import cz.app72h.asistent.core.prefersSynced
+import cz.app72h.asistent.core.withBuiltInAppTexts
 import cz.app72h.asistent.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -108,6 +109,10 @@ constructor(
 
   val knowledgeBase: KnowledgeBase
     get() = activeSynced?.knowledgeBase ?: bundled
+
+  /** [knowledgeBase] for the Assistant: with the app's own wording for App Texts it lacks. */
+  fun answerKnowledgeBase(knowledgeBase: KnowledgeBase): KnowledgeBase =
+    knowledgeBase.withBuiltInAppTexts(sample)
 
   /** Decodes the image with [imageId]; null if it is missing or unreadable. */
   fun loadImage(imageId: String): ImageBitmap? =

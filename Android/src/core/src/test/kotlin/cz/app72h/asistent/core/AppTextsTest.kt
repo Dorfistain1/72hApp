@@ -92,4 +92,27 @@ class AppTextsTest {
       AppTexts(builtIn, builtIn, "en").text("answer.source", "title" to "{title}"),
     )
   }
+
+  @Test
+  fun theAssistantGetsTheBuiltInTextsTheActiveKnowledgeBaseLacks() {
+    val kb = active.withBuiltInAppTexts(builtIn)
+
+    assertEquals("Kopírovat", kb.appText("chat.copy", "cs")?.value)
+    // A text the active Knowledge Base has stays as it is there, even in fewer languages.
+    assertEquals("Poslat", kb.appText("chat.send", "cs")?.value)
+    assertEquals("Source: {title}", kb.appText("answer.source", "cs")?.value)
+  }
+
+  @Test
+  fun aDraftWithoutTheNoInformationTextGetsItFromTheAppInTheCitizensLanguage() {
+    val draft = testKnowledgeBase().copy(appTexts = emptyMap())
+    val llm = FakeSkillLlm(loads = emptyList(), reply = listOf("Upeč ho."))
+
+    val answer = runSuspend {
+      SkillAssistant(draft.withBuiltInAppTexts(testKnowledgeBase()), llm)
+        .answer("Jak upéct chleba?", emptyList(), AnswerSettings(citizenLanguage = "cs"))
+    }
+
+    assertEquals("K tomu nemám informace.", answer.text)
+  }
 }

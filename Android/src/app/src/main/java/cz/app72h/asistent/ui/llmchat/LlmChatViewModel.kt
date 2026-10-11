@@ -117,7 +117,10 @@ open class LlmChatViewModelBase(
         it is Model.InitializationStatus.Initialized || it is Model.InitializationStatus.Failed
       }
 
-      val knowledgeBase = knowledgeBaseRepository.knowledgeBase
+      // The card search is made for the Knowledge Base itself; the Assistant's wording falls back
+      // to the app's own like the rest of the app (answerKnowledgeBase).
+      val searched = knowledgeBaseRepository.knowledgeBase
+      val knowledgeBase = knowledgeBaseRepository.answerKnowledgeBase(searched)
       val llm =
         AgentExecutorLlmRuntime(
           executor = runtimeExecutor,
@@ -133,7 +136,7 @@ open class LlmChatViewModelBase(
             cardSearchRepository.prepare(model)
             CardSearchAssistant(
               knowledgeBase = knowledgeBase,
-              search = cardSearchRepository.cardSearch(knowledgeBase),
+              search = cardSearchRepository.cardSearch(searched),
               llm = llm,
             )
           }

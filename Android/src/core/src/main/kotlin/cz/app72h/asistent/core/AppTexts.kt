@@ -44,6 +44,15 @@ class AppTexts(
   }
 }
 
+/**
+ * This Knowledge Base with each App Text it has no version of at all taken from [builtIn], the
+ * same way [AppTexts] picks them; for the Assistant, whose own wording (e.g. the no-information
+ * answer) is App Texts too. A Draft or Release that lacks a text then still gets the app's wording
+ * in the Citizen's language instead of a built-in English default.
+ */
+fun KnowledgeBase.withBuiltInAppTexts(builtIn: KnowledgeBase): KnowledgeBase =
+  copy(appTexts = builtIn.appTexts + appTexts.filterValues { it.isNotEmpty() })
+
 /** Shown for a text no Knowledge Base has. BundledKnowledgeBaseTest keeps this from happening. */
 const val MISSING_APP_TEXT = "…"
 
