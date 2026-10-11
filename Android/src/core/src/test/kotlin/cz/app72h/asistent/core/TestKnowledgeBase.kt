@@ -38,6 +38,8 @@ fun testKnowledgeBase(cards: List<KnowledgeCard> = TEST_CARDS) =
             "cs" to "Připravuji návody, zeptej se prosím za chvíli.",
             "en" to "I am preparing the guides, please ask again in a minute.",
           ),
+        MOST_IMPORTANT_TEXT_KEY to
+          mapOf("cs" to "Pro vás je nejdůležitější:", "en" to "What matters most for you:"),
       ),
     cards = cards,
     images =

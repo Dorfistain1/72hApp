@@ -107,7 +107,6 @@ class CardSearchAssistant(
     buildString {
       val language = settings.citizenLanguage
       knowledgeBase.assistantInstructions(language)?.let { append(it.value).append("\n\n") }
-      appendCitizenProfile(settings)
       if (cards.isEmpty()) {
         // The app shows the Guess warning itself, so the model must not say so in its answer.
         append(
@@ -128,6 +127,13 @@ class CardSearchAssistant(
         }
       }
       if (settings.shortenAnswers) append(SHORT_ANSWER_INSTRUCTION).append("\n\n")
+      // A Guess has no card steps to choose from.
+      if (cards.isNotEmpty()) {
+        appendCitizenProfile(
+          settings,
+          appText(MOST_IMPORTANT_TEXT_KEY, settings, DEFAULT_MOST_IMPORTANT_TEXT),
+        )
+      }
       // Last, because small models follow the last instruction best.
       append("Answer in ").append(languageName(language)).append('.')
     }

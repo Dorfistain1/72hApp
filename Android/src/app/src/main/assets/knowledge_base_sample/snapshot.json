@@ -13,6 +13,10 @@
     "en": "You are a crisis assistant. Answer in the Citizen's language, and only from the Knowledge Cards. (Sample instructions.)"
   },
   "appTexts": {
+    "assistant.mostImportant": {
+      "cs": "Pro vás je nejdůležitější:",
+      "en": "What matters most for you:"
+    },
     "assistant.noInformation": {
       "cs": "K tomuto tématu nemám žádné informace.",
       "en": "I don't have information about this."
@@ -174,8 +178,8 @@
       "en": "About Me"
     },
     "aboutMe.intro": {
-      "cs": "Napište pár slov o své situaci, třeba o práci, domácnosti nebo zdraví. Asistent podle toho vybere a seřadí kroky z návodů, které se vás týkají nejvíc, a řekne je tak, aby vám byly srozumitelné. Nic dalšího si nevymýšlí.",
-      "en": "Write a few words about your situation, such as your job, household or health. The Assistant uses it to choose and order the steps of its guides that matter most to you, and to word them so they suit you. It adds nothing of its own."
+      "cs": "Napište pár slov o své situaci, třeba o práci, domácnosti nebo zdraví. Asistent vám podle toho u každého návodu připomene krok, který je pro vás nejdůležitější. Nic dalšího si nevymýšlí.",
+      "en": "Write a few words about your situation, such as your job, household or health. The Assistant uses it to point out the step of each guide that matters most to you. It adds nothing of its own."
     },
     "aboutMe.placeholder": {
       "cs": "Např.: Jsem učitelka v mateřské škole. Doma se starám o mámu na vozíku.",

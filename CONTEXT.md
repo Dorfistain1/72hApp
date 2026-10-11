@@ -97,7 +97,7 @@ What the Citizen's phone can run, decided by its RAM during Preparation: the Ass
 _Avoid_: Level, mode, device class
 
 **Citizen Profile**:
-A short free-text description the Citizen writes about their own situation (e.g. job, household, health), shown in the app as "About Me", together with the Citizen's confirmed Needs. Kept only on the phone and given to the Assistant so it can choose and order Knowledge Card guidance for that situation and word it for that person; it never adds guidance of its own. One switch turns the text and the Needs off together.
+A short free-text description the Citizen writes about their own situation (e.g. job, household, health), shown in the app as "About Me", together with the Citizen's confirmed Needs. Kept only on the phone and given to the Assistant, which gives the Knowledge Card steps as written and then repeats the one that matters most for that person; it never adds guidance of its own. One switch turns the text and the Needs off together.
 _Avoid_: Memory, user profile, personal data
 
 **Need**:

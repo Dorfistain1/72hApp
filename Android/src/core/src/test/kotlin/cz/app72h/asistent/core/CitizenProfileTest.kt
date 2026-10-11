@@ -27,36 +27,82 @@ class CitizenProfileTest {
   private val teacher = "Jsem učitelka v mateřské škole."
   private val on = CitizenProfile(text = teacher, enabled = true)
 
-  private fun cardSearchPrompt(profile: CitizenProfile): LlmPrompt {
+  private fun cardSearchPrompt(
+    profile: CitizenProfile,
+    knowledgeBase: KnowledgeBase = testKnowledgeBase(),
+    allowGuesses: Boolean = false,
+  ): LlmPrompt {
     val llm = FakeLlm(reply = listOf("Vypni spotřebiče."))
+    val settings = AnswerSettings("cs", allowGuesses = allowGuesses, citizenProfile = profile)
     runSuspend {
-      cardSearchAssistant(testKnowledgeBase(), llm)
-        .answer("Nejde elektřina", emptyList(), AnswerSettings("cs", citizenProfile = profile))
+      cardSearchAssistant(knowledgeBase, llm).answer("Nejde elektřina", emptyList(), settings)
     }
     return llm.prompts.single()
   }
 
-  private fun skillPrompt(profile: CitizenProfile): LlmPrompt {
-    val llm = FakeSkillLlm(loads = listOf("blackout"), reply = listOf("Vypni spotřebiče."))
+  private fun skillPrompt(
+    profile: CitizenProfile,
+    knowledgeBase: KnowledgeBase = testKnowledgeBase(),
+    allowGuesses: Boolean = false,
+  ): LlmPrompt {
+    val loads = if (knowledgeBase.cards.isEmpty()) emptyList() else listOf("blackout")
+    val llm = FakeSkillLlm(loads = loads, reply = listOf("Vypni spotřebiče."))
+    val settings = AnswerSettings("cs", allowGuesses = allowGuesses, citizenProfile = profile)
     runSuspend {
-      SkillAssistant(testKnowledgeBase(), llm)
-        .answer("Nejde elektřina", emptyList(), AnswerSettings("cs", citizenProfile = profile))
+      SkillAssistant(knowledgeBase, llm).answer("Nejde elektřina", emptyList(), settings)
     }
     return llm.prompts.single()
   }
 
-  private fun bothPrompts(profile: CitizenProfile) =
-    listOf(cardSearchPrompt(profile), skillPrompt(profile)).map { it.systemInstruction }
+  private fun bothPrompts(
+    profile: CitizenProfile,
+    knowledgeBase: KnowledgeBase = testKnowledgeBase(),
+    allowGuesses: Boolean = false,
+  ) =
+    listOf(
+        cardSearchPrompt(profile, knowledgeBase, allowGuesses),
+        skillPrompt(profile, knowledgeBase, allowGuesses),
+      )
+      .map { it.systemInstruction }
 
   @Test
-  fun whenOnTheProfileFollowsTheAssistantInstructionsInBothEngines() {
+  fun whenOnTheProfileComesLastBeforeTheAnswerLanguageInBothEngines() {
     for (system in bothPrompts(on)) {
-      val framed =
-        "Citizen's situation (use it to choose and order card steps and to fit the wording to " +
-          "this person; never add facts): $teacher"
+      val framed = "The person asking wrote about themselves: \"$teacher\""
       assertTrue(system, framed in system)
       assertTrue(system, system.indexOf("Jsi krizový asistent.") < system.indexOf(framed))
+      assertTrue(system, system.indexOf(framed) < system.indexOf("Answer in Czech."))
     }
+  }
+
+  @Test
+  fun theCardStepsStayAsWrittenAndOneLineSaysWhichMattersMost() {
+    for (system in bothPrompts(on)) {
+      assertTrue(system, "Give the card steps as written." in system)
+      assertTrue(system, "add one last line: \"Pro vás je nejdůležitější:\"" in system)
+      assertTrue(system, "copied word for word" in system)
+    }
+  }
+
+  @Test
+  fun withoutTheMostImportantAppTextTheLineStartsInEnglish() {
+    val base = testKnowledgeBase()
+    val withoutIt = base.copy(appTexts = base.appTexts - MOST_IMPORTANT_TEXT_KEY)
+
+    for (system in bothPrompts(on, withoutIt)) {
+      assertTrue(system, "\"$DEFAULT_MOST_IMPORTANT_TEXT\"" in system)
+    }
+  }
+
+  @Test
+  fun aGuessGetsNoProfile() {
+    // A Guess has no card steps to choose from.
+    val noCards = testKnowledgeBase(cards = emptyList())
+
+    assertEquals(
+      bothPrompts(CitizenProfile(), noCards, allowGuesses = true),
+      bothPrompts(on, noCards, allowGuesses = true),
+    )
   }
 
   @Test
@@ -66,7 +112,7 @@ class CitizenProfileTest {
       listOf(on.copy(enabled = false), CitizenProfile("", true), CitizenProfile("  \n ", true))) {
       assertEquals(withoutProfile, bothPrompts(profile))
     }
-    for (system in withoutProfile) assertFalse(system, "situation" in system)
+    for (system in withoutProfile) assertFalse(system, "themselves" in system)
   }
 
   @Test

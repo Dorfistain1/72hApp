@@ -108,11 +108,17 @@ class SkillAssistant(
     buildString {
       val language = settings.citizenLanguage
       knowledgeBase.assistantInstructions(language)?.let { append(it.value).append("\n\n") }
-      appendCitizenProfile(settings)
       // Without cards there is no load_skill tool to mention; only Guesses get this far.
       if (skills.isNotEmpty()) appendSkills(skills, noInformation, settings)
       else append(GUESS_INSTRUCTION).append("\n\n")
       if (settings.shortenAnswers) append(SHORT_ANSWER_INSTRUCTION).append("\n\n")
+      // A Guess has no card steps to choose from.
+      if (skills.isNotEmpty()) {
+        val mostImportant =
+          knowledgeBase.appText(MOST_IMPORTANT_TEXT_KEY, language)?.value
+            ?: DEFAULT_MOST_IMPORTANT_TEXT
+        appendCitizenProfile(settings, mostImportant)
+      }
       // Last, because models follow the last instruction best.
       append("Answer in ").append(languageName(language)).append('.')
     }

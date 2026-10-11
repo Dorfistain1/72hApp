@@ -19,9 +19,10 @@ package cz.app72h.asistent.core
 /**
  * The Citizen Profile ("About Me"): what the Citizen wrote about their own situation, kept only on
  * the phone. While [enabled] and not blank, both answer engines put it into the system instruction
- * after the Assistant Instructions, to choose and order Knowledge Card steps and to fit the wording
- * to this person (e.g. simpler words for a senior); never to add facts. Card search never sees it:
- * a long profile could drown the question and pull in the wrong cards.
+ * of an answer from cards, last before the answer language: the model gives the card steps as
+ * written and adds one line repeating the step that matters most for this person. It never adds
+ * facts; Gemma-4-E2B wrote broken Czech when asked to word that line itself. Card search never
+ * sees the profile: a long one could drown the question and pull in the wrong cards.
  */
 data class CitizenProfile(val text: String = "", val enabled: Boolean = false) {
   /** What the Assistant gets: the text, at most [CITIZEN_PROFILE_MAX_LENGTH] chars; null if none. */
@@ -51,15 +52,22 @@ private fun capped(text: String): String {
 }
 
 /**
- * Appends the Citizen Profile of [settings], if any, framed so it may change how card steps are
- * chosen, ordered and worded, never what they say.
+ * Appends the Citizen Profile of [settings], if any: the card steps stay as written, and one last
+ * line starting with [mostImportant] repeats the step that matters most for this person.
  */
-internal fun StringBuilder.appendCitizenProfile(settings: AnswerSettings) {
+internal fun StringBuilder.appendCitizenProfile(settings: AnswerSettings, mostImportant: String) {
   val profile = settings.citizenProfile.promptText ?: return
-  append(
-      "Citizen's situation (use it to choose and order card steps and to fit the wording to " +
-        "this person; never add facts): "
+  append("The person asking wrote about themselves: \"").append(profile).append("\"\n")
+  append("Give the card steps as written. Then add one last line: \"")
+    .append(mostImportant)
+    .append(
+      "\" followed by the one card step, copied word for word, that matters most for this " +
+        "person's situation.\n\n"
     )
-    .append(profile)
-    .append("\n\n")
 }
+
+/** App Text key of the start of the line that repeats the card step that matters most. */
+const val MOST_IMPORTANT_TEXT_KEY = "assistant.mostImportant"
+
+/** Used when the Knowledge Base has no [MOST_IMPORTANT_TEXT_KEY] App Text in any language. */
+internal const val DEFAULT_MOST_IMPORTANT_TEXT = "What matters most for you:"
