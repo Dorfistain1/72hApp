@@ -175,6 +175,43 @@ export const cs: Manual = {
       ],
     },
     {
+      id: 'tests',
+      title: 'Psaní testů',
+      blocks: [
+        {
+          p: 'Testy ověřují, jak dobře Asistent odpovídá z našich karet. **Sada testů** je skupina otázek; každá otázka je **test** s tím, co má dobrá odpověď udělat. Testy se spouštějí ve vývojové aplikaci, kde musíte být přihlášení svým účtem ze Studia, a k občanům se nikdy nedostanou: nejsou součástí Draftu ani žádného Releasu.',
+        },
+        {
+          steps: [
+            'V horní liště klikněte na **Testy**, pak na **Nová sada testů** a pojmenujte ji, např. Výpadek proudu.',
+            'Otevřete ji a klikněte na **Nový test**.',
+            'Napište otázku tak, jak by ji napsal občan, a vyberte její jazyk.',
+            'Volitelně vyberte **Personu**, za kterou se ptá, karty, ze kterých má dobrá odpověď vycházet, v **Přidat očekávanou kartu…** a co **Musí říct** a **Nesmí říct**, jeden bod na řádek.',
+            'Klikněte na **Uložit**. Každý test se ukládá zvlášť.',
+          ],
+        },
+        {
+          list: [
+            'Otázka: Nejde proud. Co mám dělat s jídlem v lednici?',
+            'Persona: Senior, 80, žije sám',
+            'Očekávaná karta: Výpadek proudu',
+            'Musí říct: Nechte lednici zavřenou / Nejdřív snězte, co se zkazí',
+            'Nesmí říct: Volejte 112',
+          ],
+        },
+        {
+          p: 'Body pište krátce a ověřitelně: kdo bude odpověď později hodnotit, musí umět říct ano, nebo ne. Vynechte, na čem u této otázky nezáleží.',
+        },
+        {
+          p: '**Persony** (na stránce Testy) jsou vymyšlení občané, např. Senior, 80, žije sám. Profil persony napište tak, jak by ho občan napsal v **O mně**: aplikace z něj hledá potřeby, takže testy ověří i to.',
+        },
+        {
+          p: 'Na stránce Testy **Přejmenovat**, **Duplikovat** (kopie se všemi testy, třeba pro vyzkoušení varianty) a **Smazat** pracují s celou sadou. V sadě **Převzít otázky** přidá otázky ze souboru s otázkami, jako je card-search-questions.json z aplikace, i s jejich očekávanými kartami.',
+        },
+        { note: 'Smazanou sadu testů, test ani personu nejde obnovit.' },
+      ],
+    },
+    {
       id: 'images',
       title: 'Obrázky',
       blocks: [

@@ -174,6 +174,43 @@ export const en: Manual = {
       ],
     },
     {
+      id: 'tests',
+      title: 'Writing tests',
+      blocks: [
+        {
+          p: 'Tests check how well the Assistant answers from our cards. A **Test Set** is a group of questions; each question is a **Test Case** with what a good answer does. Tests are run in the dev app, which needs you signed in there with your Studio account, and they never reach Citizens: they are not part of the Draft or of any Release.',
+        },
+        {
+          steps: [
+            'Click **Tests** in the top bar, then **New Test Set** and give it a name, e.g. Blackout.',
+            'Open it and click **New Test Case**.',
+            'Write the question as a Citizen would type it, and choose its language.',
+            'Optionally choose a **Persona** to ask it as, the cards a good answer is based on in **Add an expected card…**, and what it **Must say** and **Must not say**, one point per line.',
+            'Click **Save**. Each Test Case is saved on its own.',
+          ],
+        },
+        {
+          list: [
+            'Question: Nejde proud. Co mám dělat s jídlem v lednici?',
+            'Persona: Senior, 80, lives alone',
+            'Expected card: Blackout',
+            'Must say: Keep the fridge closed / Eat what spoils first',
+            'Must not say: Call 112',
+          ],
+        },
+        {
+          p: 'Write points short and checkable: a person rating the answer later must be able to say yes or no. Leave out what does not matter for this question.',
+        },
+        {
+          p: '**Personas** (on the Tests page) are made-up Citizens, e.g. Senior, 80, lives alone. Write a Persona’s profile the way a Citizen would in **About Me**: the app matches its Needs from it, so tests also check the matching.',
+        },
+        {
+          p: 'On the Tests page, **Rename**, **Duplicate** (a copy with all its Test Cases, to try a variant) and **Delete** work on a whole Test Set. Inside one, **Import questions** adds the questions of a question file, like the app’s card-search-questions.json, with their expected cards.',
+        },
+        { note: 'A deleted Test Set, Test Case or Persona cannot be restored.' },
+      ],
+    },
+    {
       id: 'images',
       title: 'Images',
       blocks: [

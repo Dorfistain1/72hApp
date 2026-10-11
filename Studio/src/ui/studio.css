@@ -761,6 +761,7 @@ button.tree-toggle:hover:not(:disabled) {
 .releases,
 .languages,
 .needs,
+.tests,
 .feedback {
   box-sizing: border-box;
   max-width: 48rem;
@@ -770,7 +771,7 @@ button.tree-toggle:hover:not(:disabled) {
   padding: 2rem 2.5rem 2.5rem;
 }
 
-:is(.deleted, .team, .dev-app, .releases, .languages, .needs, .feedback, .translate-texts) h1 {
+:is(.deleted, .team, .dev-app, .releases, .languages, .needs, .tests, .feedback, .translate-texts) h1 {
   margin: 0 0 0.5rem;
   font-size: 1.75rem;
   font-weight: 800;
@@ -778,13 +779,13 @@ button.tree-toggle:hover:not(:disabled) {
   line-height: 1.2;
 }
 
-:is(.deleted, .team, .dev-app, .releases, .languages, .needs, .feedback) h2 {
+:is(.deleted, .team, .dev-app, .releases, .languages, .needs, .tests, .feedback) h2 {
   margin: 2rem 0 0.75rem;
   font-size: 1.125rem;
   font-weight: 700;
 }
 
-:is(.deleted, .team, .dev-app, .releases, .languages, .needs, .feedback) > h2:first-child {
+:is(.deleted, .team, .dev-app, .releases, .languages, .needs, .tests, .feedback) > h2:first-child {
   margin-top: 0;
 }
 
@@ -3183,11 +3184,12 @@ textarea.translate-target[readonly] {
   .dev-app,
   .releases,
   .languages,
+  .tests,
   .feedback {
     padding: 1.25rem 1rem 1.5rem;
   }
 
-  :is(.deleted, .team, .dev-app, .releases, .languages, .needs, .feedback, .translate-texts) h1 {
+  :is(.deleted, .team, .dev-app, .releases, .languages, .needs, .tests, .feedback, .translate-texts) h1 {
     font-size: 1.5rem;
   }
 
@@ -3476,4 +3478,103 @@ textarea.translate-target[readonly] {
 
 .need-text .body-text {
   min-height: 4rem;
+}
+
+/* Tests: the Test Sets, one Test Set's Test Cases, and the Personas */
+
+.tests-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.test-set-list,
+.test-case-list,
+.persona-list {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.test-set-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--rule);
+}
+
+.test-set-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.test-case-list > li,
+.persona-list > li {
+  margin-bottom: 1rem;
+}
+
+.test-case {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 1rem 1.25rem 0.25rem;
+  background: var(--field);
+  border-left: 3px solid var(--rule-strong);
+  border-radius: 4px;
+}
+
+.test-case.pending {
+  border-left-color: var(--signal);
+}
+
+.test-case .hint,
+.test-case .item-label {
+  margin: 0;
+}
+
+.test-question {
+  min-height: 3.5rem;
+}
+
+.expected-cards {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+}
+
+.expected-cards li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.expected-cards .missing {
+  color: var(--missing);
+}
+
+.test-points {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.75rem;
+}
+
+.test-points label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.test-import {
+  margin-top: 2rem;
+}
+
+:is(.test-set, .personas) > p:first-child {
+  margin-top: 0;
 }

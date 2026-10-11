@@ -95,6 +95,58 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // Test Sets, their Test Cases and Personas (ADR-0006): any member writes, reads and deletes them, each write in
+    // their own name, now. They are never part of the Draft, so never in a snapshot.
+    function isSigned(data) {
+      return data.savedBy == request.auth.uid && data.savedAt == request.time;
+    }
+
+    function isTestName(text) {
+      return text is string && text.size() > 0 && text.size() <= 200;
+    }
+
+    match /testSets/{set} {
+      allow read, delete: if isMember();
+      allow create, update: if isMember()
+        && request.resource.data.keys().hasOnly(['name', 'savedBy', 'savedAt'])
+        && isTestName(request.resource.data.name)
+        && isSigned(request.resource.data);
+
+      // A Test Case is written only into a Test Set that exists (or is created in the same batch).
+      match /cases/{testCase} {
+        allow read, delete: if isMember();
+        allow create, update: if isMember()
+          && existsAfter(/databases/$(database)/documents/testSets/$(set))
+          && request.resource.data.keys().hasOnly(['question', 'language', 'persona', 'expectedCards', 'mustSay', 'mustNotSay', 'order', 'savedBy', 'savedAt'])
+          && request.resource.data.question is string
+          && request.resource.data.question.size() > 0
+          && request.resource.data.question.size() <= 2000
+          && request.resource.data.language is string
+          && request.resource.data.language.size() > 0
+          && request.resource.data.language.size() <= 20
+          && (request.resource.data.persona == null
+            || (request.resource.data.persona is string && request.resource.data.persona.size() <= 100))
+          && request.resource.data.expectedCards is list
+          && request.resource.data.expectedCards.size() <= 50
+          && request.resource.data.mustSay is list
+          && request.resource.data.mustSay.size() <= 50
+          && request.resource.data.mustNotSay is list
+          && request.resource.data.mustNotSay.size() <= 50
+          && request.resource.data.order is int
+          && isSigned(request.resource.data);
+      }
+    }
+
+    match /personas/{persona} {
+      allow read, delete: if isMember();
+      allow create, update: if isMember()
+        && request.resource.data.keys().hasOnly(['name', 'profile', 'savedBy', 'savedAt'])
+        && isTestName(request.resource.data.name)
+        && request.resource.data.profile is string
+        && request.resource.data.profile.size() <= 5000
+        && isSigned(request.resource.data);
+    }
+
     // The Draft: one document per item (topic folder, Knowledge Card,
     // Assistant Instructions, App Text, image, Need, language settings). Every save writes the item and a
     // history entry holding the same content, together; items are never
