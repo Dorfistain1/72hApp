@@ -61,6 +61,7 @@ fun card(
   id: String,
   imageIds: List<String> = emptyList(),
   versions: Map<Language, CardVersion>,
+  sources: List<Source> = emptyList(),
 ) =
   KnowledgeCard(
     id = id,
@@ -68,11 +69,21 @@ fun card(
     isTip = false,
     imageIds = imageIds,
     versions = versions,
+    sources = sources,
   )
+
+/** The blackout card's Sources: a web handbook, and a leaflet in Czech only with no address. */
+val HANDBOOK =
+  Source(
+    labels = mapOf("cs" to "HZS ČR: Příručka pro přežití", "en" to "HZS ČR: Survival handbook"),
+    url = "https://www.hzscr.cz/prirucka",
+  )
+val LEAFLET = Source(labels = mapOf("cs" to "Leták města Plzně"), url = null)
 
 val BLACKOUT =
   card(
     id = "blackout",
+    sources = listOf(HANDBOOK, LEAFLET),
     versions =
       mapOf(
         "cs" to

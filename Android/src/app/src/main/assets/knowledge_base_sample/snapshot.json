@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:aa794a369ede88f6ca486607dad5c8fe1338ddb6dcfd71c029216a0438afeefc",
+  "hash": "sha256:287640c1abc739804e2ee3ee9039f99f50eb9f71c67783667a7b106d9a8ffbbd",
   "languages": [
     "cs",
     "en"
@@ -132,6 +132,14 @@
     "knowledgeCard.close": {
       "cs": "Zavřít",
       "en": "Close"
+    },
+    "knowledgeCard.sources": {
+      "cs": "Odkud návod pochází:",
+      "en": "Where this guidance comes from:"
+    },
+    "knowledgeCard.sourcesNeedInternet": {
+      "cs": "Odkazy se otevřou jen s připojením k internetu.",
+      "en": "Links open only with an internet connection."
     },
     "answerSettings.title": {
       "cs": "Nastavení odpovědí",

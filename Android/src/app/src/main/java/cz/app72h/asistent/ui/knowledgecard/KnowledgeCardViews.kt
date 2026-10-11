@@ -16,7 +16,11 @@
 
 package cz.app72h.asistent.ui.knowledgecard
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,12 +41,15 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import cz.app72h.asistent.core.CardImage
 import cz.app72h.asistent.core.KnowledgeCard
+import cz.app72h.asistent.core.ShownSource
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.ui.common.MarkdownText
 import cz.app72h.asistent.ui.text.AppText
@@ -74,7 +81,10 @@ fun KnowledgeCardImage(image: CardImage, repository: KnowledgeBaseRepository) {
   }
 }
 
-/** The whole Knowledge Card, opened from an answer's source link. */
+/**
+ * The whole Knowledge Card with its Sources, opened from an answer's source link or the Tips
+ * reader.
+ */
 @Composable
 fun KnowledgeCardDialog(
   card: KnowledgeCard,
@@ -96,10 +106,56 @@ fun KnowledgeCardDialog(
         Text(version.title, style = MaterialTheme.typography.headlineSmall)
         MarkdownText(text = version.body)
         for (image in kb.imagesOf(card)) KnowledgeCardImage(image, repository)
+        KnowledgeCardSources(kb.sourcesOf(listOf(card), repository.citizenLanguage()))
         TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
           Text(appText(AppText.KNOWLEDGE_CARD_CLOSE))
         }
       }
+    }
+  }
+}
+
+/**
+ * Where guidance comes from: each Source by its label, one with a web address as a link that opens
+ * the browser, with a note that it needs an internet connection. Nothing when there are none.
+ */
+@Composable
+fun KnowledgeCardSources(sources: List<ShownSource>, modifier: Modifier = Modifier) {
+  if (sources.isEmpty()) return
+  val context = LocalContext.current
+  Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Text(
+      appText(AppText.KNOWLEDGE_CARD_SOURCES),
+      style = MaterialTheme.typography.labelLarge,
+      color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    for (source in sources) {
+      val url = source.url
+      if (url == null) {
+        Text(source.label, style = MaterialTheme.typography.bodySmall)
+      } else {
+        Text(
+          source.label,
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.primary,
+          textDecoration = TextDecoration.Underline,
+          modifier =
+            Modifier.clickable {
+              try {
+                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+              } catch (e: ActivityNotFoundException) {
+                // No browser: the label still says where the guidance comes from.
+              }
+            },
+        )
+      }
+    }
+    if (sources.any { it.url != null }) {
+      Text(
+        appText(AppText.KNOWLEDGE_CARD_SOURCES_NEED_INTERNET),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+      )
     }
   }
 }

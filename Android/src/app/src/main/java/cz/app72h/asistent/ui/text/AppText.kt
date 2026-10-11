@@ -56,6 +56,8 @@ enum class AppText(val key: String) {
   ANSWER_GUESS_WARNING("answer.guessWarning"),
   ANSWER_SOURCE("answer.source"),
   KNOWLEDGE_CARD_CLOSE("knowledgeCard.close"),
+  KNOWLEDGE_CARD_SOURCES("knowledgeCard.sources"),
+  KNOWLEDGE_CARD_SOURCES_NEED_INTERNET("knowledgeCard.sourcesNeedInternet"),
   ANSWER_SETTINGS_TITLE("answerSettings.title"),
   ANSWER_SETTINGS_ALLOW_GUESSES("answerSettings.allowGuesses"),
   ANSWER_SETTINGS_ALLOW_GUESSES_DESCRIPTION("answerSettings.allowGuessesDescription"),

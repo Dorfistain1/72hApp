@@ -43,14 +43,16 @@ import androidx.compose.ui.unit.dp
 import cz.app72h.asistent.core.KnowledgeCard
 import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardDialog
 import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardImage
+import cz.app72h.asistent.ui.knowledgecard.KnowledgeCardSources
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
 import cz.app72h.asistent.ui.theme.customColors
 
 /**
- * An Assistant answer: the text, then the images of its source cards and a link to each source
- * card. A Guess is shown inside a red warning box instead.
+ * An Assistant answer: the text, then the images of its source cards, a link to each source card
+ * and the cards' Sources. A Guess is shown inside a red warning box instead; it has no source cards,
+ * so no Sources.
  */
 @Composable
 fun MessageBodyAnswer(
@@ -125,6 +127,7 @@ fun MessageBodyAnswer(
         },
       )
     }
+    KnowledgeCardSources(kb.sourcesOf(cards, repository.citizenLanguage()))
   }
 
   openCard?.let { card ->

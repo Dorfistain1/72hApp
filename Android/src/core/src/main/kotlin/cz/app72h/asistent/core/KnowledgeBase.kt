@@ -62,6 +62,19 @@ data class KnowledgeBase(
     // A valid card always has at least one version.
     resolve(card.versions, citizenLanguage)!!
 
+  /**
+   * The Sources of [cards] as the Citizen sees them, card by card in order, each once. Shown from
+   * the cards' data under an answer and in the Tips reader; never part of what the Assistant gets.
+   */
+  fun sourcesOf(cards: List<KnowledgeCard>, citizenLanguage: Language): List<ShownSource> =
+    cards
+      .flatMap { it.sources }
+      .map { source ->
+        // A valid Source has a label in at least one language.
+        ShownSource(resolve(source.labels, citizenLanguage)!!.value, source.url)
+      }
+      .distinct()
+
   /** The images attached to [card], in the card's order. */
   fun imagesOf(card: KnowledgeCard): List<CardImage> =
     card.imageIds.map { id -> images.first { it.id == id } }
@@ -90,6 +103,9 @@ data class Source(
   /** http(s) address; opens only with an internet connection. */
   val url: String?,
 )
+
+/** A [Source] with its label in the Citizen's language. */
+data class ShownSource(val label: String, val url: String?)
 
 /** A kind of special situation that changes how guidance applies, e.g. limited mobility (ADR-0005). */
 data class Need(

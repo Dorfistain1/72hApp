@@ -239,3 +239,16 @@ Run in Chromium against `npm run dev` at 1280×800 and 390×844 on 2026-10-10, e
 - [x] **Phone.** At 390 px the manual is one column, phone screenshots narrower, no sideways scrolling.
 - [x] **Screenshots retake.** `npm run manual:screenshots` against fresh emulators writes the 18 Studio pictures; the 3 app pictures come from the A55 (dev, Czech).
 - [ ] **As an Author.** Join as an Author: the manual has no Publisher sections.
+
+## #35 Sources under an answer and in the Tips reader
+
+Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Phone language Czech, Guesses off, the sample Knowledge Base (every card has one Source with a web address) unless an item says otherwise.
+
+- [ ] **Under an answer.** Ask "Nejde proud, co mam delat?". Expected: under the answer, after the "Zdroj: …" chip, "Odkud návod pochází:" lists "[UKÁZKA] HZS ČR: Příručka pro přežití" as an underlined link, then "Odkazy se otevřou jen s připojením k internetu."
+- [ ] **Two source cards, each Source once.** Ask a question that finds two cards with the same Source. Expected: that Source is listed once.
+- [ ] **The link opens the browser.** With internet on, tap the Source. Expected: the browser opens https://www.hzscr.cz/. With airplane mode on, the browser opens and shows its own offline page; the app does not crash.
+- [ ] **In the card.** Tap the "Zdroj: …" chip. Expected: the whole card ends with the same Sources and note.
+- [ ] **Tips reader.** On a Tips-only phone (or after choosing Tips only in Preparation), open any card. Expected: the card ends with its Sources and the note.
+- [ ] **English.** Switch the app to English. Expected: "Where this guidance comes from:", the English label and "Links open only with an internet connection."
+- [ ] **No Sources for a Guess or no information.** Ask "Jak upect chleba?" with Guesses off, then on. Expected: neither answer shows any Sources.
+- [ ] **Not in the prompt.** Ask "Nejde proud, co mam delat?" with the Skill engine and watch `adb logcat -s AGLoadSkillTool`. Expected: the loaded card has no Source label or address.
