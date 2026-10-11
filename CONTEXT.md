@@ -20,6 +20,14 @@ _Avoid_: Bot, chatbot, AI
 A short piece of vetted crisis guidance on one topic, written in plain text by non-technical authors, optionally with images. The only source of truth the Assistant answers from.
 _Avoid_: Skill (that word belongs to the model runtime), article, document
 
+**Source**:
+Where a Knowledge Card's guidance comes from, e.g. a HZS ČR handbook: a label per language and an optional web address. A card may list several. The app shows them under an answer from the card's data; the Assistant never sees them. The address opens only with an internet connection.
+_Avoid_: Reference, citation, link
+
+**Verified on**:
+The date an Author last checked a Knowledge Card's facts against its Sources. Set by hand, not by saving: a typo fix is not a check. The Studio flags cards not verified for over 12 months.
+_Avoid_: Last updated, last edited, freshness
+
 **Tip**:
 A Knowledge Card marked as suitable to show on its own, e.g. while the model loads or on phones too weak to run the Assistant.
 _Avoid_: Hint, FAQ
@@ -89,9 +97,35 @@ What the Citizen's phone can run, decided by its RAM during Preparation: the Ass
 _Avoid_: Level, mode, device class
 
 **Citizen Profile**:
-A short free-text description the Citizen writes about their own situation (e.g. job, household, health), shown in the app as "About Me". Kept only on the phone and given to the Assistant so it can choose and order Knowledge Card guidance for that situation; it never adds guidance of its own.
+A short free-text description the Citizen writes about their own situation (e.g. job, household, health), shown in the app as "About Me", together with the Citizen's confirmed Needs. Kept only on the phone and given to the Assistant so it can choose and order Knowledge Card guidance for that situation and word it for that person; it never adds guidance of its own. One switch turns the text and the Needs off together.
 _Avoid_: Memory, user profile, personal data
+
+**Need**:
+A kind of special situation that changes how guidance applies, e.g. limited mobility, small children, impaired vision. Authors create Needs in the Studio and write, per Knowledge Card, what that card means for someone with the Need; this text is hidden unless the Citizen has the Need. The Citizen confirms their Needs in About Me ("My needs"), where the app pre-ticks the ones their Citizen Profile suggests; the app never unticks one the Citizen confirmed. Needs never change which cards are found, only what a found card says.
+_Avoid_: Mark, tag, hidden mark, category
 
 **Accelerator**:
 The chip in the Citizen's phone that runs the Assistant: the CPU (default, works on every phone) or the GPU (faster on some phones, but on others it makes the Assistant answer nonsense). The Citizen can switch it in Answer Settings; the choice applies to the phone, not to one model.
 _Avoid_: Backend, hardware, processor
+
+### Testing
+
+**Test Set**:
+A named group of Test Cases, written in the Studio and run in the `dev` app. Never part of the Knowledge Base, a Draft or a Release.
+_Avoid_: Test suite, benchmark
+
+**Test Case**:
+One question to the Assistant, in one language, optionally asked as a Persona, with what a good answer should do: the Knowledge Cards it should be based on, and points it must and must not say.
+_Avoid_: Test, scenario, reference question
+
+**Persona**:
+A named, made-up Citizen Profile text used in Test Cases, e.g. "Senior, 80, lives alone". Its Needs are matched the same way as a Citizen's, so tests also check the matching.
+_Avoid_: Scenario, user type, fake user
+
+**Test Run**:
+One Test Set run in the `dev` app under one or more configurations (model, engine, Accelerator, Guesses on or off), against the Knowledge Base on that phone. Needs the Author to be signed in to the `dev` app. Every answer is recorded with the Knowledge Base hash, the app version, the configuration, the phone and the time it took.
+_Avoid_: Eval, benchmark run
+
+**Rating**:
+An Author's score of one Test Run answer, 1 to 5, on correctness, completeness, clarity and unsupported claims, with an optional comment. An answer may have several. Ratings are what the city or IZS validates.
+_Avoid_: Grade, review, evaluation
