@@ -21,6 +21,7 @@ import android.util.Log
 import cz.app72h.asistent.core.CardSearch
 import cz.app72h.asistent.core.FileEmbeddingStore
 import cz.app72h.asistent.core.KnowledgeBase
+import cz.app72h.asistent.core.NeedMatcher
 import cz.app72h.asistent.runtime.LiteRtTextEmbedder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -31,6 +32,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 private const val TAG = "AGCardSearchRepository"
 
@@ -48,7 +52,8 @@ private const val CARD_EMBEDDINGS_FILE = "card-embeddings.bin"
  * and every card of the Knowledge Base is embedded; until then [cardSearch] is null and the chat
  * says it is preparing the guides.
  *
- * The embedding model stays loaded for the life of the app, beside the chat model.
+ * The embedding model stays loaded for the life of the app, beside the chat model. It also matches
+ * the Citizen Profile against the Needs ([matchNeeds]).
  */
 @Singleton
 class CardSearchRepository
@@ -61,7 +66,9 @@ constructor(
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   private var embedding: Job? = null
-  private var embedder: LiteRtTextEmbedder? = null
+  @Volatile private var embedder: LiteRtTextEmbedder? = null
+  private val loadingEmbedder = Mutex()
+  private var needMatcher: NeedMatcher? = null
 
   @Volatile private var ready: Ready? = null
 
@@ -87,7 +94,7 @@ constructor(
       scope.launch {
         try {
           val start = System.currentTimeMillis()
-          val embedder = embedder ?: LiteRtTextEmbedder.load(file).also { embedder = it }
+          val embedder = loadEmbedder(file)
           val search =
             CardSearch.prepare(
               knowledgeBase = knowledgeBase,
@@ -103,4 +110,34 @@ constructor(
         }
       }
   }
+
+  /**
+   * The Needs of [knowledgeBase] that [profileText] matches (ADR-0005); null when the embedding
+   * model that came with [model] is not on the phone, as on a Tips-only phone, so nothing can be
+   * matched.
+   */
+  suspend fun matchNeeds(
+    model: Model?,
+    knowledgeBase: KnowledgeBase,
+    profileText: String,
+  ): Set<String>? =
+    withContext(Dispatchers.Default) {
+      val embedder =
+        embedder
+          ?: model
+            ?.let { File(it.getPath(context = context, fileName = EMBEDDING_MODEL_FILE)) }
+            ?.takeIf { it.exists() }
+            ?.let { loadEmbedder(it) }
+          ?: return@withContext null
+      // The example profiles stay embedded for the life of the app, like the cards.
+      val matcher =
+        synchronized(this@CardSearchRepository) {
+          needMatcher ?: NeedMatcher(embedder).also { needMatcher = it }
+        }
+      matcher.match(profileText, knowledgeBase.needs)
+    }
+
+  /** The loaded embedding model, loading it from [file] the first time. */
+  private suspend fun loadEmbedder(file: File): LiteRtTextEmbedder =
+    loadingEmbedder.withLock { embedder ?: LiteRtTextEmbedder.load(file).also { embedder = it } }
 }

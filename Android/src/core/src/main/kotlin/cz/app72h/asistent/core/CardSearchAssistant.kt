@@ -117,8 +117,10 @@ class CardSearchAssistant(
       } else {
         append("Answer from these Knowledge Cards:\n\n")
         for (card in cards) {
-          val version = knowledgeBase.cardVersion(card, language).value
-          append("# ").append(version.title).append("\n\n").append(version.body).append("\n\n")
+          val version = knowledgeBase.cardVersion(card, language)
+          append("# ").append(version.value.title).append("\n\n").append(version.value.body)
+          appendNeedTexts(knowledgeBase.needTexts(version, settings.citizenProfile.promptNeedIds))
+          append("\n\n")
         }
         if (guard != null) {
           append("If these Knowledge Cards do not answer the question, reply only with: ")

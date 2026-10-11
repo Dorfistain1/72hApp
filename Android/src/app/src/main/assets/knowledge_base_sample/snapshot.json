@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:287640c1abc739804e2ee3ee9039f99f50eb9f71c67783667a7b106d9a8ffbbd",
+  "hash": "sha256:00a1fd4ab742b0abb569edaad7b0e4c6440ae083ef629c08a1cf1ca0199bae34",
   "languages": [
     "cs",
     "en"
@@ -190,8 +190,8 @@
       "en": "{count} / {max}"
     },
     "aboutMe.privacy": {
-      "cs": "Tento text zůstává jen v tomto telefonu a nikam se neposílá.",
-      "en": "This text stays only on this phone and is never sent anywhere."
+      "cs": "Tento text i vaše potřeby zůstávají jen v tomto telefonu a nikam se neposílají.",
+      "en": "This text and your needs stay only on this phone and are never sent anywhere."
     },
     "aboutMe.use": {
       "cs": "Použít v odpovědích",
@@ -204,6 +204,18 @@
     "aboutMe.continue": {
       "cs": "Pokračovat",
       "en": "Continue"
+    },
+    "aboutMe.needs": {
+      "cs": "Moje potřeby",
+      "en": "My needs"
+    },
+    "aboutMe.needsIntro": {
+      "cs": "Zaškrtněte, co se vás týká. Návody vám pak řeknou, co to pro vás znamená.",
+      "en": "Tick what applies to you. The guides then tell you what it means for you."
+    },
+    "aboutMe.needsMatched": {
+      "cs": "Podle toho, co jste napsali, jsme zaškrtli, co se vás asi týká. Zkontrolujte to prosím.",
+      "en": "From what you wrote, we ticked what probably applies to you. Please check it."
     },
     "menu.more": {
       "cs": "Další možnosti",

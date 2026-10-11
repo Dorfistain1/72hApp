@@ -97,10 +97,11 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
     return
   }
   // A phone that gets the Assistant is offered "About Me" once Preparation is done, unless the
-  // Citizen already wrote one (Preparation runs again when every model has been deleted).
+  // Citizen already wrote one or ticked a Need (Preparation runs again when every model has been
+  // deleted).
   LaunchedEffect(Unit) {
     val repository = modelManagerViewModel.dataStoreRepository
-    if (repository.readCitizenProfile().text.isBlank()) {
+    if (repository.readCitizenProfile().isEmpty) {
       repository.saveOfferAboutMeAfterPreparation(true)
     }
   }

@@ -61,6 +61,10 @@ message CitizenProfileData {
   bool enabled = 2;
   // Set while Preparation runs; the optional "About Me" step after it clears it.
   bool offer_after_preparation = 3;
+  // Ids of the Needs the Citizen confirmed in "My needs".
+  repeated string need_ids = 4;
+  // The text the Needs were last matched against; empty if never.
+  string matched_text = 5;
 }
 
 message UserData {

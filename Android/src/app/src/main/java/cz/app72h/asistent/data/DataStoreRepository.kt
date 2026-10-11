@@ -155,13 +155,25 @@ class DefaultDataStoreRepository(
   override fun readCitizenProfile(): CitizenProfile =
     runBlocking {
       val data = citizenProfileDataStore.data.first()
-      CitizenProfile(text = data.text, enabled = data.enabled)
+      CitizenProfile(
+        text = data.text,
+        enabled = data.enabled,
+        needIds = data.needIdsList.toSet(),
+        matchedText = data.matchedText.ifEmpty { null },
+      )
     }
 
   override fun saveCitizenProfile(profile: CitizenProfile) {
     runBlocking {
       citizenProfileDataStore.updateData { data ->
-        data.toBuilder().setText(profile.text).setEnabled(profile.enabled).build()
+        data
+          .toBuilder()
+          .setText(profile.text)
+          .setEnabled(profile.enabled)
+          .clearNeedIds()
+          .addAllNeedIds(profile.needIds.sorted())
+          .setMatchedText(profile.matchedText.orEmpty())
+          .build()
       }
     }
   }

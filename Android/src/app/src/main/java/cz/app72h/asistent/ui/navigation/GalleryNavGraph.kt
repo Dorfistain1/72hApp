@@ -106,7 +106,8 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
   }
   if (offerAboutMe) {
     AboutMeStepScreen(
-      dataStoreRepository = modelManagerViewModel.dataStoreRepository,
+      // Every chat model comes with the embedding model that matches the Needs.
+      model = chatTask?.task?.models?.firstOrNull(uiState::isDownloaded),
       onDone = { offerAboutMe = false },
     )
     return

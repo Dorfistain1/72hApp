@@ -50,6 +50,7 @@ import androidx.compose.ui.window.DialogProperties
 import cz.app72h.asistent.core.CardImage
 import cz.app72h.asistent.core.KnowledgeCard
 import cz.app72h.asistent.core.ShownSource
+import cz.app72h.asistent.core.needTexts
 import cz.app72h.asistent.data.KnowledgeBaseRepository
 import cz.app72h.asistent.ui.common.MarkdownText
 import cz.app72h.asistent.ui.text.AppText
@@ -82,8 +83,8 @@ fun KnowledgeCardImage(image: CardImage, repository: KnowledgeBaseRepository) {
 }
 
 /**
- * The whole Knowledge Card with its Sources, opened from an answer's source link or the Tips
- * reader.
+ * The whole Knowledge Card with its texts for the Citizen's confirmed Needs and its Sources, opened
+ * from an answer's source link or the Tips reader.
  */
 @Composable
 fun KnowledgeCardDialog(
@@ -92,7 +93,10 @@ fun KnowledgeCardDialog(
   onDismiss: () -> Unit,
 ) {
   val kb = repository.knowledgeBase
-  val version = kb.cardVersion(card, repository.citizenLanguage()).value
+  val localized = kb.cardVersion(card, repository.citizenLanguage())
+  val version = localized.value
+  val needIds = remember(card) { repository.confirmedNeedIds() }
+  val needTexts = kb.needTexts(localized, needIds)
   Dialog(
     onDismissRequest = onDismiss,
     properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -105,6 +109,11 @@ fun KnowledgeCardDialog(
       ) {
         Text(version.title, style = MaterialTheme.typography.headlineSmall)
         MarkdownText(text = version.body)
+        // The card's texts for the Citizen's confirmed Needs, each a section under the Need's name.
+        for (needText in needTexts) {
+          Text(needText.needName, style = MaterialTheme.typography.titleMedium)
+          MarkdownText(text = needText.text)
+        }
         for (image in kb.imagesOf(card)) KnowledgeCardImage(image, repository)
         KnowledgeCardSources(kb.sourcesOf(listOf(card), repository.citizenLanguage()))
         TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {

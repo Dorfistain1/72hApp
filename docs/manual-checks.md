@@ -269,3 +269,18 @@ Run 2026-10-11 on the A55, build `1.0.20-dev` (built with `-Pstudio.firebaseProj
 - [x] **English.** Switch the app to English and ask "Water is rising, what should I do?". Expected: the line starts with "What matters most for you:". Seen on card search: "… If water enters your home, move to a higher place and call 112. What matters most for you: Move to a higher place and call 112." The card is Czech only; translated, the answer left out step 5 (tap water).
 - [x] **Hint.** Open About Me. Expected: the intro says the Assistant points out the step that matters most to you and adds nothing of its own. Seen in Czech: "Asistent vám podle toho u každého návodu připomene krok, který je pro vás nejdůležitější. Nic dalšího si nevymýšlí." (English not seen yet.)
 - [ ] **A Release without the App Text.** With a Knowledge Base whose App Texts lack `assistant.mostImportant`, the line starts with the sample's text (it falls back like the other App Texts).
+
+## #39 My needs in About Me, and Need texts in answers
+
+Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Phone language Czech, Guesses off. The sample Knowledge Base has no Needs, so first create in the Studio Draft a Need "Omezená pohyblivost" with the example profiles "je mi 80", "chodím o holi" and "jezdím na vozíku", give a card a text for it (e.g. on the flood card: "Požádejte sousedy, ať vám pomohou na vyvýšené místo."), and Sync the Draft.
+
+- [ ] **The list.** Open About Me. Expected: "Moje potřeby" lists every Need of the Knowledge Base by name, unticked; nothing at all when the Knowledge Base has no Needs.
+- [ ] **Pre-ticked from the profile.** Write "Je mi 82 let a bydlím sama." and close. Expected: the dialog stays open with "Omezená pohyblivost" ticked and the note asking to check it; closing again closes it. A profile like "Jsem učitelka." ticks nothing and closes at once. Watch `adb logcat -s AGAboutMeViewModel` for errors.
+- [ ] **Never unticks.** Untick the Need and close. Expected: it stays unticked, also after reopening and closing again. Change the text to "Jsem učitelka." and close: still unticked; ticked Needs stay ticked.
+- [ ] **In both engines.** With the Need ticked, ask a question the card answers, on the Skill engine and on card search (developer screen). Expected: the answer uses the Need text; in `adb logcat` the prompt or loaded Skill has "## Omezená pohyblivost" and the text after the card body.
+- [ ] **Not ticked, not sent.** Untick the Need (or switch About Me off) and ask again. Expected: neither the Need's name nor its text in the prompt or answer.
+- [ ] **In the card.** With the Need ticked, open the card from the answer's source chip. Expected: under the body, a section "Omezená pohyblivost" with the text.
+- [ ] **Tips reader.** On a Tips-only phone (or Tips only in Preparation), open About Me from the Tips reader. Expected: "Moje potřeby" is there and nothing is ticked after saving a profile; tick the Need by hand and open the card: it shows the section.
+- [ ] **After Preparation.** On a fresh install, the "About Me" step after Preparation pre-ticks the same way on Continue.
+- [ ] **Need gone after Sync.** Delete the Need in the Studio and Sync. Expected: About Me no longer lists it and answers no longer get its text.
+- [ ] **Card search unchanged.** Ask the same question with and without the Need ticked. Expected: the same source cards.

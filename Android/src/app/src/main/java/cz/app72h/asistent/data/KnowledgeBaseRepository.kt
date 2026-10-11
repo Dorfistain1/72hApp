@@ -125,6 +125,9 @@ constructor(
       }
       .getOrNull()
 
+  /** The Needs the Citizen confirmed, whose texts cards show; none while About Me is off. */
+  fun confirmedNeedIds(): Set<String> = dataStoreRepository.readCitizenProfile().promptNeedIds
+
   /** Whether this build has somewhere to Sync from. */
   val canSync: Boolean
     get() = BuildConfig.KNOWLEDGE_BASE_URL.isNotEmpty()
@@ -141,6 +144,9 @@ constructor(
       if (result is SyncResult.NewKnowledgeBase) {
         _synced.value = result.synced
         _appTexts.value = appTexts()
+        // A Need the new Knowledge Base no longer has is no longer confirmed.
+        val profile = dataStoreRepository.readCitizenProfile()
+        dataStoreRepository.saveCitizenProfile(profile.keepingNeedsOf(knowledgeBase))
       }
       // Either way the phone now has the latest Release: nothing more to offer.
       if (result !is SyncResult.Failed) _releaseOffer.value = ReleaseOffer.None

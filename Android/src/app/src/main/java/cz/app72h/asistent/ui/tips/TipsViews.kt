@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import cz.app72h.asistent.core.CardVersion
 import cz.app72h.asistent.core.KnowledgeCard
 import cz.app72h.asistent.core.tipsReaderCards
+import cz.app72h.asistent.ui.aboutme.AboutMeDialog
 import cz.app72h.asistent.ui.common.LowBatteryWarning
 import cz.app72h.asistent.ui.common.MarkdownText
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
@@ -68,8 +69,9 @@ private const val TIP_DURATION_MS = 12_000L
 /**
  * The Tips reader of a Tips-only phone: every Knowledge Card, Tips first, searchable as plain text
  * ([tipsReaderCards]). A card opens whole, with its images. Everything is in the APK, so it works
- * without internet. "Advanced" opens Preparation's model choice, for a Citizen who wants the
- * Assistant anyway.
+ * without internet. "About Me" lets the Citizen tick their Needs, whose texts the cards then show;
+ * nothing is ticked for them, since a Tips-only phone has no embedding model. "Advanced" opens
+ * Preparation's model choice, for a Citizen who wants the Assistant anyway.
  */
 @Composable
 fun TipsReaderScreen(onAdvancedClicked: () -> Unit) {
@@ -79,6 +81,7 @@ fun TipsReaderScreen(onAdvancedClicked: () -> Unit) {
   var query by rememberSaveable { mutableStateOf("") }
   val cards = remember(kb, query, language) { tipsReaderCards(kb, query, language) }
   var openCardId by rememberSaveable { mutableStateOf<String?>(null) }
+  var showAboutMe by rememberSaveable { mutableStateOf(false) }
 
   Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
     Column(modifier = Modifier.safeDrawingPadding()) {
@@ -121,7 +124,10 @@ fun TipsReaderScreen(onAdvancedClicked: () -> Unit) {
             onClick = { openCardId = card.id })
         }
         item {
-          TextButton(onClick = onAdvancedClicked) { Text(appText(AppText.PREPARATION_ADVANCED)) }
+          Column {
+            TextButton(onClick = { showAboutMe = true }) { Text(appText(AppText.ABOUT_ME_TITLE)) }
+            TextButton(onClick = onAdvancedClicked) { Text(appText(AppText.PREPARATION_ADVANCED)) }
+          }
         }
       }
     }
@@ -130,6 +136,7 @@ fun TipsReaderScreen(onAdvancedClicked: () -> Unit) {
   kb.cards
     .firstOrNull { it.id == openCardId }
     ?.let { KnowledgeCardDialog(card = it, repository = repository, onDismiss = { openCardId = null }) }
+  if (showAboutMe) AboutMeDialog(model = null, onDismissed = { showAboutMe = false })
 }
 
 @Composable

@@ -17,27 +17,79 @@
 package cz.app72h.asistent.core
 
 /**
- * The Citizen Profile ("About Me"): what the Citizen wrote about their own situation, kept only on
- * the phone. While [enabled] and not blank, both answer engines put it into the system instruction
- * of an answer from cards, last before the answer language: the model gives the card steps as
- * written and adds one line repeating the step that matters most for this person. It never adds
- * facts; Gemma-4-E2B wrote broken Czech when asked to word that line itself. Card search never
- * sees the profile: a long one could drown the question and pull in the wrong cards.
+ * The Citizen Profile ("About Me"): what the Citizen wrote about their own situation and the Needs
+ * they confirmed ("My needs"), kept only on the phone. One switch, [enabled], turns both off.
+ *
+ * While on and not blank, both answer engines put the text into the system instruction of an
+ * answer from cards, last before the answer language: the model gives the card steps as written
+ * and adds one line repeating the step that matters most for this person. It never adds facts;
+ * Gemma-4-E2B wrote broken Czech when asked to word that line itself. Card search never sees the
+ * profile: a long one could drown the question and pull in the wrong cards.
+ *
+ * The confirmed Needs ([needIds]) add the Authors' Need texts of the cards an answer uses
+ * (ADR-0005). Matching the text against the Needs only ever ticks more of them
+ * ([withMatchedNeeds]), and only once per text ([needsMatching]), so a Need the Citizen unticked
+ * stays unticked until they change what they wrote.
  */
-data class CitizenProfile(val text: String = "", val enabled: Boolean = false) {
+data class CitizenProfile(
+  val text: String = "",
+  val enabled: Boolean = false,
+  /** Ids of the Needs the Citizen confirmed. */
+  val needIds: Set<String> = emptySet(),
+  /** The [text] Needs were last matched against; null if never. */
+  val matchedText: String? = null,
+) {
   /** What the Assistant gets: the text, at most [CITIZEN_PROFILE_MAX_LENGTH] chars; null if none. */
   val promptText: String?
     get() = capped(text).trim().takeIf { enabled && it.isNotEmpty() }
 
+  /** The confirmed Needs whose texts answers get; none while the profile is off. */
+  val promptNeedIds: Set<String>
+    get() = if (enabled) needIds else emptySet()
+
+  /** Nothing written and no Need ticked: there is nothing to switch on. */
+  val isEmpty: Boolean
+    get() = text.isBlank() && needIds.isEmpty()
+
   /**
-   * The profile with [newText], cut to [CITIZEN_PROFILE_MAX_LENGTH]. Filling an empty box switches
-   * it on; a profile the Citizen switched off stays off.
+   * Whether the text is new since Needs were last matched against it. Case, spaces and
+   * punctuation do not make it new, so tidying it up never ticks again what the Citizen unticked.
+   */
+  val needsMatching: Boolean
+    get() = text.isNotBlank() && matchKey(text) != matchedText?.let(::matchKey)
+
+  /**
+   * The profile with [newText], cut to [CITIZEN_PROFILE_MAX_LENGTH]. Filling an empty profile
+   * switches it on; a profile the Citizen switched off stays off.
    */
   fun edited(newText: String): CitizenProfile {
     val cut = capped(newText)
-    return CitizenProfile(cut, enabled = enabled || (text.isBlank() && cut.isNotBlank()))
+    return copy(text = cut, enabled = enabled || (isEmpty && cut.isNotBlank()))
+  }
+
+  /** The profile with the Need [id] ticked or not; like [edited], filling an empty one switches it on. */
+  fun withNeed(id: String, ticked: Boolean): CitizenProfile =
+    copy(
+      needIds = if (ticked) needIds + id else needIds - id,
+      enabled = enabled || (isEmpty && ticked),
+    )
+
+  /** The profile with the [matched] Needs ticked too, its text marked as matched. Never unticks. */
+  fun withMatchedNeeds(matched: Set<String>): CitizenProfile =
+    copy(needIds = needIds + matched, matchedText = text)
+
+  /** The profile without the confirmed Needs [knowledgeBase] no longer has, e.g. after a Sync. */
+  fun keepingNeedsOf(knowledgeBase: KnowledgeBase): CitizenProfile {
+    val known = knowledgeBase.needs.map { it.id }.toSet()
+    return copy(needIds = needIds.filterTo(mutableSetOf()) { it in known })
   }
 }
+
+/** [text]'s words, lowercase and single-spaced, without punctuation. */
+private fun matchKey(text: String): String =
+  text.lowercase().split(NON_WORD).filter { it.isNotEmpty() }.joinToString(" ")
+
+private val NON_WORD = Regex("[^\\p{L}\\p{N}]+")
 
 /** The most chars the Citizen Profile may hold. */
 const val CITIZEN_PROFILE_MAX_LENGTH = 500

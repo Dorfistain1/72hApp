@@ -259,10 +259,7 @@ fun ModelPageAppBar(
   }
 
   if (showAboutMe) {
-    AboutMeDialog(
-      dataStoreRepository = modelManagerViewModel.dataStoreRepository,
-      onDismissed = { showAboutMe = false },
-    )
+    AboutMeDialog(model = model, onDismissed = { showAboutMe = false })
   }
 
   if (showAnswerSettingsDialog) {

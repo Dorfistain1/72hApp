@@ -39,7 +39,12 @@ class SkillAssistant(
     val noInformation =
       knowledgeBase.appText(NO_INFORMATION_TEXT_KEY, settings.citizenLanguage)?.value
         ?: DEFAULT_NO_INFORMATION_TEXT
-    val skills = knowledgeCardSkills(knowledgeBase, settings.citizenLanguage)
+    val skills =
+      knowledgeCardSkills(
+        knowledgeBase,
+        settings.citizenLanguage,
+        settings.citizenProfile.promptNeedIds,
+      )
     if (skills.isEmpty() && !settings.allowGuesses) return noInformation(noInformation, onText)
     // A short follow-up ("A co dál?") the model answers from the conversation, without loading a
     // Skill again, is backed by the cards of the previous answer.
@@ -157,16 +162,23 @@ private const val GUESS_INSTRUCTION =
  * Every Knowledge Card of [knowledgeBase] as a Skill named by the card's id, in [citizenLanguage]
  * or, for a card not translated into it, the language [KnowledgeBase.cardVersion] falls back to.
  * The description (title and keywords) is what the model chooses by; the instructions hold the
- * card's title, body and the descriptions of the images the app shows with the answer.
+ * card's title, body, its texts for the confirmed [needIds] and the descriptions of the images the
+ * app shows with the answer.
  */
-fun knowledgeCardSkills(knowledgeBase: KnowledgeBase, citizenLanguage: Language): List<Skill> =
+fun knowledgeCardSkills(
+  knowledgeBase: KnowledgeBase,
+  citizenLanguage: Language,
+  needIds: Set<String> = emptySet(),
+): List<Skill> =
   knowledgeBase.cards.map { card ->
-    val version = knowledgeBase.cardVersion(card, citizenLanguage).value
+    val localized = knowledgeBase.cardVersion(card, citizenLanguage)
+    val version = localized.value
     val description =
       if (version.keywords.isEmpty()) version.title
       else "${version.title} (${version.keywords.joinToString(", ")})"
     val instructions = buildString {
       append("# ").append(version.title).append("\n\n").append(version.body.trim())
+      appendNeedTexts(knowledgeBase.needTexts(localized, needIds))
       val images =
         knowledgeBase.imagesOf(card).mapNotNull {
           knowledgeBase.resolve(it.descriptions, citizenLanguage)?.value
