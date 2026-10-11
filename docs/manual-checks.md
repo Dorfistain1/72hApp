@@ -259,6 +259,8 @@ Run 2026-10-11 on the A55, build `1.0.20-dev` (built with `-Pstudio.firebaseProj
 
 Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Phone language Czech, Guesses off, the sample Knowledge Base.
 
-- [ ] **Same steps, plainer words.** With About Me off, ask "Nejde proud, co mam delat?" and note the steps. Then in About Me write "Je mi 82 let, bydlím sama a špatně vidím." and switch it on; ask the same question. Expected: the same steps (order may change), in simpler words and shorter sentences; no step that is not in the card.
+Run 2026-10-11 on the A55, build `1.0.20-dev` with commit `95bd803` (built with `-Pstudio.firebaseProjectId=happ-7b628`, Gemma-4-E2B-it on CPU, Shorter answers on). It bundles Release 1, whose only card is the flood card, so the question was "Stoupa voda, co mam delat?" and the profile "Je mi 82 let, bydlim sama a spatne vidim." (typed over adb, so without diacritics).
+
+- [ ] **Same steps, plainer words.** (Failed on the A55. Without the profile: "Vypněte elektřinu a plyn hlavním vypínačem. Přesuňte důležité věci do vyšších míst. Nechoďte ani nejezděte přes tekoucí vodu. Pokud voda vniká do domu, odejděte na vyvýšené místo a volejte 112. Po opadnutí vody nepijte vodu z kohoutku." With it: the same words, "do nejvyššího patra" instead of "do vyšších míst", and the last step left out. No made-up step, but no plainer wording either.) With About Me off, ask "Nejde proud, co mam delat?" and note the steps. Then in About Me write "Je mi 82 let, bydlím sama a špatně vidím." and switch it on; ask the same question. Expected: the same steps (order may change), in simpler words and shorter sentences; no step that is not in the card.
 - [ ] **Both engines.** Repeat on the Skill engine and on card search. Expected: the same in both.
-- [ ] **Hint.** Open About Me in Czech, then in English. Expected: the intro says the Assistant also words the steps to suit you, and that it adds nothing of its own.
+- [x] **Hint.** Open About Me in Czech, then in English. Expected: the intro says the Assistant also words the steps to suit you, and that it adds nothing of its own.
