@@ -36,6 +36,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
@@ -95,7 +97,7 @@ fun KnowledgeCardDialog(
   val kb = repository.knowledgeBase
   val localized = kb.cardVersion(card, repository.citizenLanguage())
   val version = localized.value
-  val needIds = remember(card) { repository.confirmedNeedIds() }
+  val needIds by repository.confirmedNeedIds.collectAsState(initial = emptySet())
   val needTexts = kb.needTexts(localized, needIds)
   Dialog(
     onDismissRequest = onDismiss,

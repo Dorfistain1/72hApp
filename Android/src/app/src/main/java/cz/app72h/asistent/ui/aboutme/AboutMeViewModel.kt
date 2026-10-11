@@ -59,18 +59,20 @@ constructor(
   }
 
   /**
-   * [profile] with the Needs its text matches ticked, when the text is new, with the embedding
-   * model that came with [model]; unchanged when there is nothing to match or no embedding model.
+   * [profile] with the Needs its text matches ticked, matching only Needs it was not matched
+   * against yet ([CitizenProfile.needsToMatch]), with the embedding model that came with [model];
+   * unchanged when there is nothing to match or no embedding model.
    * Runs in [viewModelScope], so leaving the screen midway does not lose it.
    */
   suspend fun match(profile: CitizenProfile, model: Model?): CitizenProfile {
-    val kb = knowledgeBaseRepository.knowledgeBase
-    if (!profile.needsMatching || kb.needs.isEmpty()) return profile
+    val needs = profile.needsToMatch(knowledgeBaseRepository.knowledgeBase)
+    if (needs.isEmpty()) return profile
     return viewModelScope
       .async {
         try {
-          cardSearchRepository.matchNeeds(model, kb, profile.text)?.let(profile::withMatchedNeeds)
-            ?: profile
+          cardSearchRepository.matchNeeds(model, needs, profile.text)?.let { matched ->
+            profile.withMatchedNeeds(matched, against = needs.mapTo(mutableSetOf()) { it.id })
+          } ?: profile
         } catch (e: Exception) {
           // The Citizen can still tick by hand; the next save tries again.
           Log.e(TAG, "Matching the Needs failed", e)

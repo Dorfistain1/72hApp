@@ -283,4 +283,5 @@ Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. P
 - [ ] **Tips reader.** On a Tips-only phone (or Tips only in Preparation), open About Me from the Tips reader. Expected: "Moje potřeby" is there and nothing is ticked after saving a profile; tick the Need by hand and open the card: it shows the section.
 - [ ] **After Preparation.** On a fresh install, the "About Me" step after Preparation pre-ticks the same way on Continue.
 - [ ] **Need gone after Sync.** Delete the Need in the Studio and Sync. Expected: About Me no longer lists it and answers no longer get its text.
+- [ ] **New Need after Sync.** Without changing the profile text, add a second Need in the Studio whose examples fit the profile, and Sync. Open and close About Me. Expected: only the new Need gets ticked; a Need unticked earlier stays unticked. Restoring a deleted Need the same way suggests it again.
 - [ ] **Card search unchanged.** Ask the same question with and without the Need ticked. Expected: the same source cards.

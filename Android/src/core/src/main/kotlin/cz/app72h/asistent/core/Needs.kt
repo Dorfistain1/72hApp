@@ -23,7 +23,8 @@ package cz.app72h.asistent.core
  * whole profile, is at least [threshold] similar to any of them. Sentences count on their own
  * because a profile mentions many things, and "je mi 80" is lost inside all of them.
  *
- * The example profiles are embedded once per matcher.
+ * The example profiles are embedded once per matcher; those of Needs a match is no longer given,
+ * e.g. after a Sync changed them, are forgotten.
  */
 class NeedMatcher(
   private val embedder: TextEmbedder,
@@ -35,6 +36,8 @@ class NeedMatcher(
   suspend fun match(profileText: String, needs: List<Need>): Set<String> {
     val pieces = profilePieces(profileText)
     if (pieces.isEmpty()) return emptySet()
+    val current = needs.flatMap(::exampleProfiles).toSet()
+    synchronized(examples) { examples.keys.retainAll(current) }
     val vectors = pieces.map { embedder.embed(it) }
     return needs
       .filter { need ->

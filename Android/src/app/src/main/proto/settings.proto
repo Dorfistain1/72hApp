@@ -65,6 +65,8 @@ message CitizenProfileData {
   repeated string need_ids = 4;
   // The text the Needs were last matched against; empty if never.
   string matched_text = 5;
+  // Ids of the Needs matched_text was matched against.
+  repeated string matched_need_ids = 6;
 }
 
 message UserData {

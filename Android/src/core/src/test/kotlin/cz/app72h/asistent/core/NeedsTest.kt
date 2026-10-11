@@ -159,6 +159,20 @@ class NeedsTest {
   }
 
   @Test
+  fun exampleProfilesOfNeedsNoLongerMatchedAreForgotten() {
+    // After a Sync changed the Needs, the old examples' vectors are not kept.
+    val embedder = embedder()
+    val matcher = NeedMatcher(embedder)
+    runSuspend {
+      matcher.match("Jsem učitelka.", listOf(mobility))
+      matcher.match("Jsem učitelka.", listOf(children))
+      matcher.match("Jsem učitelka.", listOf(mobility))
+    }
+
+    assertEquals(2, embedder.embedded.count { it == "chodím o holi" })
+  }
+
+  @Test
   fun theDefaultThresholdIsTheNamedConstant() {
     val atThreshold = NEED_MATCH_THRESHOLD.toFloat() + 0.001f
     val below = NEED_MATCH_THRESHOLD.toFloat() - 0.001f
@@ -173,42 +187,74 @@ class NeedsTest {
 
   private val profile = CitizenProfile(text = "Je mi 80.", enabled = true)
 
+  private val all = setOf("limited-mobility", "small-children")
+
+  private fun toMatch(profile: CitizenProfile, kb: KnowledgeBase = knowledgeBase) =
+    profile.needsToMatch(kb).map { it.id }.toSet()
+
   @Test
   fun matchingTicksMatchedNeedsAndNeverUnticks() {
     val ticked = profile.copy(needIds = setOf("small-children"))
 
-    val matched = ticked.withMatchedNeeds(setOf("limited-mobility"))
+    val matched = ticked.withMatchedNeeds(setOf("limited-mobility"), all)
 
     assertEquals(setOf("small-children", "limited-mobility"), matched.needIds)
-    assertEquals(setOf("small-children"), ticked.withMatchedNeeds(emptySet()).needIds)
+    assertEquals(setOf("small-children"), ticked.withMatchedNeeds(emptySet(), all).needIds)
   }
 
   @Test
   fun aProfileIsMatchedOnceUntilItsTextChanges() {
-    assertTrue(profile.needsMatching)
+    assertEquals(all, toMatch(profile))
 
-    val matched = profile.withMatchedNeeds(setOf("limited-mobility"))
-    assertFalse(matched.needsMatching)
+    val matched = profile.withMatchedNeeds(setOf("limited-mobility"), all)
+    assertEquals(emptySet<String>(), toMatch(matched))
 
     // So a Need the Citizen unticked is not ticked again by matching the same text.
     val unticked = matched.withNeed("limited-mobility", ticked = false)
-    assertFalse(unticked.needsMatching)
-    assertTrue(unticked.edited("Je mi 80. Mám malé dítě.").needsMatching)
+    assertEquals(emptySet<String>(), toMatch(unticked))
+    assertEquals(all, toMatch(unticked.edited("Je mi 80. Mám malé dítě.")))
   }
 
   @Test
   fun tidyingTheTextUpIsNotANewText() {
-    val matched = profile.withMatchedNeeds(emptySet())
+    val matched = profile.withMatchedNeeds(emptySet(), all)
 
-    assertFalse(matched.edited("je mi 80  ").needsMatching)
-    assertFalse(matched.edited("Je mi, 80!").needsMatching)
-    assertTrue(matched.edited("Je mi 81.").needsMatching)
+    assertEquals(emptySet<String>(), toMatch(matched.edited("je mi 80  ")))
+    assertEquals(emptySet<String>(), toMatch(matched.edited("Je mi, 80!")))
+    assertEquals(all, toMatch(matched.edited("Je mi 81.")))
+  }
+
+  @Test
+  fun aNeedNewToTheKnowledgeBaseIsMatchedAgainstTheSameText() {
+    // Matched while the Knowledge Base had only the mobility Need; the Citizen unticked it.
+    val matched =
+      profile
+        .withMatchedNeeds(setOf("limited-mobility"), setOf("limited-mobility"))
+        .withNeed("limited-mobility", ticked = false)
+
+    // Only the new Need is matched, so the unticked one stays unticked.
+    assertEquals(setOf("small-children"), toMatch(matched))
+    val again = matched.withMatchedNeeds(emptySet(), setOf("small-children"))
+    assertEquals(emptySet<String>(), toMatch(again))
+    assertEquals(emptySet<String>(), again.needIds)
+  }
+
+  @Test
+  fun aNeedThatCameBackAfterASyncIsMatchedAgain() {
+    val matched = profile.withMatchedNeeds(setOf("limited-mobility"), all)
+    val withoutMobility = knowledgeBase.copy(needs = knowledgeBase.needs.filter { it.id != "limited-mobility" })
+
+    val afterSync = matched.keepingNeedsOf(withoutMobility)
+    assertEquals(emptySet<String>(), afterSync.needIds)
+
+    // The Need is back: it is new to this text again, so matching may suggest it again.
+    assertEquals(setOf("limited-mobility"), toMatch(afterSync))
   }
 
   @Test
   fun anEmptyProfileNeedsNoMatching() {
-    assertFalse(CitizenProfile().needsMatching)
-    assertFalse(CitizenProfile(text = "  ").needsMatching)
+    assertEquals(emptySet<String>(), toMatch(CitizenProfile()))
+    assertEquals(emptySet<String>(), toMatch(CitizenProfile(text = "  ")))
   }
 
   @Test

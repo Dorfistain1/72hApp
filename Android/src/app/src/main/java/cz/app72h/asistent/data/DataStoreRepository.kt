@@ -24,7 +24,9 @@ import cz.app72h.asistent.proto.Skill
 import cz.app72h.asistent.proto.Skills
 import cz.app72h.asistent.proto.Theme
 import cz.app72h.asistent.proto.UserData
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.runBlocking
 
 interface DataStoreRepository {
@@ -60,6 +62,9 @@ interface DataStoreRepository {
 
   /** The Citizen Profile ("About Me"); empty and off until the Citizen writes one. */
   fun readCitizenProfile(): CitizenProfile
+
+  /** The Citizen Profile, again on every save. */
+  fun citizenProfile(): Flow<CitizenProfile>
 
   fun saveCitizenProfile(profile: CitizenProfile)
 
@@ -152,14 +157,16 @@ class DefaultDataStoreRepository(
     }
   }
 
-  override fun readCitizenProfile(): CitizenProfile =
-    runBlocking {
-      val data = citizenProfileDataStore.data.first()
+  override fun readCitizenProfile(): CitizenProfile = runBlocking { citizenProfile().first() }
+
+  override fun citizenProfile(): Flow<CitizenProfile> =
+    citizenProfileDataStore.data.map { data ->
       CitizenProfile(
         text = data.text,
         enabled = data.enabled,
         needIds = data.needIdsList.toSet(),
         matchedText = data.matchedText.ifEmpty { null },
+        matchedNeedIds = data.matchedNeedIdsList.toSet(),
       )
     }
 
@@ -173,6 +180,8 @@ class DefaultDataStoreRepository(
           .clearNeedIds()
           .addAllNeedIds(profile.needIds.sorted())
           .setMatchedText(profile.matchedText.orEmpty())
+          .clearMatchedNeedIds()
+          .addAllMatchedNeedIds(profile.matchedNeedIds.sorted())
           .build()
       }
     }

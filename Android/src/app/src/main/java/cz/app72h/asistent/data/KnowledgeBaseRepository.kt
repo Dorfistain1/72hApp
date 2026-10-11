@@ -46,9 +46,12 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** Where Sync keeps the Knowledge Base it brought, inside the app's files. */
@@ -126,7 +129,8 @@ constructor(
       .getOrNull()
 
   /** The Needs the Citizen confirmed, whose texts cards show; none while About Me is off. */
-  fun confirmedNeedIds(): Set<String> = dataStoreRepository.readCitizenProfile().promptNeedIds
+  val confirmedNeedIds: Flow<Set<String>> =
+    dataStoreRepository.citizenProfile().map { it.promptNeedIds }.distinctUntilChanged()
 
   /** Whether this build has somewhere to Sync from. */
   val canSync: Boolean

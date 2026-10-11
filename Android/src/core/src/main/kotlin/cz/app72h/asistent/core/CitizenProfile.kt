@@ -28,8 +28,9 @@ package cz.app72h.asistent.core
  *
  * The confirmed Needs ([needIds]) add the Authors' Need texts of the cards an answer uses
  * (ADR-0005). Matching the text against the Needs only ever ticks more of them
- * ([withMatchedNeeds]), and only once per text ([needsMatching]), so a Need the Citizen unticked
- * stays unticked until they change what they wrote.
+ * ([withMatchedNeeds]), and each Need only once per text ([needsToMatch]), so a Need the Citizen
+ * unticked stays unticked until they change what they wrote. A Need the text was not matched
+ * against yet, e.g. one a Sync brought, is matched on its own.
  */
 data class CitizenProfile(
   val text: String = "",
@@ -38,6 +39,8 @@ data class CitizenProfile(
   val needIds: Set<String> = emptySet(),
   /** The [text] Needs were last matched against; null if never. */
   val matchedText: String? = null,
+  /** Ids of the Needs [matchedText] was matched against. */
+  val matchedNeedIds: Set<String> = emptySet(),
 ) {
   /** What the Assistant gets: the text, at most [CITIZEN_PROFILE_MAX_LENGTH] chars; null if none. */
   val promptText: String?
@@ -55,8 +58,19 @@ data class CitizenProfile(
    * Whether the text is new since Needs were last matched against it. Case, spaces and
    * punctuation do not make it new, so tidying it up never ticks again what the Citizen unticked.
    */
-  val needsMatching: Boolean
-    get() = text.isNotBlank() && matchKey(text) != matchedText?.let(::matchKey)
+  private val textIsNew: Boolean
+    get() = matchKey(text) != matchedText?.let(::matchKey)
+
+  /**
+   * The Needs of [knowledgeBase] to match the text against: all of them for a new text, else only
+   * those it was not matched against yet. None for a blank text.
+   */
+  fun needsToMatch(knowledgeBase: KnowledgeBase): List<Need> =
+    when {
+      text.isBlank() -> emptyList()
+      textIsNew -> knowledgeBase.needs
+      else -> knowledgeBase.needs.filter { it.id !in matchedNeedIds }
+    }
 
   /**
    * The profile with [newText], cut to [CITIZEN_PROFILE_MAX_LENGTH]. Filling an empty profile
@@ -74,14 +88,24 @@ data class CitizenProfile(
       enabled = enabled || (isEmpty && ticked),
     )
 
-  /** The profile with the [matched] Needs ticked too, its text marked as matched. Never unticks. */
-  fun withMatchedNeeds(matched: Set<String>): CitizenProfile =
-    copy(needIds = needIds + matched, matchedText = text)
+  /**
+   * The profile with the [matched] Needs ticked too, its text marked as matched against the
+   * [against] Needs. Never unticks.
+   */
+  fun withMatchedNeeds(matched: Set<String>, against: Set<String>): CitizenProfile =
+    copy(
+      needIds = needIds + matched,
+      matchedText = text,
+      matchedNeedIds = if (textIsNew) against else matchedNeedIds + against,
+    )
 
-  /** The profile without the confirmed Needs [knowledgeBase] no longer has, e.g. after a Sync. */
+  /**
+   * The profile without the Needs [knowledgeBase] no longer has, e.g. after a Sync. Such a Need is
+   * no longer confirmed; should it come back, it is matched again like a new one.
+   */
   fun keepingNeedsOf(knowledgeBase: KnowledgeBase): CitizenProfile {
     val known = knowledgeBase.needs.map { it.id }.toSet()
-    return copy(needIds = needIds.filterTo(mutableSetOf()) { it in known })
+    return copy(needIds = needIds intersect known, matchedNeedIds = matchedNeedIds intersect known)
   }
 }
 

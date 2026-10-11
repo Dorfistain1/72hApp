@@ -21,6 +21,7 @@ import android.util.Log
 import cz.app72h.asistent.core.CardSearch
 import cz.app72h.asistent.core.FileEmbeddingStore
 import cz.app72h.asistent.core.KnowledgeBase
+import cz.app72h.asistent.core.Need
 import cz.app72h.asistent.core.NeedMatcher
 import cz.app72h.asistent.runtime.LiteRtTextEmbedder
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -112,13 +113,13 @@ constructor(
   }
 
   /**
-   * The Needs of [knowledgeBase] that [profileText] matches (ADR-0005); null when the embedding
+   * The ids of the [needs] that [profileText] matches (ADR-0005); null when the embedding
    * model that came with [model] is not on the phone, as on a Tips-only phone, so nothing can be
    * matched.
    */
   suspend fun matchNeeds(
     model: Model?,
-    knowledgeBase: KnowledgeBase,
+    needs: List<Need>,
     profileText: String,
   ): Set<String>? =
     withContext(Dispatchers.Default) {
@@ -134,7 +135,7 @@ constructor(
         synchronized(this@CardSearchRepository) {
           needMatcher ?: NeedMatcher(embedder).also { needMatcher = it }
         }
-      matcher.match(profileText, knowledgeBase.needs)
+      matcher.match(profileText, needs)
     }
 
   /** The loaded embedding model, loading it from [file] the first time. */
