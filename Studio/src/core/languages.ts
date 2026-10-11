@@ -11,6 +11,28 @@ import {
 import { LANGUAGE_CODE } from './snapshot';
 import type { Studio } from './studio';
 
+const namers = new Map<Language, Intl.DisplayNames>();
+
+/** A language named in `inLanguage` (else in English), e.g. `Czech (cs)` or `čeština (cs)`; an unknown code as itself. */
+export function languageName(code: Language, inLanguage: Language): string {
+  let namer = namers.get(inLanguage);
+  if (!namer) {
+    try {
+      namer = new Intl.DisplayNames([inLanguage, 'en'], { type: 'language' });
+    } catch {
+      namer = new Intl.DisplayNames(['en'], { type: 'language' });
+    }
+    namers.set(inLanguage, namer);
+  }
+  let name: string | undefined;
+  try {
+    name = namer.of(code);
+  } catch {
+    name = undefined;
+  }
+  return name && name !== code ? `${name} (${code})` : code;
+}
+
 /** Not a language code the Knowledge Base can offer, or not one it offers. */
 export class InvalidLanguageError extends Error {
   constructor(message: string) {

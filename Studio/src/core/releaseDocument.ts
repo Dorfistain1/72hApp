@@ -4,6 +4,7 @@ import { Marked, type Tokens } from 'marked';
 import type { StudioTextKey } from './builtInStudioTexts';
 import { cardChecks, todayIso, type CardCheck } from './cardChecks';
 import type { Language } from './knowledgeBase';
+import { languageName } from './languages';
 import { isWebAddress, type Snapshot, type SnapshotCard } from './snapshot';
 
 export interface ReleaseDocumentOptions {
@@ -120,16 +121,6 @@ function compareFolders(a: string[], b: string[], collator: Intl.Collator): numb
     if (c !== 0) return c;
   }
   return a.length - b.length;
-}
-
-/** `cs` named in `language`, e.g. `čeština (cs)`. */
-function languageName(code: Language, language: Language): string {
-  try {
-    const name = new Intl.DisplayNames([language, 'en'], { type: 'language' }).of(code);
-    return name && name !== code ? `${name} (${code})` : code;
-  } catch {
-    return code;
-  }
 }
 
 // Card bodies are markdown written in the Studio's editor. HTML in them is shown as text, links only
