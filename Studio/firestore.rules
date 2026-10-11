@@ -108,15 +108,17 @@ service cloud.firestore {
     match /testSets/{set} {
       allow read, delete: if isMember();
       allow create, update: if isMember()
-        && request.resource.data.keys().hasOnly(['name', 'savedBy', 'savedAt'])
+        && request.resource.data.keys().hasOnly(['name', 'deleting', 'savedBy', 'savedAt'])
         && isTestName(request.resource.data.name)
+        && request.resource.data.get('deleting', false) is bool
         && isSigned(request.resource.data);
 
-      // A Test Case is written only into a Test Set that exists (or is created in the same batch).
+      // A Test Case is written only into a Test Set that exists (or is created in the same batch) and is not being deleted.
       match /cases/{testCase} {
         allow read, delete: if isMember();
         allow create, update: if isMember()
           && existsAfter(/databases/$(database)/documents/testSets/$(set))
+          && getAfter(/databases/$(database)/documents/testSets/$(set)).data.get('deleting', false) == false
           && request.resource.data.keys().hasOnly(['question', 'language', 'persona', 'expectedCards', 'mustSay', 'mustNotSay', 'order', 'savedBy', 'savedAt'])
           && request.resource.data.question is string
           && request.resource.data.question.size() > 0

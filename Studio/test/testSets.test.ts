@@ -120,6 +120,21 @@ describe('Test Sets', () => {
     ]);
   });
 
+  it('a Test Set being deleted takes no new Test Cases, and deleting it again finishes', async () => {
+    const jana = await author('Jana');
+    const id = await addTestSet(jana, 'Blackout');
+    await addTestCase(jana, id, blackout);
+    // As a delete interrupted after marking the Test Set.
+    await updateDoc(doc(jana.db, 'testSets', id), { deleting: true, savedBy: jana.auth.currentUser!.uid, savedAt: serverTimestamp() });
+
+    await expect(addTestCase(jana, id, blackout)).rejects.toThrow();
+    expect(await listTestSets(jana)).toHaveLength(1);
+
+    await deleteTestSet(jana, id);
+    expect(await listTestSets(jana)).toEqual([]);
+    expect(await listTestCases(jana, id)).toEqual([]);
+  });
+
   it('deleting a Test Set deletes its Test Cases', async () => {
     const jana = await author('Jana');
     const id = await addTestSet(jana, 'Blackout');
@@ -181,6 +196,22 @@ describe('Personas', () => {
 
     await deletePersona(jana, id);
     expect((await listPersonas(jana)).map((p) => p.name)).toEqual(['Matka s miminkem']);
+  });
+
+  it('deleting one leaves the Test Cases asked as it with no Persona', async () => {
+    const jana = await author('Jana');
+    const persona = await addPersona(jana, { name: 'Senior, 80', profile: 'Je mi 80.' });
+    const other = await addPersona(jana, { name: 'Matka', profile: '' });
+    const first = await addTestSet(jana, 'Blackout');
+    const second = await addTestSet(jana, 'Water');
+    await addTestCase(jana, first, { ...blackout, persona });
+    await addTestCase(jana, first, { ...blackout, persona: other });
+    await addTestCase(jana, second, { ...blackout, persona });
+
+    await deletePersona(jana, persona);
+
+    expect((await listTestCases(jana, first)).map((c) => c.persona)).toEqual([null, other]);
+    expect((await listTestCases(jana, second)).map((c) => c.persona)).toEqual([null]);
   });
 
   it('a Persona needs a name', async () => {

@@ -12,6 +12,7 @@ import {
   serverTimestamp,
   setDoc,
   updateDoc,
+  where,
   writeBatch,
   type DocumentReference,
 } from 'firebase/firestore';
@@ -139,12 +140,22 @@ export async function duplicateTestSet(studio: Studio, id: string, setName: stri
   const copied = await listTestCases(studio, id);
   const copy = doc(testSets(studio));
   await setDoc(copy, { name: name(setName), ...signed(studio) });
-  await writeCases(studio, copy.id, copied, 0);
+  try {
+    await writeCases(studio, copy.id, copied, 0);
+  } catch (e) {
+    // No half copy is left behind.
+    await deleteTestSet(studio, copy.id).catch(() => {});
+    throw e;
+  }
   return copy.id;
 }
 
-/** Deletes a Test Set with its Test Cases; the set itself goes last, so an interrupted delete can be done again. */
+/**
+ * Deletes a Test Set with its Test Cases. It is first marked as being deleted, so nobody adds a Test Case meanwhile;
+ * the set itself goes last, so an interrupted delete is still listed and can be done again.
+ */
 export async function deleteTestSet(studio: Studio, id: string): Promise<void> {
+  await updateDoc(doc(testSets(studio), id), { deleting: true, ...signed(studio) });
   const snapshot = await getDocs(cases(studio, id));
   for (let i = 0; i < snapshot.docs.length; i += BATCH) {
     const batch = writeBatch(studio.db);
@@ -250,8 +261,17 @@ export async function savePersona(studio: Studio, id: string, persona: NewPerson
   await updateDoc(doc(personas(studio), id), { ...storedPersona(persona), ...signed(studio) });
 }
 
-/** Deletes a Persona. Test Cases asked as it keep its id and are asked with no Citizen Profile. */
+/** Deletes a Persona; the Test Cases asked as it are then asked with no Persona. The Persona goes last, so an interrupted delete can be done again. */
 export async function deletePersona(studio: Studio, id: string): Promise<void> {
+  const sets = await getDocs(testSets(studio));
+  const using = (await Promise.all(sets.docs.map((s) => getDocs(query(cases(studio, s.id), where('persona', '==', id)))))).flatMap(
+    (snapshot) => snapshot.docs,
+  );
+  for (let i = 0; i < using.length; i += BATCH) {
+    const batch = writeBatch(studio.db);
+    using.slice(i, i + BATCH).forEach((d) => batch.update(d.ref, { persona: null, ...signed(studio) }));
+    await batch.commit();
+  }
   await deleteDoc(doc(personas(studio), id));
 }
 
