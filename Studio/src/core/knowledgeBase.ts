@@ -642,7 +642,8 @@ export function cardsOf(live: Item[]): DraftCard[] {
   return live.flatMap((i) => {
     const c = i.content;
     if (c.type !== 'card') return [];
-    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images.filter((m) => images.has(m)), versions: c.versions }];
+    // The Studio cannot edit Sources or Verified on yet.
+    return [{ id: i.id, folder: path(c.folder), isTip: c.isTip, images: c.images.filter((m) => images.has(m)), sources: [], versions: c.versions }];
   });
 }
 

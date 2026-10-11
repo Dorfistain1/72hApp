@@ -95,7 +95,7 @@ class SyncTest {
     val previous = synced().load()!!.knowledgeBase
 
     val result =
-      synced().sync(current = previous, source = FakeSource("""{"formatVersion": 1}""", hash(2)))
+      synced().sync(current = previous, source = FakeSource("""{"formatVersion": 2}""", hash(2)))
 
     assertTrue("$result", result is SyncResult.Failed && "kind: missing" in result.message)
     assertEquals(hash(1), synced().load()?.knowledgeBase?.hash)
@@ -221,7 +221,7 @@ class SyncTest {
     fun snapshot(hash: String, image: ByteArray) =
       """
       {
-        "formatVersion": 1,
+        "formatVersion": 2,
         "kind": "draft",
         "hash": "$hash",
         "languages": ["en"],
@@ -231,13 +231,15 @@ class SyncTest {
         "images": [
           { "id": "tap", "url": "${url(image)}", "sha256": "${sha256(image)}", "description": {} }
         ],
+        "needs": [],
         "cards": [
           {
             "id": "water",
             "folder": [],
             "isTip": false,
             "images": ["tap"],
-            "versions": { "en": { "title": "Water", "body": "Boil it.", "keywords": [] } }
+            "sources": [],
+            "versions": { "en": { "title": "Water", "body": "Boil it.", "keywords": [], "needTexts": {} } }
           }
         ]
       }

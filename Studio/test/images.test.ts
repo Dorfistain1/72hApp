@@ -201,7 +201,12 @@ describe('Images', () => {
       },
     });
 
-    expect(await draftCards(jana)).toEqual([firstAid]);
+    // The Studio cannot write Sources, Verified on or Need texts yet.
+    const { verifiedOn: _verifiedOn, ...studioFields } = firstAid;
+    const versions = Object.fromEntries(
+      Object.entries(firstAid.versions as Record<string, { needTexts: unknown }>).map(([l, { needTexts: _texts, ...v }]) => [l, v]),
+    );
+    expect(await draftCards(jana)).toEqual([{ ...studioFields, sources: [], versions }]);
     const [entry] = await snapshotImages(jana);
     expect(entry).toEqual({ ...recovery, url: entry.url, sha256: entry.sha256 });
     expect(entry.url).toMatch(/^https?:\/\//);

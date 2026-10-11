@@ -1,0 +1,42 @@
+{
+  "formatVersion": 2,
+  "kind": "draft",
+  "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
+  "languages": [
+    "en"
+  ],
+  "fallbackLanguage": "en",
+  "assistantInstructions": {
+    "en": "Answer only from the Knowledge Cards."
+  },
+  "appTexts": {},
+  "images": [],
+  "needs": [],
+  "cards": [
+    {
+      "id": "water",
+      "folder": [
+        "Water"
+      ],
+      "isTip": false,
+      "images": [],
+      "sources": [
+        {
+          "label": {
+            "de": "Handbuch"
+          }
+        }
+      ],
+      "versions": {
+        "en": {
+          "title": "Drinking water",
+          "body": "Store 2 litres per person per day.",
+          "keywords": [
+            "water"
+          ],
+          "needTexts": {}
+        }
+      }
+    }
+  ]
+}

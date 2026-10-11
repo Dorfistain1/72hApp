@@ -57,6 +57,16 @@ class BundledKnowledgeBaseTest {
   }
 
   @Test
+  fun everySampleCardHasASourceInCzechAndEnglishAndAVerifiedOnDate() {
+    // So the app's Sources and Verified on can be seen before a real Release exists.
+    for (card in kb.cards) {
+      assertTrue(card.id, card.sources.isNotEmpty())
+      for (source in card.sources) assertEquals(card.id, setOf("cs", "en"), source.labels.keys)
+      assertTrue(card.id, card.verifiedOn != null)
+    }
+  }
+
+  @Test
   fun drinkingWaterAndTheEmergencyKitAreTips() {
     // Two, so the loading screen visibly rotates its Tips.
     assertEquals(listOf("sample-drinking-water", "sample-emergency-kit"), kb.tips.map { it.id })

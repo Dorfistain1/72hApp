@@ -66,6 +66,7 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
     ...Object.values(appTexts).flatMap(Object.keys),
     ...cards.flatMap((c) => Object.keys(c.versions)),
     ...images.flatMap((m) => Object.keys(m.description)),
+    ...cards.flatMap((c) => c.sources.flatMap((s) => Object.keys(s.label))),
   ]);
   // The Publishers' languages, in their order; a language some text is in but they never added comes after.
   const settings = languagesOf(live);
@@ -80,6 +81,7 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
     assistantInstructions,
     appTexts: sortedKeys(appTexts),
     images: images.sort(byId),
+    needs: [],
     cards: cards.sort(byId),
   };
   // The hash right after the kind (and number), where a reader of the JSON looks for it.
@@ -153,7 +155,8 @@ function finishedVersions(card: DraftCard, leftOut: string[]): SnapshotCard['ver
     else if (!v.body.trim()) leftOut.push(`Card "${title}": no body in ${language}`);
     else if (v.workInProgress) leftOut.push(`Card "${title}": work in progress in ${language}`);
     // Field by field, so nothing the Studio keeps beside the contract's fields reaches a snapshot.
-    else finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()) };
+    // No Need texts until the Studio can edit Needs.
+    else finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()), needTexts: {} };
   }
   if (Object.keys(card.versions).length === 0) leftOut.push(`Card "${title}": no text in any language`);
   return finished;

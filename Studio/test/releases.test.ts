@@ -216,7 +216,7 @@ describe('rolling the Draft back to a Release', () => {
 
 describe('the summary of changes', () => {
   const base: Snapshot = {
-    formatVersion: 1,
+    formatVersion: 2,
     kind: 'release',
     releaseNumber: 1,
     hash: `sha256:${'0'.repeat(64)}`,
@@ -225,9 +225,10 @@ describe('the summary of changes', () => {
     assistantInstructions: { en: 'Answer only from the cards.' },
     appTexts: { 'chat.send': { en: 'Send' }, 'chat.you': { en: 'You' } },
     images: [{ id: 'tap', url: 'https://images.example.org/tap.png', sha256: 'a'.repeat(64), description: {} }],
+    needs: [],
     cards: [
-      { id: 'water', folder: ['Health'], isTip: false, images: [], versions: { en: { title: 'Water', body: 'Drink.', keywords: [] } } },
-      { id: 'cold', folder: [], isTip: true, images: [], versions: { cs: { title: 'Zima', body: 'Vrstvy.', keywords: [] } } },
+      { id: 'water', folder: ['Health'], isTip: false, images: [], sources: [], versions: { en: { title: 'Water', body: 'Drink.', keywords: [], needTexts: {} } } },
+      { id: 'cold', folder: [], isTip: true, images: [], sources: [], versions: { cs: { title: 'Zima', body: 'Vrstvy.', keywords: [], needTexts: {} } } },
     ],
   };
 
@@ -247,7 +248,7 @@ describe('the summary of changes', () => {
           ...base.cards[0],
           folder: [],
           images: ['tap'],
-          versions: { en: { title: 'Water', body: 'Drink more.', keywords: [] }, cs: { title: 'Voda', body: 'Pij.', keywords: [] } },
+          versions: { en: { title: 'Water', body: 'Drink more.', keywords: [], needTexts: {} }, cs: { title: 'Voda', body: 'Pij.', keywords: [], needTexts: {} } },
         },
       ],
     };
@@ -266,5 +267,37 @@ describe('the summary of changes', () => {
 
   it('is empty when only the Release number differs', () => {
     expect(releaseChanges(base, { ...base, releaseNumber: 2, hash: `sha256:${'1'.repeat(64)}` })).toEqual([]);
+  });
+
+  it('names Sources, Verified on and Needs that changed', () => {
+    const mobility = { id: 'mobility', name: { en: 'Limited mobility' }, description: {} };
+    const next: Snapshot = {
+      ...base,
+      needs: [mobility],
+      cards: [
+        { ...base.cards[0], sources: [{ label: { en: 'Handbook' } }], verifiedOn: '2026-03-14' },
+        { ...base.cards[1], versions: { cs: { ...base.cards[1].versions.cs, needTexts: { mobility: 'Požádej souseda.' } } } },
+      ],
+    };
+
+    expect(releaseChanges(base, next)).toEqual([
+      'Card "Water" changed: Sources; Verified on',
+      'Card "Zima" changed: text in cs',
+      'Need "mobility" added',
+    ]);
+  });
+
+  it('reads a Release cut before format 2 as one with no Sources, Needs or Need texts', () => {
+    const format1 = {
+      ...base,
+      formatVersion: 1,
+      needs: undefined,
+      cards: base.cards.map(({ sources: _sources, ...c }) => ({
+        ...c,
+        versions: Object.fromEntries(Object.entries(c.versions).map(([l, { needTexts: _texts, ...v }]) => [l, v])),
+      })),
+    } as unknown as Snapshot;
+
+    expect(releaseChanges(format1, base)).toEqual([]);
   });
 });

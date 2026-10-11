@@ -16,6 +16,8 @@
 
 package cz.app72h.asistent.core
 
+import java.time.LocalDate
+
 /** Language code as used in a snapshot, e.g. `cs` or `en`. */
 typealias Language = String
 
@@ -44,6 +46,7 @@ data class KnowledgeBase(
   val appTexts: Map<String, Map<Language, String>>,
   val cards: List<KnowledgeCard>,
   val images: List<CardImage>,
+  val needs: List<Need> = emptyList(),
 ) {
   /** Picks the version of [versions] for [citizenLanguage]; see [resolveLanguage]. */
   fun <T> resolve(versions: Map<Language, T>, citizenLanguage: Language): Localized<T>? =
@@ -74,6 +77,26 @@ data class KnowledgeCard(
   val isTip: Boolean,
   val imageIds: List<String>,
   val versions: Map<Language, CardVersion>,
+  /** Where the card's guidance comes from; shown to the Citizen, never to the Assistant. */
+  val sources: List<Source> = emptyList(),
+  /** When an Author last checked the card's facts against its [sources]; null if never. */
+  val verifiedOn: LocalDate? = null,
+)
+
+/** Where a Knowledge Card's guidance comes from, e.g. a handbook. */
+data class Source(
+  /** Per-language label, e.g. `HZS ČR: Příručka pro přežití`. */
+  val labels: Map<Language, String>,
+  /** http(s) address; opens only with an internet connection. */
+  val url: String?,
+)
+
+/** A kind of special situation that changes how guidance applies, e.g. limited mobility (ADR-0005). */
+data class Need(
+  val id: String,
+  val names: Map<Language, String>,
+  /** Per-language example profiles, one per line, e.g. `je mi 80`. */
+  val descriptions: Map<Language, String>,
 )
 
 data class CardVersion(
@@ -82,6 +105,8 @@ data class CardVersion(
   val body: String,
   /** Extra words embedded with the card to find it by meaning, e.g. a colloquial topic name. */
   val keywords: List<String>,
+  /** Need id → what this card means for someone with that Need; hidden unless the Citizen has it. */
+  val needTexts: Map<String, String> = emptyMap(),
 )
 
 data class CardImage(

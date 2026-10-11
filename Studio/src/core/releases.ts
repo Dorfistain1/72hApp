@@ -191,6 +191,7 @@ export function releaseChanges(previous: Snapshot | null, next: Snapshot): strin
         `${count(Object.keys(next.appTexts).length, 'App Text', 'App Texts')}, languages ${next.languages.join(', ')}`,
     ];
   }
+  previous = asFormat2(previous);
   const lines: string[] = [];
   const added = next.languages.filter((l) => !previous.languages.includes(l));
   const removed = previous.languages.filter((l) => !next.languages.includes(l));
@@ -211,13 +212,32 @@ export function releaseChanges(previous: Snapshot | null, next: Snapshot): strin
         same(was.folder, now.folder) ? '' : `moved to ${now.folder.length ? now.folder.join(' / ') : 'Knowledge Cards'}`,
         was.isTip === now.isTip ? '' : now.isTip ? 'now a Tip' : 'no longer a Tip',
         same(was.images, now.images) ? '' : 'images',
+        same(was.sources, now.sources) ? '' : 'Sources',
+        same(was.verifiedOn, now.verifiedOn) ? '' : 'Verified on',
       ].filter(Boolean);
     }),
   );
   lines.push(...compare(previous.images, next.images, (m) => m.id, (m) => `Image "${m.id}"`, previous, next, () => []));
+  lines.push(...compare(previous.needs, next.needs, (n) => n.id, (n) => `Need "${n.id}"`, previous, next, () => []));
   const texts = (s: Snapshot) => Object.entries(s.appTexts).map(([key, t]) => ({ key, t }));
   lines.push(...compare(texts(previous), texts(next), (e) => e.key, (e) => `App Text "${e.key}"`, previous, next, () => []));
   return lines;
+}
+
+/**
+ * A Release as format 2. Releases cut before format 2 have no Sources, Needs or Need texts; read
+ * with none, so the first format 2 Release does not list every card as changed.
+ */
+function asFormat2(s: Snapshot): Snapshot {
+  return {
+    ...s,
+    needs: s.needs ?? [],
+    cards: s.cards.map((c) => ({
+      ...c,
+      sources: c.sources ?? [],
+      versions: Object.fromEntries(Object.entries(c.versions).map(([l, v]) => [l, { ...v, needTexts: v.needTexts ?? {} }])),
+    })),
+  };
 }
 
 /** Added, then removed, then changed items, each by label; `details` names what changed in an item. */

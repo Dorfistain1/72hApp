@@ -106,7 +106,7 @@ class BundleReleaseTest {
 
   @Test
   fun theLatestReleaseAndItsImagesAreBundled() {
-    val bundled = bundleRelease(Source(release(number = 4, image = PICTURE)), out)
+    val bundled = bundleRelease(FakeSource(release(number = 4, image = PICTURE)), out)
 
     assertEquals(4, bundled?.releaseNumber)
     val again = loadSnapshot(File(out, "snapshot.json").readText(), Flavour.PROD)
@@ -119,7 +119,7 @@ class BundleReleaseTest {
     File(out, "images").mkdirs()
     File(out, "snapshot.json").writeText("old")
 
-    val bundled = bundleRelease(Source(missing = true), out)
+    val bundled = bundleRelease(FakeSource(missing = true), out)
 
     assertNull(bundled)
     assertEquals(emptyList<String>(), out.list()?.toList().orEmpty())
@@ -127,7 +127,7 @@ class BundleReleaseTest {
 
   @Test
   fun anInvalidReleaseFailsTheBuildSayingWhy() {
-    val error = runCatching { bundleRelease(Source("""{"formatVersion": 1}"""), out) }.exceptionOrNull()
+    val error = runCatching { bundleRelease(FakeSource("""{"formatVersion": 2}"""), out) }.exceptionOrNull()
 
     assertTrue("$error", error is InvalidReleaseException && "kind: missing" in error.message!!)
   }
@@ -136,19 +136,19 @@ class BundleReleaseTest {
   fun aDraftIsNeverBundled() {
     val draft = release(number = 4, image = PICTURE).replace(""""kind": "release", "releaseNumber": 4""", """"kind": "draft"""")
 
-    val error = runCatching { bundleRelease(Source(draft), out) }.exceptionOrNull()
+    val error = runCatching { bundleRelease(FakeSource(draft), out) }.exceptionOrNull()
 
     assertTrue("$error", error is InvalidReleaseException && "Draft" in error.message!!)
   }
 
   @Test
   fun anImageThatDoesNotMatchItsHashFailsTheBuild() {
-    val error = runCatching { bundleRelease(Source(release(4, PICTURE), image = OTHER_PICTURE), out) }.exceptionOrNull()
+    val error = runCatching { bundleRelease(FakeSource(release(4, PICTURE), image = OTHER_PICTURE), out) }.exceptionOrNull()
 
     assertTrue("$error", error is InvalidReleaseException && "tap" in error.message!!)
   }
 
-  private class Source(
+  private class FakeSource(
     private val snapshot: String = "",
     private val image: ByteArray = PICTURE,
     private val missing: Boolean = false,
@@ -168,7 +168,7 @@ class BundleReleaseTest {
     fun release(number: Int, image: ByteArray) =
       """
       {
-        "formatVersion": 1,
+        "formatVersion": 2,
         "kind": "release", "releaseNumber": $number,
         "hash": "${hash(number)}",
         "languages": ["en"],
@@ -178,13 +178,15 @@ class BundleReleaseTest {
         "images": [
           { "id": "tap", "url": "https://images.example.org/tap", "sha256": "${sha256(image)}", "description": {} }
         ],
+        "needs": [],
         "cards": [
           {
             "id": "water",
             "folder": [],
             "isTip": false,
             "images": ["tap"],
-            "versions": { "en": { "title": "Water", "body": "Boil it.", "keywords": [] } }
+            "sources": [],
+            "versions": { "en": { "title": "Water", "body": "Boil it.", "keywords": [], "needTexts": {} } }
           }
         ]
       }

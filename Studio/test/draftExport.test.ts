@@ -34,6 +34,10 @@ const fixture = (path: string): unknown => {
     return text;
   }
 };
+const fixturesIn = (dir: string): string[] =>
+  readdirSync(`${FIXTURES}/${dir}`)
+    .filter((name) => name.endsWith('.json'))
+    .sort();
 
 function browser(): Studio {
   const app = initializeApp({ projectId, apiKey: 'demo-key' }, `export-browser-${apps.length}`);
@@ -84,16 +88,27 @@ afterAll(async () => {
 
 describe('the snapshot contract (seam A)', () => {
   it('accepts every valid fixture', () => {
-    for (const name of readdirSync(`${FIXTURES}/valid`)) {
+    for (const name of fixturesIn('valid')) {
       expect([name, validateSnapshot(fixture(`valid/${name}`))]).toEqual([name, []]);
     }
   });
 
   it('rejects every broken fixture, saying where', () => {
-    for (const name of readdirSync(`${FIXTURES}/invalid`)) {
+    for (const name of fixturesIn('invalid')) {
       const errors = validateSnapshot(fixture(`invalid/${name}`));
       expect(errors.length, name).toBeGreaterThan(0);
       for (const error of errors) expect(error, name).toMatch(/^[\w.[\]-]+: /);
+    }
+  });
+
+  it('rejects them with the same messages as the app', () => {
+    const expected = fixture('expected-errors.json') as Record<string, string>;
+    expect(Object.keys(expected).sort()).toEqual(fixturesIn('invalid'));
+    // The Studio validates JSON it has already parsed, so a file that is not JSON never reaches it.
+    delete expected['not-json.json'];
+    for (const [name, error] of Object.entries(expected)) {
+      const errors = validateSnapshot(fixture(`invalid/${name}`));
+      expect(errors.some((e) => e.includes(error)), `${name}: expected "${error}", got ${JSON.stringify(errors)}`).toBe(true);
     }
   });
 });
@@ -128,24 +143,27 @@ describe('exporting the Draft for the dev app', () => {
     expect(result.hash).toBe(hash);
     expect(hash).toMatch(/^sha256:[0-9a-f]{64}$/);
     expect(snapshot).toMatchObject({
-      formatVersion: 1,
+      formatVersion: 2,
       kind: 'draft',
       languages: ['cs', 'en'],
       fallbackLanguage: 'en',
       assistantInstructions: { cs: 'Odpovídej jen z karet.', en: 'Answer only from the cards.' },
       appTexts: { 'chat.send': { cs: 'Odeslat', en: 'Send' } },
       images: [{ id: 'tap', url: 'https://images.example.org/tap.png', sha256: 'a'.repeat(64), description: { en: 'A tap' } }],
+      needs: [],
       cards: [
         {
           id: card,
           folder: ['Water'],
           isTip: true,
           images: ['tap'],
-          versions: { cs: { title: 'Pitná voda', body: '## Zásoba\n\n2 litry na osobu a den.', keywords: ['voda'] } },
+          sources: [],
+          versions: { cs: { title: 'Pitná voda', body: '## Zásoba\n\n2 litry na osobu a den.', keywords: ['voda'], needTexts: {} } },
         },
       ],
     });
     expect('releaseNumber' in snapshot).toBe(false);
+    expect('verifiedOn' in snapshot.cards[0]).toBe(false);
   });
 
   it('the same Draft has the same hash; any change gives a new one', async () => {
@@ -203,7 +221,7 @@ describe('exporting the Draft for the dev app', () => {
     const { snapshot } = await draftAsTheAppSeesIt();
     expect(validateSnapshot(snapshot)).toEqual([]);
     expect(snapshot.cards.map((c) => [c.id, c.versions])).toEqual([
-      [winter, { cs: { title: 'Zima', body: 'Oblékněte se do vrstev.', keywords: [] } }],
+      [winter, { cs: { title: 'Zima', body: 'Oblékněte se do vrstev.', keywords: [], needTexts: {} } }],
     ]);
     expect(result.leftOut).toEqual(['Card "Povodeň": work in progress in cs', 'Card "Zima": work in progress in en']);
   });

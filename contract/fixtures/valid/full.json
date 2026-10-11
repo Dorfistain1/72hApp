@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "kind": "release",
   "releaseNumber": 3,
   "hash": "sha256:9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
@@ -22,15 +22,43 @@
       "description": { "cs": "Stabilizovaná poloha", "en": "Recovery position" }
     }
   ],
+  "needs": [
+    {
+      "id": "limited-mobility",
+      "name": { "cs": "Omezená pohyblivost", "en": "Limited mobility" },
+      "description": {
+        "cs": "je mi 80\nchodím o holi\njsem po operaci kyčle",
+        "en": "I am 80\nI walk with a stick\nI had a hip operation"
+      }
+    },
+    {
+      "id": "small-children",
+      "name": { "cs": "Malé děti" },
+      "description": {}
+    }
+  ],
   "cards": [
     {
       "id": "first-aid",
       "folder": ["Health", "First aid"],
       "isTip": false,
       "images": ["recovery-position"],
+      "sources": [
+        {
+          "label": { "cs": "Příručka první pomoci, ČČK", "en": "First aid handbook, Czech Red Cross" },
+          "url": "https://www.cervenykriz.eu/"
+        },
+        { "label": { "cs": "Kurz první pomoci, 2025" } }
+      ],
+      "verifiedOn": "2026-03-14",
       "versions": {
-        "cs": { "title": "První pomoc", "body": "## Kroky\n\n1. Zavolej **155**.", "keywords": ["první pomoc", "zranění"] },
-        "en": { "title": "First aid", "body": "## Steps\n\n1. Call **155**.", "keywords": ["first aid", "injury"] }
+        "cs": {
+          "title": "První pomoc",
+          "body": "## Kroky\n\n1. Zavolej **155**.",
+          "keywords": ["první pomoc", "zranění"],
+          "needTexts": { "limited-mobility": "Když nemůžeš pokleknout, volej **155** a řiď se dispečerem." }
+        },
+        "en": { "title": "First aid", "body": "## Steps\n\n1. Call **155**.", "keywords": ["first aid", "injury"], "needTexts": {} }
       }
     },
     {
@@ -38,8 +66,10 @@
       "folder": [],
       "isTip": true,
       "images": [],
+      "sources": [{ "label": { "en": "Emergency kit leaflet" }, "url": null }],
+      "verifiedOn": null,
       "versions": {
-        "cs": { "title": "Evakuační zavazadlo", "body": "Připrav si batoh.", "keywords": [] }
+        "cs": { "title": "Evakuační zavazadlo", "body": "Připrav si batoh.", "keywords": [], "needTexts": { "small-children": "Přibal pleny a oblíbenou hračku." } }
       }
     }
   ]

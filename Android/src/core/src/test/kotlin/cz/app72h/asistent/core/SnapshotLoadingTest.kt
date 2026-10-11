@@ -17,6 +17,8 @@
 package cz.app72h.asistent.core
 
 import java.io.File
+import java.time.LocalDate
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -56,6 +58,48 @@ class SnapshotLoadingTest {
     assertEquals(listOf("Recovery position"), kb.imagesOf(firstAid).map { it.descriptions["en"] })
 
     assertEquals(listOf("emergency-kit"), kb.tips.map { it.id })
+
+    assertEquals(
+      listOf(
+        Source(
+          mapOf(
+            "cs" to "Příručka první pomoci, ČČK",
+            "en" to "First aid handbook, Czech Red Cross",
+          ),
+          "https://www.cervenykriz.eu/",
+        ),
+        Source(mapOf("cs" to "Kurz první pomoci, 2025"), url = null),
+      ),
+      firstAid.sources,
+    )
+    assertEquals(LocalDate.of(2026, 3, 14), firstAid.verifiedOn)
+    val kit = kb.cards.first { it.id == "emergency-kit" }
+    assertEquals(null, kit.verifiedOn)
+    assertEquals(listOf(null), kit.sources.map { it.url })
+
+    assertEquals(listOf("limited-mobility", "small-children"), kb.needs.map { it.id })
+    val mobility = kb.needs.first()
+    assertEquals("Limited mobility", mobility.names.getValue("en"))
+    assertEquals(
+      "I am 80\nI walk with a stick\nI had a hip operation",
+      mobility.descriptions.getValue("en"),
+    )
+    assertEquals(emptyMap<Language, String>(), kb.needs[1].descriptions)
+    assertEquals(
+      "Když nemůžeš pokleknout, volej **155** a řiď se dispečerem.",
+      firstAid.versions.getValue("cs").needTexts.getValue("limited-mobility"),
+    )
+    assertEquals(emptyMap<String, String>(), firstAid.versions.getValue("en").needTexts)
+  }
+
+  @Test
+  fun minimalFixtureHasNoSourcesNeedsOrVerifiedOn() {
+    val kb = loaded("valid/minimal.json")
+
+    assertEquals(emptyList<Need>(), kb.needs)
+    val water = kb.cards.single()
+    assertEquals(emptyList<Source>(), water.sources)
+    assertEquals(null, water.verifiedOn)
   }
 
   @Test
@@ -88,36 +132,9 @@ class SnapshotLoadingTest {
     assertTrue(errors.toString(), errors.any { it.startsWith("cards[0].versions.en:") })
   }
 
-  private val expectedErrors =
-    mapOf(
-      "not-json.json" to "snapshot: not valid JSON",
-      "unsupported-format-version.json" to "formatVersion: expected 1, found 2",
-      "missing-cards.json" to "cards: missing",
-      "unknown-kind.json" to "kind: must be \"draft\" or \"release\", found \"published\"",
-      "release-without-number.json" to "releaseNumber: missing for a Release",
-      "draft-with-number.json" to "releaseNumber: a Draft has no number",
-      "malformed-hash.json" to "hash: must be \"sha256:\"",
-      "no-languages.json" to "languages: must list at least one language",
-      "fallback-not-in-languages.json" to "fallbackLanguage: \"de\" is not in languages",
-      "duplicate-card-id.json" to "cards[1].id: \"water\" is used by another card",
-      "card-id-with-path.json" to "cards[0].id: \"../water\" must be lowercase letters",
-      "card-without-versions.json" to "cards[0].versions: must exist in at least one language",
-      "card-version-in-unknown-language.json" to
-        "cards[0].versions.de: language \"de\" is not in languages",
-      "blank-card-title.json" to "cards[0].versions.en.title: must not be empty",
-      "card-missing-body.json" to "cards[0].versions.en.body: missing",
-      "unknown-image-reference.json" to "cards[0].images[0]: no image with id \"cpr\" in images",
-      "image-without-http-url.json" to "images[0].url: \"file:///sdcard/cpr.png\" is not an http(s) URL",
-      "bad-language-code.json" to "languages[1]: \"Czech\" is not a language code",
-      "negative-release-number.json" to "releaseNumber: must not be negative",
-      "duplicate-image-id.json" to "images[1].id: \"cpr\" is used by another image",
-      "bad-image-sha256.json" to "images[0].sha256: must be 64 lowercase hex digits",
-      "app-text-in-unknown-language.json" to
-        "appTexts.chat.send.de: language \"de\" is not in languages",
-      "blank-assistant-instructions.json" to "assistantInstructions.en: must not be empty",
-      "misspelt-field.json" to "cards[0].versions.en.keyword: unknown field",
-      "wrong-type.json" to "cards[0].isTip: must be true or false",
-    )
+  /** Broken fixture → part of the error it must get; the Studio's tests check the same file. */
+  private val expectedErrors: Map<String, String> =
+    Json.decodeFromString(fixtureText("expected-errors.json"))
 
   private fun fixturesIn(dir: String): List<String> =
     File(contractDir, "fixtures/$dir").list()!!.filter { it.endsWith(".json") }.sorted()

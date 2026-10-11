@@ -4,7 +4,7 @@
 import type { Language } from './knowledgeBase';
 
 /** The snapshot format version the Studio writes. */
-export const SNAPSHOT_FORMAT_VERSION = 1;
+export const SNAPSHOT_FORMAT_VERSION = 2;
 
 /** One language's version of a card in the snapshot contract's shape; the Studio's marks (work in progress) are not part of it. */
 export interface SnapshotCardVersion {
@@ -12,6 +12,22 @@ export interface SnapshotCardVersion {
   /** Markdown. */
   body: string;
   keywords: string[];
+  /** Need id: what this card means for someone with that Need. */
+  needTexts: Record<string, string>;
+}
+
+/** Where a card's guidance comes from: a label per language and an optional http(s) address. */
+export interface SnapshotSource {
+  label: Record<Language, string>;
+  url?: string | null;
+}
+
+/** A kind of special situation that changes how guidance applies (ADR-0005). */
+export interface SnapshotNeed {
+  id: string;
+  name: Record<Language, string>;
+  /** Example profiles, one per line. */
+  description: Record<Language, string>;
 }
 
 /** A Knowledge Card in the snapshot contract's shape. */
@@ -22,6 +38,9 @@ export interface SnapshotCard {
   isTip: boolean;
   images: string[];
   versions: Record<Language, SnapshotCardVersion>;
+  sources: SnapshotSource[];
+  /** `YYYY-MM-DD`; absent when no Author has checked the card yet. */
+  verifiedOn?: string | null;
 }
 
 /** An image in the snapshot contract's image manifest. */
@@ -45,6 +64,7 @@ export interface Snapshot {
   assistantInstructions: Record<Language, string>;
   appTexts: Record<string, Record<Language, string>>;
   images: SnapshotImage[];
+  needs: SnapshotNeed[];
   cards: SnapshotCard[];
 }
 
@@ -95,6 +115,7 @@ const SNAPSHOT_SHAPE: Shape = {
     assistantInstructions: TEXTS,
     appTexts: { map: TEXTS },
     images: { list: { object: { id: 'string', url: 'string', sha256: 'string', description: TEXTS } } },
+    needs: { list: { object: { id: 'string', name: TEXTS, description: TEXTS } } },
     cards: {
       list: {
         object: {
@@ -102,7 +123,11 @@ const SNAPSHOT_SHAPE: Shape = {
           folder: { list: 'string' },
           isTip: 'boolean',
           images: { list: 'string' },
-          versions: { map: { object: { title: 'string', body: 'string', keywords: { list: 'string' } } } },
+          sources: { list: { object: { label: TEXTS, url: 'string' } } },
+          verifiedOn: 'string',
+          versions: {
+            map: { object: { title: 'string', body: 'string', keywords: { list: 'string' }, needTexts: { map: 'string' } } },
+          },
         },
       },
     },
@@ -164,13 +189,21 @@ interface Wire {
   assistantInstructions?: Maybe<Record<string, string>>;
   appTexts?: Maybe<Record<string, Record<string, string>>>;
   images?: Maybe<{ id?: Maybe<string>; url?: Maybe<string>; sha256?: Maybe<string>; description?: Maybe<Record<string, string>> }[]>;
+  needs?: Maybe<{ id?: Maybe<string>; name?: Maybe<Record<string, string>>; description?: Maybe<Record<string, string>> }[]>;
   cards?: Maybe<
     {
       id?: Maybe<string>;
       folder?: Maybe<string[]>;
       isTip?: Maybe<boolean>;
       images?: Maybe<string[]>;
-      versions?: Maybe<Record<string, { title?: Maybe<string>; body?: Maybe<string>; keywords?: Maybe<string[]> }>>;
+      sources?: Maybe<{ label?: Maybe<Record<string, string>>; url?: Maybe<string> }[]>;
+      verifiedOn?: Maybe<string>;
+      versions?: Maybe<
+        Record<
+          string,
+          { title?: Maybe<string>; body?: Maybe<string>; keywords?: Maybe<string[]>; needTexts?: Maybe<Record<string, string>> }
+        >
+      >;
     }[]
   >;
 }
@@ -182,6 +215,7 @@ export const LANGUAGE_CODE = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 // Ids become file names and Skill names on the phone, so keep them simple.
 const ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const URL = /^https?:\/\/\S+$/;
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const ID_RULE = 'must be lowercase letters, digits and single hyphens, e.g. "first-aid"';
 
 function checkRules(s: Wire): string[] {
@@ -253,6 +287,24 @@ function checkRules(s: Wire): string[] {
       else checkTexts(`${path}.description`, image.description!);
     });
 
+  const needIds = new Set<string>();
+  if (missing(s.needs)) error('needs', 'missing');
+  else
+    s.needs!.forEach((need, i) => {
+      const path = `needs[${i}]`;
+      if (missing(need.id)) error(`${path}.id`, 'missing');
+      else if (!ID.test(need.id!)) error(`${path}.id`, `"${need.id}" ${ID_RULE}`);
+      else if (needIds.has(need.id!)) error(`${path}.id`, `"${need.id}" is used by another Need`);
+      else needIds.add(need.id!);
+      if (missing(need.name)) error(`${path}.name`, 'missing');
+      else {
+        if (Object.keys(need.name!).length === 0) error(`${path}.name`, 'must exist in at least one language');
+        checkTexts(`${path}.name`, need.name!);
+      }
+      if (missing(need.description)) error(`${path}.description`, 'missing');
+      else checkTexts(`${path}.description`, need.description!);
+    });
+
   const cardIds = new Set<string>();
   if (missing(s.cards)) error('cards', 'missing');
   else
@@ -272,6 +324,20 @@ function checkRules(s: Wire): string[] {
         });
         for (const d of duplicates(card.images!)) error(`${path}.images`, `"${d}" is attached twice`);
       }
+      if (missing(card.sources)) error(`${path}.sources`, 'missing');
+      else
+        card.sources!.forEach((source, j) => {
+          const sourcePath = `${path}.sources[${j}]`;
+          if (missing(source.label)) error(`${sourcePath}.label`, 'missing');
+          else {
+            if (Object.keys(source.label!).length === 0) error(`${sourcePath}.label`, 'must exist in at least one language');
+            checkTexts(`${sourcePath}.label`, source.label!);
+          }
+          if (!missing(source.url) && !URL.test(source.url!)) error(`${sourcePath}.url`, `"${source.url}" is not an http(s) URL`);
+        });
+      if (!missing(card.verifiedOn) && !isDate(card.verifiedOn!)) {
+        error(`${path}.verifiedOn`, `"${card.verifiedOn}" is not a date like "2026-03-14"`);
+      }
       if (missing(card.versions)) error(`${path}.versions`, 'missing');
       else {
         if (Object.keys(card.versions!).length === 0) error(`${path}.versions`, 'must exist in at least one language');
@@ -284,11 +350,24 @@ function checkRules(s: Wire): string[] {
           else checkNotBlank(`${v}.body`, version.body!);
           if (missing(version.keywords)) error(`${v}.keywords`, 'missing');
           else version.keywords!.forEach((k, j) => checkNotBlank(`${v}.keywords[${j}]`, k));
+          if (missing(version.needTexts)) error(`${v}.needTexts`, 'missing');
+          else
+            for (const [needId, text] of Object.entries(version.needTexts!)) {
+              if (!needIds.has(needId)) error(`${v}.needTexts.${needId}`, `no Need with id "${needId}" in needs`);
+              checkNotBlank(`${v}.needTexts.${needId}`, text);
+            }
         }
       }
     });
 
   return errors;
+}
+
+/** `YYYY-MM-DD`, a day that exists. */
+function isDate(text: string): boolean {
+  if (!DATE.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text;
 }
 
 function duplicates<T>(list: T[]): T[] {

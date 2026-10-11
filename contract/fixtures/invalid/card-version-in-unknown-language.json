@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "kind": "draft",
   "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
   "languages": [
@@ -11,6 +11,7 @@
   },
   "appTexts": {},
   "images": [],
+  "needs": [],
   "cards": [
     {
       "id": "water",
@@ -19,20 +20,23 @@
       ],
       "isTip": false,
       "images": [],
+      "sources": [],
       "versions": {
         "en": {
           "title": "Drinking water",
           "body": "Store 2 litres per person per day.",
           "keywords": [
             "water"
-          ]
+          ],
+          "needTexts": {}
         },
         "de": {
           "title": "Drinking water",
           "body": "Store 2 litres per person per day.",
           "keywords": [
             "water"
-          ]
+          ],
+          "needTexts": {}
         }
       }
     }

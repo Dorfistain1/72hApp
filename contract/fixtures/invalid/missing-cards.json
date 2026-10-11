@@ -1,5 +1,5 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "kind": "draft",
   "hash": "sha256:0000000000000000000000000000000000000000000000000000000000000001",
   "languages": [
@@ -10,5 +10,6 @@
     "en": "Answer only from the Knowledge Cards."
   },
   "appTexts": {},
-  "images": []
+  "images": [],
+  "needs": []
 }

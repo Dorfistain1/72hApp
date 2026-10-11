@@ -77,7 +77,11 @@ for (const card of sample.cards) {
     }
     parent = folders.get(key);
   }
-  await writeItem(card.id, { type: 'card', folder: parent, isTip: card.isTip, images: [], versions: card.versions });
+  // Only what the Studio edits: Sources, Verified on and Need texts are snapshot fields it cannot edit yet.
+  const versions = Object.fromEntries(
+    Object.entries(card.versions).map(([language, { title, body, keywords }]) => [language, { title, body, keywords }]),
+  );
+  await writeItem(card.id, { type: 'card', folder: parent, isTip: card.isTip, images: [], versions });
 }
 await writeItem('assistant:instructions', { type: 'assistantInstructions', texts: sample.assistantInstructions });
 for (const [key, texts] of Object.entries(sample.appTexts)) {

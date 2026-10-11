@@ -1,8 +1,8 @@
 {
-  "formatVersion": 1,
+  "formatVersion": 2,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:efc049492756445cbfce6562a57beacb87d3953aaab964689d82eb8b362d6244",
+  "hash": "sha256:aa794a369ede88f6ca486607dad5c8fe1338ddb6dcfd71c029216a0438afeefc",
   "languages": [
     "cs",
     "en"
@@ -609,6 +609,7 @@
       }
     }
   ],
+  "needs": [],
   "cards": [
     {
       "id": "sample-blackout",
@@ -617,6 +618,16 @@
       ],
       "isTip": false,
       "images": [],
+      "sources": [
+        {
+          "label": {
+            "cs": "[UKÁZKA] HZS ČR: Příručka pro přežití",
+            "en": "[SAMPLE] Fire Rescue Service of the Czech Republic: survival handbook"
+          },
+          "url": "https://www.hzscr.cz/"
+        }
+      ],
+      "verifiedOn": "2026-10-01",
       "versions": {
         "cs": {
           "title": "[UKÁZKA] Výpadek proudu",
@@ -628,7 +639,8 @@
             "nejde elektřina",
             "tma",
             "bez elektřiny"
-          ]
+          ],
+          "needTexts": {}
         },
         "en": {
           "title": "[SAMPLE] Power outage",
@@ -640,7 +652,8 @@
             "no electricity",
             "power cut",
             "dark"
-          ]
+          ],
+          "needTexts": {}
         }
       }
     },
@@ -651,6 +664,16 @@
       ],
       "isTip": true,
       "images": [],
+      "sources": [
+        {
+          "label": {
+            "cs": "[UKÁZKA] HZS ČR: Příručka pro přežití",
+            "en": "[SAMPLE] Fire Rescue Service of the Czech Republic: survival handbook"
+          },
+          "url": "https://www.hzscr.cz/"
+        }
+      ],
+      "verifiedOn": "2026-10-01",
       "versions": {
         "cs": {
           "title": "[UKÁZKA] Pitná voda",
@@ -662,7 +685,8 @@
             "převařit vodu",
             "nejde voda",
             "zásoba vody"
-          ]
+          ],
+          "needTexts": {}
         },
         "en": {
           "title": "[SAMPLE] Drinking water",
@@ -674,7 +698,8 @@
             "boil water",
             "no water",
             "water supply"
-          ]
+          ],
+          "needTexts": {}
         }
       }
     },
@@ -687,6 +712,22 @@
       "images": [
         "sample-recovery-position"
       ],
+      "sources": [
+        {
+          "label": {
+            "cs": "[UKÁZKA] Český červený kříž: první pomoc",
+            "en": "[SAMPLE] Czech Red Cross: first aid"
+          },
+          "url": "https://www.cervenykriz.eu/"
+        },
+        {
+          "label": {
+            "cs": "[UKÁZKA] Kurz první pomoci",
+            "en": "[SAMPLE] First aid course"
+          }
+        }
+      ],
+      "verifiedOn": "2026-10-01",
       "versions": {
         "cs": {
           "title": "[UKÁZKA] První pomoc: bezvědomí",
@@ -699,7 +740,8 @@
             "omdlel",
             "stabilizovaná poloha",
             "resuscitace"
-          ]
+          ],
+          "needTexts": {}
         },
         "en": {
           "title": "[SAMPLE] First aid: unconscious person",
@@ -712,7 +754,8 @@
             "fainted",
             "recovery position",
             "CPR"
-          ]
+          ],
+          "needTexts": {}
         }
       }
     },
@@ -723,6 +766,16 @@
       ],
       "isTip": true,
       "images": [],
+      "sources": [
+        {
+          "label": {
+            "cs": "[UKÁZKA] HZS ČR: Příručka pro přežití",
+            "en": "[SAMPLE] Fire Rescue Service of the Czech Republic: survival handbook"
+          },
+          "url": "https://www.hzscr.cz/"
+        }
+      ],
+      "verifiedOn": "2026-10-01",
       "versions": {
         "cs": {
           "title": "[UKÁZKA] Evakuační zavazadlo",
@@ -733,7 +786,8 @@
             "co si sbalit",
             "evakuace",
             "nouzová taška"
-          ]
+          ],
+          "needTexts": {}
         },
         "en": {
           "title": "[SAMPLE] Emergency kit",
@@ -744,7 +798,8 @@
             "backpack",
             "what to pack",
             "evacuation"
-          ]
+          ],
+          "needTexts": {}
         }
       }
     }

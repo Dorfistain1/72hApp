@@ -16,6 +16,8 @@
 
 package cz.app72h.asistent.core
 
+import java.time.LocalDate
+import java.time.format.DateTimeParseException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.descriptors.PrimitiveKind
@@ -32,7 +34,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /** The snapshot format version this app understands. See `contract/snapshot.md`. */
-const val SNAPSHOT_FORMAT_VERSION = 1
+const val SNAPSHOT_FORMAT_VERSION = 2
 
 sealed interface SnapshotResult {
   data class Loaded(val knowledgeBase: KnowledgeBase) : SnapshotResult
@@ -141,6 +143,7 @@ private val LANGUAGE_CODE = Regex("[a-z]{2,3}(-[A-Z]{2})?")
 // Ids become file names and Skill names on the phone, so keep them simple.
 private val ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
 private val URL = Regex("https?://\\S+")
+private val DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
 
 private fun validate(s: SnapshotJson): List<String> {
   val errors = mutableListOf<String>()
@@ -221,6 +224,25 @@ private fun validate(s: SnapshotJson): List<String> {
       else checkTexts("$path.description", image.description)
     }
 
+  val needIds = mutableSetOf<String>()
+  if (s.needs == null) error("needs", "missing")
+  else
+    s.needs.forEachIndexed { i, need ->
+      val path = "needs[$i]"
+      when {
+        need.id == null -> error("$path.id", "missing")
+        !ID.matches(need.id) -> error("$path.id", "\"${need.id}\" $ID_RULE")
+        !needIds.add(need.id) -> error("$path.id", "\"${need.id}\" is used by another Need")
+      }
+      if (need.name == null) error("$path.name", "missing")
+      else {
+        if (need.name.isEmpty()) error("$path.name", "must exist in at least one language")
+        checkTexts("$path.name", need.name)
+      }
+      if (need.description == null) error("$path.description", "missing")
+      else checkTexts("$path.description", need.description)
+    }
+
   val cardIds = mutableSetOf<String>()
   if (s.cards == null) error("cards", "missing")
   else
@@ -241,6 +263,21 @@ private fun validate(s: SnapshotJson): List<String> {
         }
         card.images.duplicates().forEach { error("$path.images", "\"$it\" is attached twice") }
       }
+      if (card.sources == null) error("$path.sources", "missing")
+      else
+        card.sources.forEachIndexed { j, source ->
+          val sourcePath = "$path.sources[$j]"
+          if (source.label == null) error("$sourcePath.label", "missing")
+          else {
+            if (source.label.isEmpty())
+              error("$sourcePath.label", "must exist in at least one language")
+            checkTexts("$sourcePath.label", source.label)
+          }
+          if (source.url != null && !URL.matches(source.url))
+            error("$sourcePath.url", "\"${source.url}\" is not an http(s) URL")
+        }
+      if (card.verifiedOn != null && card.verifiedOn.toDate() == null)
+        error("$path.verifiedOn", "\"${card.verifiedOn}\" is not a date like \"2026-03-14\"")
       if (card.versions == null) error("$path.versions", "missing")
       else {
         if (card.versions.isEmpty()) error("$path.versions", "must exist in at least one language")
@@ -256,6 +293,13 @@ private fun validate(s: SnapshotJson): List<String> {
             version.keywords.forEachIndexed { k, keyword ->
               checkNotBlank("$versionPath.keywords[$k]", keyword)
             }
+          if (version.needTexts == null) error("$versionPath.needTexts", "missing")
+          else
+            version.needTexts.forEach { (needId, text) ->
+              val needPath = "$versionPath.needTexts.$needId"
+              if (needId !in needIds) error(needPath, "no Need with id \"$needId\" in needs")
+              checkNotBlank(needPath, text)
+            }
         }
       }
     }
@@ -266,6 +310,16 @@ private fun validate(s: SnapshotJson): List<String> {
 private const val KIND_DRAFT = "draft"
 private const val KIND_RELEASE = "release"
 private const val ID_RULE = "must be lowercase letters, digits and single hyphens, e.g. \"first-aid\""
+
+/** `YYYY-MM-DD`, a day that exists; null otherwise. */
+private fun String.toDate(): LocalDate? =
+  if (!DATE.matches(this)) null
+  else
+    try {
+      LocalDate.parse(this)
+    } catch (e: DateTimeParseException) {
+      null
+    }
 
 private fun <T> List<T>.duplicates(): Set<T> =
   groupingBy { it }.eachCount().filterValues { it > 1 }.keys
@@ -288,11 +342,16 @@ private fun SnapshotJson.toKnowledgeBase() =
           isTip = card.isTip!!,
           imageIds = card.images!!,
           versions =
-            card.versions!!.mapValues { (_, v) -> CardVersion(v.title!!, v.body!!, v.keywords!!) },
+            card.versions!!.mapValues { (_, v) ->
+              CardVersion(v.title!!, v.body!!, v.keywords!!, v.needTexts!!)
+            },
+          sources = card.sources!!.map { Source(it.label!!, it.url) },
+          verifiedOn = card.verifiedOn?.toDate(),
         )
       },
     images =
       images!!.map { image -> CardImage(image.id!!, image.url!!, image.sha256!!, image.description!!) },
+    needs = needs!!.map { Need(it.id!!, it.name!!, it.description!!) },
   )
 
 // Wire format. Every field is nullable so that a missing one is reported by [validate] with a
@@ -309,6 +368,7 @@ private class SnapshotJson(
   val assistantInstructions: Map<String, String>? = null,
   val appTexts: Map<String, Map<String, String>>? = null,
   val images: List<ImageJson>? = null,
+  val needs: List<NeedJson>? = null,
   val cards: List<CardJson>? = null,
 )
 
@@ -327,6 +387,18 @@ private class CardJson(
   val isTip: Boolean? = null,
   val images: List<String>? = null,
   val versions: Map<String, CardVersionJson>? = null,
+  val sources: List<SourceJson>? = null,
+  val verifiedOn: String? = null,
+)
+
+@Serializable
+private class SourceJson(val label: Map<String, String>? = null, val url: String? = null)
+
+@Serializable
+private class NeedJson(
+  val id: String? = null,
+  val name: Map<String, String>? = null,
+  val description: Map<String, String>? = null,
 )
 
 @Serializable
@@ -334,4 +406,5 @@ private class CardVersionJson(
   val title: String? = null,
   val body: String? = null,
   val keywords: List<String>? = null,
+  val needTexts: Map<String, String>? = null,
 )
