@@ -19,6 +19,8 @@ import {
   NotAPublisherError,
   previewRelease,
   releaseChanges,
+  releaseSnapshot,
+  ReleaseNotFoundError,
   rollBackDraft,
   saveItem,
   signUp,
@@ -211,6 +213,27 @@ describe('rolling the Draft back to a Release', () => {
 
     await expect(rollBackDraft(adam, 1)).rejects.toBeInstanceOf(NotAPublisherError);
     expect((await loadItem(pavla, ASSISTANT_INSTRUCTIONS)).content).toMatchObject({ texts: { en: 'Guess freely.' } });
+  });
+});
+
+describe('the snapshot of an earlier Release', () => {
+  it('is the Release as it was cut, whatever the Draft holds now', async () => {
+    const pavla = await member('Pavla', 'publisher');
+    await writeInstructions(pavla);
+    const water = await writeCard(pavla, 'Water', 'Two litres a day.');
+    await cutRelease(pavla, await previewRelease(pavla));
+    const released = (await releaseAsTheAppSeesIt()).snapshot;
+    await editCard(pavla, water, (c) => ({ ...c, versions: { en: { title: 'Water', body: 'Three litres a day.', keywords: [] } } }));
+    await cutRelease(pavla, await previewRelease(pavla));
+
+    expect(await releaseSnapshot(pavla, 1)).toEqual(released);
+    expect((await releaseSnapshot(pavla, 2)).cards[0].versions.en.body).toBe('Three litres a day.');
+  });
+
+  it('is refused for a Release that does not exist', async () => {
+    const pavla = await member('Pavla', 'publisher');
+
+    await expect(releaseSnapshot(pavla, 7)).rejects.toBeInstanceOf(ReleaseNotFoundError);
   });
 });
 

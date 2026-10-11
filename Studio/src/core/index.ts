@@ -8,6 +8,7 @@ export * from './presence';
 export * from './snapshot';
 export * from './draftExport';
 export * from './releases';
+export * from './releaseDocument';
 export * from './languages';
 export * from './appTexts';
 export * from './feedback';

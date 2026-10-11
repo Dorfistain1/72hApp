@@ -258,6 +258,9 @@ export const cs: Manual = {
           p: 'U Starších Releasů vrátí **Vrátit Draft do tohoto stavu** celý Draft do stavu toho Releasu. Žádný Release se tím nemění; mají-li to Občané dostat, vydejte potom nový.',
         },
         {
+          p: '**Exportovat** u Releasu ho uloží jako jeden dokument ke čtení nebo k odeslání, např. městu nebo IZS: vyberte jazyk a prohlížeč stáhne soubor HTML. Obsahuje všechny karty toho Releasu podle složek, s textem, obrázky, texty pro potřeby, zdroji s adresami a datem ověření; karty bez zdroje nebo neověřené 12 měsíců před Releasem jsou označené. Release se nikdy nemění, a tak ani jeho export.',
+        },
+        {
           p: 'Před vydáním se podívejte na karty ke kontrole: bez zdroje, nebo neověřené déle než 12 měsíců. Release nikdy nezastaví, ale požádejte jejich Autory, ať je brzy zkontrolují.',
         },
       ],

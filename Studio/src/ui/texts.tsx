@@ -23,6 +23,8 @@ interface StudioTexts {
   setLanguage: (language: Language) => void;
   /** The Studio's wording as written in the Draft, once it has loaded. */
   setTexts: (texts: Record<string, Record<Language, string>>) => void;
+  /** The Studio's wording in `language` rather than the Studio language, e.g. for an exported document. */
+  wordingIn: (language: Language) => (key: StudioTextKey, values?: Values) => string;
 }
 
 /** What the Studio is written in; every text has it built in. */
@@ -45,14 +47,19 @@ export function StudioTextsProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const wordingIn = useCallback(
+    (language: Language) => (key: StudioTextKey, values?: Values) => {
+      const versions = texts[key] ?? BUILT_IN_STUDIO_TEXTS[key];
+      return fill(versions?.[language]?.trim() ? versions[language] : (versions?.[STUDIO_FALLBACK] ?? key), values);
+    },
+    [texts],
+  );
+
   const t = useMemo(() => {
     setDisplayLanguage(language);
-    const wording = (key: string) => {
-      const versions = texts[key] ?? BUILT_IN_STUDIO_TEXTS[key];
-      return versions?.[language]?.trim() ? versions[language] : (versions?.[STUDIO_FALLBACK] ?? key);
-    };
-    const fill = (text: string, values: Values = {}) => text.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all));
-    const t = ((key: StudioTextKey, values?: Values) => fill(wording(key), values)) as T;
+    const inLanguage = wordingIn(language);
+    const wording = (key: string) => inLanguage(key as StudioTextKey);
+    const t = ((key: StudioTextKey, values?: Values) => inLanguage(key, values)) as T;
     t.rich = (key, values) =>
       wording(key)
         .split(/(\{\w+\})/)
@@ -67,10 +74,15 @@ export function StudioTextsProvider({ children }: { children: ReactNode }) {
     };
     t.confirm = (key, values) => fill(CONFIRM_TEXTS[key], values);
     return t;
-  }, [language, texts]);
+  }, [language, wordingIn]);
 
-  const value = useMemo(() => ({ t, language, setLanguage, setTexts }), [t, language, setLanguage]);
+  const value = useMemo(() => ({ t, language, setLanguage, setTexts, wordingIn }), [t, language, setLanguage, wordingIn]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
+}
+
+/** `text` with its `{name}`s filled from `values`; a name with no value stays as it is. */
+function fill(text: string, values: Values = {}): string {
+  return text.replace(/\{(\w+)\}/g, (all, name: string) => (name in values ? String(values[name]) : all));
 }
 
 function stored(): Language | null {

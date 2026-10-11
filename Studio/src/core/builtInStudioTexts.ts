@@ -284,6 +284,20 @@ const EN = {
   'studio.publisher.releases.none': 'No Release has been cut yet.',
   'studio.publisher.releases.cutBy': 'cut {when} by {author}.',
   'studio.publisher.releases.rollBack': 'Roll the Draft back to this',
+  'studio.publisher.releases.export': 'Export',
+  'studio.publisher.releases.exportIn': 'Export Release {number} as a document in:',
+  'studio.publisher.releases.exporting': 'Preparing the document…',
+
+  'studio.publisher.export.title': 'Knowledge Base of the 72h app, Release {number}',
+  'studio.publisher.export.cut': 'Release {number}, cut on {date}.',
+  'studio.publisher.export.intro':
+    'Every Knowledge Card Citizens get in this Release, by folder: its text, its Sources and the day its facts were last verified against them.',
+  'studio.publisher.export.tip': 'Tip',
+  'studio.publisher.export.inLanguage': 'Only in {language}',
+  'studio.publisher.export.verifiedOn': 'Verified on {date}',
+  'studio.publisher.export.notVerified': 'Not verified yet',
+  'studio.publisher.export.noSources': 'No Sources',
+  'studio.publisher.export.toCheck': 'To check: {what}',
 
   'studio.publisher.feedback.title': 'Feedback',
   'studio.publisher.feedback.kind': 'Kind',
@@ -648,6 +662,20 @@ const CS: Record<CzechKey, string> = {
   'studio.publisher.releases.none': 'Zatím nebyl vydán žádný Release.',
   'studio.publisher.releases.cutBy': 'vydal(a) {author}, {when}.',
   'studio.publisher.releases.rollBack': 'Vrátit Draft do tohoto stavu',
+  'studio.publisher.releases.export': 'Exportovat',
+  'studio.publisher.releases.exportIn': 'Exportovat Release {number} jako dokument v jazyce:',
+  'studio.publisher.releases.exporting': 'Připravuji dokument…',
+
+  'studio.publisher.export.title': 'Znalostní báze aplikace 72h, Release {number}',
+  'studio.publisher.export.cut': 'Release {number}, vydaný {date}.',
+  'studio.publisher.export.intro':
+    'Všechny znalostní karty, které Občané v tomto Releasu dostanou, podle složek: jejich text, zdroje a den, kdy byla fakta naposledy ověřena podle zdrojů.',
+  'studio.publisher.export.tip': 'Tip',
+  'studio.publisher.export.inLanguage': 'Jen v jazyce {language}',
+  'studio.publisher.export.verifiedOn': 'Ověřeno {date}',
+  'studio.publisher.export.notVerified': 'Zatím neověřeno',
+  'studio.publisher.export.noSources': 'Bez zdrojů',
+  'studio.publisher.export.toCheck': 'Ke kontrole: {what}',
 
   'studio.publisher.feedback.title': 'Zpětná vazba',
   'studio.publisher.feedback.kind': 'Druh',

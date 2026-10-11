@@ -143,6 +143,13 @@ export async function listReleases(studio: Studio): Promise<Release[]> {
   return snapshot.docs.map((d) => toRelease(d.data(), names));
 }
 
+/** Release `number` as the apps got it; one cut before format 2 reads with no Sources, Needs or Need texts. */
+export async function releaseSnapshot(studio: Studio, number: number): Promise<Snapshot> {
+  const part = await getDoc(partDoc(studio, number, 'snapshot'));
+  if (!part.exists()) throw new ReleaseNotFoundError(number);
+  return asFormat2(JSON.parse(part.data().json) as Snapshot);
+}
+
 /**
  * Rolls the whole Draft back to how it was when Release `number` was cut, unfinished work included:
  * each item that differs is restored to its version then, each item added since is deleted. Every

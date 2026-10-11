@@ -257,6 +257,9 @@ export const en: Manual = {
           p: 'Under Earlier Releases, **Roll the Draft back to this** puts the whole Draft back as it was in that Release. It does not change any Release; cut a new one afterwards if Citizens should get it.',
         },
         {
+          p: '**Export** next to a Release saves it as one document to read or send, e.g. to the city or IZS: choose a language, and the browser downloads an HTML file. It lists every card of that Release by folder, with its text, images, Need texts, Sources with their addresses and Verified on date; cards with no Source or not verified for 12 months before the Release are marked. A Release never changes, so neither does its export.',
+        },
+        {
           p: 'Before cutting, look at the cards to check: those with no Source, or not verified for over 12 months. They never stop the Release, but ask their Authors to check them soon.',
         },
       ],

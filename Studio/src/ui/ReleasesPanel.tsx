@@ -4,22 +4,26 @@ import {
   DraftNotReadyError,
   listReleases,
   previewRelease,
+  releaseDocument,
+  releaseSnapshot,
   rollBackDraft,
   shortHash,
   type Release,
   type ReleaseCheck,
   type ReleasePreview,
+  type Snapshot,
 } from '../core';
 import { studio } from '../firebase';
-import { formatDay, when } from './format';
-import { useT } from './texts';
+import { formatDay, languageName, when } from './format';
+import { useStudioTexts, useT } from './texts';
 
 /**
- * Publisher only: what the next Release would change, cutting it, and rolling the Draft back to an
- * earlier Release. `changes` counts loads of the Draft, so the preview follows every save.
+ * Publisher only: what the next Release would change, cutting it, exporting an earlier Release as a
+ * document, and rolling the Draft back to one. `changes` counts loads of the Draft, so the preview follows every save.
  */
 export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRolledBack: () => void }) {
   const t = useT();
+  const { wordingIn } = useStudioTexts();
   const [preview, setPreview] = useState<ReleasePreview | null>(null);
   const [notReady, setNotReady] = useState<string[]>([]);
   const [releases, setReleases] = useState<Release[] | null>(null);
@@ -28,6 +32,8 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
   /** Why the Releases or the preview could not be read; cleared by the next successful read. */
   const [loadError, setLoadError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  /** The Release being exported, once its snapshot is read, while its language is chosen. */
+  const [exporting, setExporting] = useState<{ release: Release; snapshot: Snapshot | null } | null>(null);
 
   const reload = useCallback(async () => {
     try {
@@ -77,6 +83,31 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
         ? t('studio.publisher.releases.alreadyThere', { number: r.number })
         : t.count('studio.publisher.releases.rolledBack', changed, { number: r.number });
     });
+  }
+
+  async function startExport(r: Release) {
+    setError(null);
+    setExporting({ release: r, snapshot: null });
+    try {
+      const snapshot = await releaseSnapshot(studio, r.number);
+      if (snapshot.languages.length === 1) {
+        download(r, snapshot, snapshot.languages[0]);
+        setExporting(null);
+      } else setExporting({ release: r, snapshot });
+    } catch (e) {
+      setExporting(null);
+      setError((e as Error).message);
+    }
+  }
+
+  function download(r: Release, snapshot: Snapshot, language: string) {
+    const html = releaseDocument(snapshot, { language, cutAt: r.cutAt, wording: wordingIn(language) });
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
+    const link = Object.assign(document.createElement('a'), { href: url, download: `72h-release-${r.number}-${language}.html` });
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
   const latest = releases?.[0];
@@ -150,10 +181,37 @@ export function ReleasesPanel({ changes, onRolledBack }: { changes: number; onRo
             <p>
               <strong>{t('studio.publisher.releases.release', { number: r.number })}</strong> <code className="draft-code">{shortHash(r.hash)}</code>,{' '}
               {t('studio.publisher.releases.cutBy', { when: when.format(r.cutAt), author: r.author })}{' '}
+              <button disabled={busy || exporting !== null} onClick={() => void startExport(r)}>
+                {t('studio.publisher.releases.export')}
+              </button>{' '}
               <button disabled={busy} onClick={() => rollBack(r)}>
                 {t('studio.publisher.releases.rollBack')}
               </button>
             </p>
+            {exporting?.release.number === r.number && (
+              <p className="release-export">
+                {exporting.snapshot === null ? (
+                  t('studio.publisher.releases.exporting')
+                ) : (
+                  <>
+                    {t('studio.publisher.releases.exportIn', { number: r.number })}{' '}
+                    {exporting.snapshot.languages.map((l) => (
+                      <button
+                        key={l}
+                        disabled={busy}
+                        onClick={() => {
+                          download(r, exporting.snapshot!, l);
+                          setExporting(null);
+                        }}
+                      >
+                        {languageName(l)}
+                      </button>
+                    ))}{' '}
+                    <button onClick={() => setExporting(null)}>{t('studio.common.cancel')}</button>
+                  </>
+                )}
+              </p>
+            )}
             <ul>
               {r.changes.map((c, i) => (
                 <li key={i}>{c}</li>
