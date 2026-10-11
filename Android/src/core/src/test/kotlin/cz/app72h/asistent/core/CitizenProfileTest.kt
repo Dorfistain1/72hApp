@@ -51,7 +51,9 @@ class CitizenProfileTest {
   @Test
   fun whenOnTheProfileFollowsTheAssistantInstructionsInBothEngines() {
     for (system in bothPrompts(on)) {
-      val framed = "Citizen's situation (use only to choose and order card steps): $teacher"
+      val framed =
+        "Citizen's situation (use it to choose and order card steps and to fit the wording to " +
+          "this person; never add facts): $teacher"
       assertTrue(system, framed in system)
       assertTrue(system, system.indexOf("Jsi krizový asistent.") < system.indexOf(framed))
     }

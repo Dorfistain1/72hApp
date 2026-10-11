@@ -254,3 +254,11 @@ Run 2026-10-11 on the A55, build `1.0.20-dev` (built with `-Pstudio.firebaseProj
 - [ ] **English.** Switch the app to English. Expected: "Where this guidance comes from:", the English label and "Links open only with an internet connection."
 - [ ] **No Sources for a Guess or no information.** Ask "Jak upect chleba?" with Guesses off, then on. Expected: neither answer shows any Sources. (Guesses off passed: "I don't have information about this." with no Sources. Guesses on not tried yet.)
 - [ ] **Not in the prompt.** Ask "Nejde proud, co mam delat?" with the Skill engine and watch `adb logcat -s AGLoadSkillTool`. Expected: the loaded card has no Source label or address.
+
+## #37 Citizen Profile also shapes wording
+
+Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. Phone language Czech, Guesses off, the sample Knowledge Base.
+
+- [ ] **Same steps, plainer words.** With About Me off, ask "Nejde proud, co mam delat?" and note the steps. Then in About Me write "Je mi 82 let, bydlím sama a špatně vidím." and switch it on; ask the same question. Expected: the same steps (order may change), in simpler words and shorter sentences; no step that is not in the card.
+- [ ] **Both engines.** Repeat on the Skill engine and on card search. Expected: the same in both.
+- [ ] **Hint.** Open About Me in Czech, then in English. Expected: the intro says the Assistant also words the steps to suit you, and that it adds nothing of its own.

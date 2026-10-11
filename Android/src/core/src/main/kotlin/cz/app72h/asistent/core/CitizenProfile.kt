@@ -19,8 +19,9 @@ package cz.app72h.asistent.core
 /**
  * The Citizen Profile ("About Me"): what the Citizen wrote about their own situation, kept only on
  * the phone. While [enabled] and not blank, both answer engines put it into the system instruction
- * after the Assistant Instructions, only to choose and order Knowledge Card steps. Card search
- * never sees it: a long profile could drown the question and pull in the wrong cards.
+ * after the Assistant Instructions, to choose and order Knowledge Card steps and to fit the wording
+ * to this person (e.g. simpler words for a senior); never to add facts. Card search never sees it:
+ * a long profile could drown the question and pull in the wrong cards.
  */
 data class CitizenProfile(val text: String = "", val enabled: Boolean = false) {
   /** What the Assistant gets: the text, at most [CITIZEN_PROFILE_MAX_LENGTH] chars; null if none. */
@@ -49,10 +50,16 @@ private fun capped(text: String): String {
   return text.substring(0, end)
 }
 
-/** Appends the Citizen Profile of [settings], if any, framed so it only orders card steps. */
+/**
+ * Appends the Citizen Profile of [settings], if any, framed so it may change how card steps are
+ * chosen, ordered and worded, never what they say.
+ */
 internal fun StringBuilder.appendCitizenProfile(settings: AnswerSettings) {
   val profile = settings.citizenProfile.promptText ?: return
-  append("Citizen's situation (use only to choose and order card steps): ")
+  append(
+      "Citizen's situation (use it to choose and order card steps and to fit the wording to " +
+        "this person; never add facts): "
+    )
     .append(profile)
     .append("\n\n")
 }
