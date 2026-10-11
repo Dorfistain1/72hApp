@@ -265,7 +265,7 @@ Run 2026-10-11 on the A55, build `1.0.20-dev` (built with `-Pstudio.firebaseProj
 
 - [x] **Senior.** With the profile on, ask the question. Expected: the card steps as written, then "Pro vás je nejdůležitější:" and one step from the card, word for word; nothing that is not in the card. Seen: all 5 steps, then "Pro vás je nejdůležitější: odejděte na vyvýšené místo a volejte 112."
 - [x] **Profile off.** Switch About Me off and ask again. Expected: no "Pro vás je nejdůležitější" line. Seen: the usual shortened answer.
-- [ ] **Card search engine.** Repeat on card search (developer screen). Expected: the same.
-- [ ] **English.** Switch the app to English. Expected: the line starts with "What matters most for you:".
+- [x] **Card search engine.** Repeat on card search (developer screen). Expected: the same. Seen with the profile "Jsem ucitelka v materske skole.": all 5 steps, one per line, then "Pro vás je nejdůležitější: Pokud voda vniká do domu, odejděte na vyvýšené místo a volejte 112."
+- [x] **English.** Switch the app to English and ask "Water is rising, what should I do?". Expected: the line starts with "What matters most for you:". Seen on card search: "… If water enters your home, move to a higher place and call 112. What matters most for you: Move to a higher place and call 112." The card is Czech only; translated, the answer left out step 5 (tap water).
 - [x] **Hint.** Open About Me. Expected: the intro says the Assistant points out the step that matters most to you and adds nothing of its own. Seen in Czech: "Asistent vám podle toho u každého návodu připomene krok, který je pro vás nejdůležitější. Nic dalšího si nevymýšlí." (English not seen yet.)
 - [ ] **A Release without the App Text.** With a Knowledge Base whose App Texts lack `assistant.mostImportant`, the line starts with the sample's text (it falls back like the other App Texts).
