@@ -173,6 +173,26 @@ describe('Needs', () => {
     expect((await itemHistory(jana, merged))[0].deleted).toBe(true);
   });
 
+  it('merges a few cards at a time, so a Need on many cards stays under the writes a transaction allows', async () => {
+    const petr = await member('Petr', 'publisher');
+    const kept = await addItem(petr, { type: 'need', language: 'en', name: 'Limited mobility' });
+    const merged = await addItem(petr, { type: 'need', language: 'en', name: 'Walks with a stick' });
+    const cards = [];
+    for (const title of ['Water', 'Cold', 'Fire', 'Flood', 'Heat']) {
+      cards.push(await writeCard(petr, { en: { title, body: 'Act.', keywords: [], needTexts: { 'walks-with-a-stick': `Sit down: ${title}.` } } }));
+    }
+    const deleted = cards.pop()!;
+    await deleteItem(petr, deleted);
+
+    await mergeNeed(petr, merged, kept, 2);
+
+    for (const id of [...cards, deleted]) {
+      const { content } = await loadItem(petr, id);
+      expect(Object.keys((content as CardContent).versions.en.needTexts ?? {})).toEqual(['limited-mobility']);
+    }
+    expect((await loadKnowledgeBase(petr)).needs.map((n) => [n.id, n.cards])).toEqual([[kept, 4]]);
+  });
+
   it('history names a changed Need text by its Need and language', async () => {
     const before: CardContent = {
       type: 'card',

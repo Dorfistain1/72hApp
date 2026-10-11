@@ -30,8 +30,13 @@ import { useItemEditor } from './useItemEditor';
 
 const isCard = (c: ItemContent): c is CardContent => c.type === 'card';
 
+/**
+ * A version started (a body, keywords or the work-in-progress mark) must have a title. One holding only Need texts
+ * may wait for it: its Need texts are often written before the translation, and it stays out of the app until it has one.
+ */
 function needsTitle(card: CardContent, t: T): string | null {
-  const untitled = Object.entries(card.versions).find(([, v]) => v.title.trim() === '');
+  const started = (v: CardVersion) => v.body.trim() !== '' || v.keywords.length > 0 || v.workInProgress === true;
+  const untitled = Object.entries(card.versions).find(([, v]) => v.title.trim() === '' && started(v));
   return untitled ? t('studio.card.needsTitle', { language: languageName(untitled[0]) }) : null;
 }
 

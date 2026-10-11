@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   type DocumentData,
   type DocumentReference,
+  type DocumentSnapshot,
   type Timestamp,
   type Transaction,
 } from 'firebase/firestore';
@@ -457,54 +458,68 @@ export async function deleteItem(studio: Studio, id: string): Promise<void> {
 }
 
 /**
+ * How many cards one merge transaction moves texts on: each is two writes (item and history), and Firestore takes
+ * at most 500 writes per transaction.
+ */
+export const MERGE_CARDS_AT_ONCE = 200;
+
+/**
  * Merges the Need `from` into the Need `into` (item ids), Publishers only: every card's text for `from` moves to
  * `into`, after the text it already has for it, `from`'s example profiles are added to `into`'s, and `from` is deleted.
- * All of it is saved at once, each change recorded in its item's history.
+ * Cards are saved `cardsAtOnce` at a time, then the two Needs together, each change recorded in its item's
+ * history. Interrupted, nothing is lost: `from` still exists with the cards not reached yet, and merging again finishes.
  */
-export async function mergeNeed(studio: Studio, from: string, into: string): Promise<void> {
+export async function mergeNeed(studio: Studio, from: string, into: string, cardsAtOnce = MERGE_CARDS_AT_ONCE): Promise<void> {
   await requirePublisher(studio);
   if (from === into) throw new Error('A Need cannot be merged into itself.');
   const gone = needIdOf(from);
   const kept = needIdOf(into);
   const holdsText = (content: ItemContent) =>
     content.type === 'card' && Object.values(content.versions).some((v) => v.needTexts !== undefined && gone in v.needTexts);
+  const ref = (id: string) => doc(items(studio), id);
+  const need = (d: DocumentSnapshot) => {
+    const data = d.data();
+    if (!data || data.deleted === true || data.content.type !== 'need') throw new ItemNotFoundError(d.id);
+    return { version: data.version as number, content: data.content as NeedContent };
+  };
   // Deleted cards too, so one restored later brings no text for a Need that is gone. Only these cards and the two
-  // Needs are read in the transaction, so saves of anything else meanwhile do not hold it up.
+  // Needs are read in the transactions, so saves of anything else meanwhile do not hold them up.
   const cards = (await getDocs(items(studio))).docs.filter((d) => holdsText(d.data().content as ItemContent)).map((d) => d.id);
-  const ids = [from, into, ...cards];
+  for (let i = 0; i < cards.length; i += cardsAtOnce) {
+    const chunk = cards.slice(i, i + cardsAtOnce);
+    await runTransaction(studio.db, async (tx) => {
+      const [source, target, ...current] = await Promise.all([from, into, ...chunk].map((id) => tx.get(ref(id))));
+      need(source);
+      need(target);
+      for (const d of current) {
+        const data = d.data();
+        // Read again: a card may have changed since it was found.
+        if (!data || !holdsText(data.content as ItemContent)) continue;
+        const card = data.content as CardContent;
+        const versions = Object.fromEntries(
+          Object.entries(card.versions).map(([language, v]) => {
+            if (!v.needTexts || !(gone in v.needTexts)) return [language, v];
+            const { [gone]: moved, ...others } = v.needTexts;
+            const text = [others[kept], moved].filter((t) => t?.trim()).join('\n\n');
+            return [language, { ...v, needTexts: { ...others, ...(text ? { [kept]: text } : {}) } }];
+          }),
+        );
+        recordSave(studio, tx, d.ref, data.version, { ...card, versions }, 'save', { deleted: data.deleted === true });
+      }
+    });
+  }
   await runTransaction(studio.db, async (tx) => {
-    const current = await Promise.all(ids.map((id) => tx.get(doc(items(studio), id))));
-    const need = (id: string) => {
-      const d = current.find((c) => c.id === id);
-      const data = d?.data();
-      if (!d || !data || data.deleted === true || data.content.type !== 'need') throw new ItemNotFoundError(id);
-      return { ref: d.ref, version: data.version as number, content: data.content as NeedContent };
-    };
-    const source = need(from);
-    const target = need(into);
+    const [sourceDoc, targetDoc] = await Promise.all([tx.get(ref(from)), tx.get(ref(into))]);
+    const source = need(sourceDoc);
+    const target = need(targetDoc);
     const description = { ...target.content.description };
     for (const [language, text] of Object.entries(source.content.description)) {
       const have = (description[language] ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
       const added = [...new Set(text.split('\n').map((l) => l.trim()))].filter((l) => l && !have.includes(l));
       if (added.length > 0) description[language] = [...have, ...added].join('\n');
     }
-    for (const d of current) {
-      const data = d.data();
-      // Read again: a card may have changed since it was found.
-      if (!data || !holdsText(data.content as ItemContent)) continue;
-      const card = data.content as CardContent;
-      const versions = Object.fromEntries(
-        Object.entries(card.versions).map(([language, v]) => {
-          if (!v.needTexts || !(gone in v.needTexts)) return [language, v];
-          const { [gone]: moved, ...others } = v.needTexts;
-          const text = [others[kept], moved].filter((t) => t?.trim()).join('\n\n');
-          return [language, { ...v, needTexts: { ...others, ...(text ? { [kept]: text } : {}) } }];
-        }),
-      );
-      recordSave(studio, tx, d.ref, data.version, { ...card, versions }, 'save', { deleted: data.deleted === true });
-    }
-    recordSave(studio, tx, target.ref, target.version, { ...target.content, description }, 'save');
-    recordSave(studio, tx, source.ref, source.version, source.content, 'delete', { deleted: true });
+    recordSave(studio, tx, targetDoc.ref, target.version, { ...target.content, description }, 'save');
+    recordSave(studio, tx, sourceDoc.ref, source.version, source.content, 'delete', { deleted: true });
   });
 }
 
