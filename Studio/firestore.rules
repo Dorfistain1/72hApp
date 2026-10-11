@@ -96,7 +96,7 @@ service cloud.firestore {
     }
 
     // The Draft: one document per item (topic folder, Knowledge Card,
-    // Assistant Instructions, App Text, image, language settings). Every save writes the item and a
+    // Assistant Instructions, App Text, image, Need, language settings). Every save writes the item and a
     // history entry holding the same content, together; items are never
     // erased (a deletion is a save with `deleted`), history never changes.
     match /draft/kb/items/{id} {
@@ -141,13 +141,30 @@ service cloud.firestore {
         return !publisherText || isPublisher();
       }
 
+      // Any member adds a Need, rewrites its example profiles and names it in a language it has no name in yet.
+      // Renaming it, taking a name away or deleting it changes every card using it: Publishers only.
+      function mayChangeNeed() {
+        let isNeed = id.matches('need:.*');
+        let holdsNeed = request.resource.data.content.type == 'need';
+        return isNeed == holdsNeed && (!isNeed || isPublisher() || keepsNeedNames());
+      }
+
+      function keepsNeedNames() {
+        let names = request.resource.data.content.name;
+        return request.resource.data.deleted == false
+          && (resource == null
+            || (names.diff(resource.data.content.name).changedKeys().size() == 0
+              && names.diff(resource.data.content.name).removedKeys().size() == 0));
+      }
+
       allow read: if isMember();
-      allow create: if isMember() && isRecordedSave(1) && mayWrite() && mayWord();
+      allow create: if isMember() && isRecordedSave(1) && mayWrite() && mayWord() && mayChangeNeed();
       allow update: if isMember()
         && isRecordedSave(resource.data.version + 1)
         && request.resource.data.content.type == resource.data.content.type
         && mayWrite()
-        && mayWord();
+        && mayWord()
+        && mayChangeNeed();
       allow delete: if false;
 
       match /history/{version} {

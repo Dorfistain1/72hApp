@@ -147,6 +147,34 @@ export const cs: Manual = {
       ],
     },
     {
+      id: 'needs',
+      title: 'Potřeby',
+      blocks: [
+        {
+          p: 'Rada často závisí na tom, kdo ji čte. **Potřeba** je druh situace, která ji mění, např. omezená pohyblivost nebo malé dítě. Každá karta může mít pro potřebu vlastní text; aplikace ho ke kartě přidá jen občanům, kteří tu potřebu zaškrtli v **Mých potřebách**, a Asistent ho pak použije jako zbytek karty.',
+        },
+        {
+          p: '**Potřeby** v horní liště ukazují všechny potřeby s názvem a ukázkovými profily v každém jazyce a s počtem karet, které pro ni mají text. Tlačítkem **Nová potřeba** ji přidáte, pak ji otevřete a napíšete ukázkové profily.',
+        },
+        {
+          p: 'Popis pište jako několik krátkých ukázkových profilů, jeden na řádek, tak jak by se občan mohl popsat v **O mně**, ne jako definici. Aplikace potřebu předem zaškrtne, když je Profil občana významem blízko kterémukoli z nich.',
+        },
+        {
+          list: [
+            'Název: Omezená pohyblivost',
+            'Ukázkové profily: je mi 80 / chodím o holi / jsem po operaci kyčle / jezdím na vozíku',
+            'Text na kartě „Pitná voda“: Když vodu neunesete, požádejte souseda nebo zavolejte na linku města; lahve mějte tam, kam dosáhnete vsedě.',
+          ],
+        },
+        {
+          p: 'Text karty pro potřebu napíšete tak, že kartu otevřete a pod textem karty vyberete potřebu v **Přidat text pro potřebu**, nebo tam **Nová potřeba…** přidáte novou. Text se překládá jako karta: přepněte jazyk karty a napište ho v dalším jazyce. Verze označená jako rozpracovaná vynechá i své texty pro potřeby.',
+        },
+        {
+          note: 'Potřebu přidá kdokoli a pojmenuje ji v jazyce, ve kterém ještě název nemá. Přejmenovat ji, sloučit s jinou (texty karet se přesunou k potřebě, která zůstane) nebo smazat smí jen Publisher, protože to mění všechny karty, které ji používají.',
+        },
+      ],
+    },
+    {
       id: 'images',
       title: 'Obrázky',
       blocks: [

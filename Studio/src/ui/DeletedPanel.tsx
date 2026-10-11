@@ -10,6 +10,7 @@ const TYPES = {
   appText: 'studio.add.appText',
   assistantInstructions: 'studio.tree.instructions',
   image: 'studio.deleted.image',
+  need: 'studio.deleted.need',
   languages: 'studio.topbar.languages',
 } as const satisfies Record<DeletedItem['type'], string>;
 

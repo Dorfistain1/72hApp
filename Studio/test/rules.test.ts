@@ -406,3 +406,49 @@ describe('Releases', () => {
     await assertFails(getDoc(doc(stranger, 'releases/1/parts/draft')));
   });
 });
+
+const MOBILITY = { type: 'need', name: { cs: 'Omezená pohyblivost' }, description: { cs: 'je mi 80' } };
+
+/** Saves a Need under the item id `id` as `uid`, at `version`. */
+function saveNeed(uid: string, version: number, content: object = MOBILITY, options: { deleted?: boolean; id?: string } = {}) {
+  const db = as(uid);
+  const id = options.id ?? 'need:mobility';
+  const saved = { content, deleted: options.deleted ?? false, version, savedBy: uid, savedAt: serverTimestamp() };
+  const batch = writeBatch(db);
+  batch.set(doc(db, `draft/kb/items/${id}`), saved);
+  batch.set(doc(db, `draft/kb/items/${id}/history/${version}`), {
+    ...saved,
+    action: version === 1 ? 'create' : options.deleted ? 'delete' : 'save',
+  });
+  return batch.commit();
+}
+
+describe('Needs', () => {
+  beforeEach(seedTeam);
+
+  it('an Author creates a Need, rewrites its examples and names it in another language', async () => {
+    await assertSucceeds(saveNeed('adam', 1));
+    await assertSucceeds(saveNeed('adam', 2, { ...MOBILITY, description: { cs: 'je mi 80\nchodím o holi' } }));
+    await assertSucceeds(saveNeed('adam', 3, { ...MOBILITY, name: { ...MOBILITY.name, en: 'Limited mobility' } }));
+  });
+
+  it('only a Publisher renames a Need or takes a name away', async () => {
+    await assertSucceeds(saveNeed('adam', 1));
+    const renamed = { ...MOBILITY, name: { cs: 'Špatná chůze' } };
+    await assertFails(saveNeed('adam', 2, renamed));
+    await assertFails(saveNeed('adam', 2, { ...MOBILITY, name: { en: 'Limited mobility' } }));
+    await assertSucceeds(saveNeed('pavla', 2, renamed));
+  });
+
+  it('only a Publisher deletes a Need; anyone brings it back as it was', async () => {
+    await assertSucceeds(saveNeed('adam', 1));
+    await assertFails(saveNeed('adam', 2, MOBILITY, { deleted: true }));
+    await assertSucceeds(saveNeed('pavla', 2, MOBILITY, { deleted: true }));
+    await assertSucceeds(saveNeed('adam', 3));
+  });
+
+  it('a Need is kept only under a Need id, and nothing else is', async () => {
+    await assertFails(saveNeed('adam', 1, MOBILITY, { id: 'mobility' }));
+    await assertFails(saveNeed('adam', 1, card, { id: 'need:water' }));
+  });
+});

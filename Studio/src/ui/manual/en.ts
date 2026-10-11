@@ -146,6 +146,34 @@ export const en: Manual = {
       ],
     },
     {
+      id: 'needs',
+      title: 'Needs',
+      blocks: [
+        {
+          p: 'Guidance often depends on who reads it. A **Need** is a kind of situation that changes it, e.g. limited mobility or a small child. Each card can hold its own text for a Need; the app adds it to the card only for Citizens who ticked that Need in **My needs**, and the Assistant then uses it like the rest of the card.',
+        },
+        {
+          p: '**Needs** in the top bar lists every Need, with its name and example profiles in each language and how many cards have text for it. Click **New Need** to add one, then open it to write its example profiles.',
+        },
+        {
+          p: 'Write the description as several short example profiles, one per line, the way a Citizen might describe themselves in **About Me**, not as a definition. The app pre-ticks the Need when the Citizen Profile is close in meaning to any of them.',
+        },
+        {
+          list: [
+            'Name: Limited mobility',
+            'Example profiles: I am 80 / I walk with a stick / I had a hip operation / I use a wheelchair',
+            'Text on the card “Drinking water”: If you cannot carry water, ask a neighbour or call the city’s helpline; keep the bottles where you can reach them sitting down.',
+          ],
+        },
+        {
+          p: 'To write a card’s text for a Need, open the card and choose the Need under **Add text for a Need** below the body, or **New Need…** to add one there. The text is translated like the card: switch the card’s language to write it in another one. A version marked work in progress leaves out its Need texts too.',
+        },
+        {
+          note: 'Anyone adds a Need and names it in a language it has no name in yet. Only a Publisher renames a Need, merges it into another (the cards’ texts move to the Need that stays) or deletes it, because that changes every card using it.',
+        },
+      ],
+    },
+    {
       id: 'images',
       title: 'Images',
       blocks: [

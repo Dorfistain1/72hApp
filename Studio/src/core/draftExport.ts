@@ -1,8 +1,18 @@
 import { doc, getDoc, serverTimestamp, setDoc, type Timestamp } from 'firebase/firestore';
 import { listMembers, memberName } from './access';
 import { textScope } from './builtInAppTexts';
-import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, type DraftCard, type Item, type Language } from './knowledgeBase';
-import { byCodePoint, isWebAddress, SNAPSHOT_FORMAT_VERSION, snapshotHash, validateSnapshot, type Snapshot, type SnapshotCard, type SnapshotSource } from './snapshot';
+import { allLanguages, ASSISTANT_INSTRUCTIONS, cardsOf, imagesOf, languagesOf, liveItems, needsOf, type DraftCard, type Item, type Language } from './knowledgeBase';
+import {
+  byCodePoint,
+  isWebAddress,
+  SNAPSHOT_FORMAT_VERSION,
+  snapshotHash,
+  validateSnapshot,
+  type Snapshot,
+  type SnapshotCard,
+  type SnapshotNeed,
+  type SnapshotSource,
+} from './snapshot';
 import type { Studio } from './studio';
 
 /** Firestore keeps at most 1 MiB per document; the snapshot shares it with a few small fields. */
@@ -54,8 +64,18 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
     else appTexts[i.content.key] = texts;
   }
 
+  const needs: SnapshotNeed[] = needsOf(live).flatMap((need) => {
+    const name = filled(need.name);
+    if (Object.keys(name).length === 0) {
+      leftOut.push(`Need "${need.id}": no name in any language`);
+      return [];
+    }
+    return [{ id: need.id, name, description: filled(need.description) }];
+  });
+  const needIds = new Set(needs.map((n) => n.id));
+
   const cards = cardsOf(live).flatMap((card) => {
-    const finished = finishedVersions(card, leftOut);
+    const finished = finishedVersions(card, needIds, leftOut);
     return Object.keys(finished).length === 0 ? [] : [{ ...card, sources: finishedSources(card, leftOut), versions: finished }];
   });
 
@@ -67,6 +87,7 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
     ...cards.flatMap((c) => Object.keys(c.versions)),
     ...images.flatMap((m) => Object.keys(m.description)),
     ...cards.flatMap((c) => c.sources.flatMap((s) => Object.keys(s.label))),
+    ...needs.flatMap((n) => [...Object.keys(n.name), ...Object.keys(n.description)]),
   ]);
   // The Publishers' languages, in their order; a language some text is in but they never added comes after.
   const settings = languagesOf(live);
@@ -81,7 +102,7 @@ export async function snapshotOf(live: Item[], releaseNumber?: number): Promise<
     assistantInstructions,
     appTexts: sortedKeys(appTexts),
     images: images.sort(byId),
-    needs: [],
+    needs: needs.sort(byId),
     cards: cards.sort(byId),
   };
   // The hash right after the kind (and number), where a reader of the JSON looks for it.
@@ -146,8 +167,11 @@ function draftDoc(studio: Studio) {
   return doc(studio.db, 'snapshots', 'draft');
 }
 
-/** The card's versions the contract accepts; each unfinished or work-in-progress one is listed in `leftOut`. */
-function finishedVersions(card: DraftCard, leftOut: string[]): SnapshotCard['versions'] {
+/**
+ * The card's versions the contract accepts; each unfinished or work-in-progress one is listed in `leftOut`.
+ * A version keeps its Need texts for the Needs in `needIds`: a deleted Need's text stays in the Draft, for when it comes back.
+ */
+function finishedVersions(card: DraftCard, needIds: Set<string>, leftOut: string[]): SnapshotCard['versions'] {
   const title = draftTitle(card);
   const finished: SnapshotCard['versions'] = {};
   for (const [language, v] of Object.entries(card.versions).sort(([a], [b]) => byCodePoint(a, b))) {
@@ -155,8 +179,10 @@ function finishedVersions(card: DraftCard, leftOut: string[]): SnapshotCard['ver
     else if (!v.body.trim()) leftOut.push(`Card "${title}": no body in ${language}`);
     else if (v.workInProgress) leftOut.push(`Card "${title}": work in progress in ${language}`);
     // Field by field, so nothing the Studio keeps beside the contract's fields reaches a snapshot.
-    // No Need texts until the Studio can edit Needs.
-    else finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()), needTexts: {} };
+    else {
+      const needTexts = sortedKeys(Object.fromEntries(Object.entries(v.needTexts ?? {}).filter(([id, text]) => needIds.has(id) && text.trim())));
+      finished[language] = { title: v.title, body: v.body, keywords: v.keywords.filter((k) => k.trim()), needTexts };
+    }
   }
   if (Object.keys(card.versions).length === 0) leftOut.push(`Card "${title}": no text in any language`);
   return finished;

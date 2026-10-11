@@ -55,10 +55,13 @@ export function BodyEditor({
   markdown,
   onChange,
   dockTools,
+  label,
 }: {
   markdown: string;
   onChange: (markdown: string) => void;
   dockTools?: { into: HTMLElement | null };
+  /** What the text is, for screen readers; the card's body when absent. */
+  label?: string;
 }) {
   const t = useT();
   const editor = useEditor({
@@ -68,7 +71,7 @@ export function BodyEditor({
     ],
     content: markdown,
     contentType: 'markdown',
-    editorProps: { attributes: { class: 'body-text', 'aria-label': t('studio.body.label') } },
+    editorProps: { attributes: { class: 'body-text', 'aria-label': label ?? t('studio.body.label') } },
     onUpdate: ({ editor }) => onChange(cleanMarkdown(editor.getMarkdown())),
   });
 

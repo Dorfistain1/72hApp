@@ -27,6 +27,7 @@ import { ImageEditor } from './ImageEditor';
 import type { FolderOption } from './FolderSelect';
 import { languageName } from './format';
 import { LanguagesPanel } from './LanguagesPanel';
+import { NeedEditor, NeedsPanel } from './NeedsPanel';
 import { Sidebar, useEditingPhrase, type ItemKind, type Selection } from './Sidebar';
 import { TeamPanel } from './TeamPanel';
 import { useStudioTexts } from './texts';
@@ -42,6 +43,7 @@ type Pane =
   | { kind: 'devApp' }
   | { kind: 'releases' }
   | { kind: 'languages' }
+  | { kind: 'needs' }
   | { kind: 'feedback' }
   | { kind: 'help' }
   | { kind: 'translateTexts'; scope: TextScope; language: Language }
@@ -211,6 +213,12 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           <button aria-current={pane.kind === 'languages' ? 'page' : undefined} onClick={() => open({ kind: 'languages' })}>
             {t('studio.topbar.languages')}
           </button>
+          <button
+            aria-current={pane.kind === 'needs' || (pane.kind === 'item' && pane.type === 'need') ? 'page' : undefined}
+            onClick={() => open({ kind: 'needs' })}
+          >
+            {t('studio.topbar.needs')}
+          </button>
           {member.role === 'publisher' && (
             <button aria-current={pane.kind === 'releases' ? 'page' : undefined} onClick={() => open({ kind: 'releases' })}>
               {t('studio.publisher.topbar.releases')}
@@ -286,6 +294,30 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
         {pane.kind === 'languages' && (
           <LanguagesPanel settings={tree?.languages ?? null} isPublisher={member.role === 'publisher'} onChanged={reload} />
         )}
+        {pane.kind === 'needs' && tree && (
+          <NeedsPanel
+            needs={tree.needs}
+            languages={tree.languages}
+            onOpen={(id) => open({ kind: 'item', type: 'need', id })}
+            onAdded={(id) => added('need', id)}
+          />
+        )}
+        {pane.kind === 'item' && pane.type === 'need' && tree && (
+          <NeedEditor
+            key={paneKey}
+            id={pane.id}
+            needs={tree.needs}
+            languages={tree.languages}
+            isPublisher={isPublisher}
+            onBack={() => open({ kind: 'needs' })}
+            onSaved={reload}
+            onDeleted={() => {
+              deleted();
+              setPane({ kind: 'needs' });
+            }}
+            onDirtyChange={setDirty}
+          />
+        )}
         {pane.kind === 'translateTexts' && tree && (
           <TranslateTexts
             key={`${pane.scope}-${pane.language}`}
@@ -305,10 +337,12 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             folders={folders}
             folderName={folderName}
             images={tree.images}
+            needs={tree.needs}
             onSaved={reload}
             onDeleted={deleted}
             onDirtyChange={setDirty}
             onImagesChanged={reload}
+            onNeedsChanged={reload}
           />
         )}
         {pane.kind === 'item' && pane.type === 'image' && tree && (

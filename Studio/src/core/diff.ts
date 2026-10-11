@@ -55,6 +55,7 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
           ...(v.workInProgress ? [[`Work in progress (${language})`, 'yes'] as [string, string]] : []),
           [`Keywords (${language})`, v.keywords.join('\n')],
           [`Body (${language})`, v.body],
+          ...Object.entries(v.needTexts ?? {}).map(([need, text]): [string, string] => [`Need text "${need}" (${language})`, text]),
         ]),
       ];
     case 'appText':
@@ -68,6 +69,11 @@ function fields(content: ItemContent, folderName: (id: string) => string | undef
       return [
         ['Name', content.name],
         ['File', content.url],
+        ...Object.entries(content.description).map(([language, text]): [string, string] => [`Description (${language})`, text]),
+      ];
+    case 'need':
+      return [
+        ...Object.entries(content.name).map(([language, text]): [string, string] => [`Name (${language})`, text]),
         ...Object.entries(content.description).map(([language, text]): [string, string] => [`Description (${language})`, text]),
       ];
     case 'languages':

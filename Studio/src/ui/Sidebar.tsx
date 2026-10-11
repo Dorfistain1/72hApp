@@ -25,7 +25,7 @@ export type Selection =
   | { kind: 'translateTexts'; scope: TextScope; language: Language }
   | { kind: 'other' };
 
-export type ItemKind = 'folder' | 'card' | 'assistantInstructions' | 'appText' | 'image';
+export type ItemKind = 'folder' | 'card' | 'assistantInstructions' | 'appText' | 'image' | 'need';
 
 /** Where the Shell is told what the Author does in the tree. */
 export interface TreeActions {

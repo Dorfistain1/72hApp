@@ -8,9 +8,11 @@ import {
   runTransaction,
   serverTimestamp,
   type DocumentData,
+  type DocumentReference,
   type Timestamp,
+  type Transaction,
 } from 'firebase/firestore';
-import { listMembers, memberName } from './access';
+import { listMembers, memberName, requirePublisher } from './access';
 import { appTextRowsOf, studioTextsOf, type TextScope } from './builtInAppTexts';
 import { cardChecks, todayIso, type CardCheck } from './cardChecks';
 import { byCodePoint, type SnapshotCard, type SnapshotImage } from './snapshot';
@@ -27,6 +29,8 @@ export interface CardVersion {
   keywords: string[];
   /** Saved and kept in history, but left out of the Draft the dev app Syncs and of Releases. */
   workInProgress?: boolean;
+  /** Need id: what this card means for someone with that Need, in this version's language. Absent on versions saved before the Studio had Needs. */
+  needTexts?: Record<string, string>;
 }
 
 /** A topic folder under Knowledge Cards. `parent` null: directly under Knowledge Cards. */
@@ -82,6 +86,16 @@ export interface ImageContent {
   description: Record<Language, string>;
 }
 
+/**
+ * A Need: a kind of special situation, e.g. limited mobility (ADR-0005). Its name and description per language;
+ * the description is example profiles, one per line. Cards hold their own text for it in each version's `needTexts`.
+ */
+export interface NeedContent {
+  type: 'need';
+  name: Record<Language, string>;
+  description: Record<Language, string>;
+}
+
 /** Which languages the Knowledge Base offers, in the language picker's order, and its Fallback Language. */
 export interface LanguageSettings {
   languages: Language[];
@@ -94,7 +108,7 @@ export interface LanguagesContent extends LanguageSettings {
   type: 'languages';
 }
 
-export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent | ImageContent | LanguagesContent;
+export type ItemContent = FolderContent | CardContent | AssistantInstructionsContent | AppTextContent | ImageContent | NeedContent | LanguagesContent;
 
 /** The id of the one Assistant Instructions item. Ids with `:` never clash with card ids. */
 export const ASSISTANT_INSTRUCTIONS = 'assistant:instructions';
@@ -109,7 +123,8 @@ export const DEFAULT_LANGUAGES: LanguageSettings = { languages: ['cs', 'en'], fa
 export type NewItem =
   | { type: 'folder'; name: string; parent: string | null }
   | { type: 'card'; folder: string | null; language: Language; title: string }
-  | { type: 'appText'; key: string; texts?: Record<Language, string> };
+  | { type: 'appText'; key: string; texts?: Record<Language, string> }
+  | { type: 'need'; language: Language; name: string };
 
 /** Why a version of an item was saved. */
 export type HistoryAction = 'create' | 'save' | 'restore' | 'delete';
@@ -150,6 +165,23 @@ export type ImageTreeNode =
     }
   | ImageNode;
 
+/** A Need as the Needs page lists it. */
+export interface NeedNode {
+  kind: 'need';
+  /** The item's id in the Draft. */
+  id: string;
+  /** The Need's id in the snapshot, which Need texts refer to. */
+  needId: string;
+  /** Its name in the Studio language, else as a card's title is chosen (see `cardTitle`); its id when it has none. */
+  title: string;
+  name: Record<Language, string>;
+  description: Record<Language, string>;
+  /** The version the Needs page edits from. */
+  version: number;
+  /** How many cards have text for it, in any language. */
+  cards: number;
+}
+
 /** The id of the Images folder holding the images no card shows. */
 export const IMAGES_ON_NO_CARD = 'images:on-no-card';
 
@@ -167,6 +199,8 @@ export interface KnowledgeBaseTree {
   images: ImageNode[];
   /** The images arranged as the cards showing them; an image may be in several folders. */
   imageTree: ImageTreeNode[];
+  /** Every Need, by name in the Studio language. */
+  needs: NeedNode[];
   assistantInstructions: { kind: 'assistantInstructions'; id: typeof ASSISTANT_INSTRUCTIONS };
   /** `missing`: the languages the App Text has no wording in. */
   appTexts: { kind: 'appText'; id: string; key: string; missing: Language[] }[];
@@ -241,6 +275,11 @@ export async function addItem(studio: Studio, item: NewItem): Promise<string> {
     const id = `folder:${randomId()}`;
     await save(studio, id, { type: 'folder', name: item.name, parent: item.parent }, 'create');
     return id;
+  }
+  if (item.type === 'need') {
+    const need: NeedContent = { type: 'need', name: { [item.language]: item.name }, description: {} };
+    // Like a card's, a Need's id is made from its name once and never reused.
+    return needItemId(await createWithFreshId(studio, slug(item.name, 'need'), needItemId, need));
   }
   if (item.type === 'appText') {
     const id = `text:${item.key}`;
@@ -408,11 +447,65 @@ export async function deleteItem(studio: Studio, id: string): Promise<void> {
     );
     if (inside) throw new FolderNotEmptyError();
   }
+  // Deleting a Need takes its text off every card using it.
+  if (content.type === 'need') await requirePublisher(studio);
   if (content.type === 'image') {
     const usedBy = await imageUsage(studio, imageIdOf(id));
     if (usedBy.length > 0) throw new ImageInUseError(usedBy.map((c) => c.title));
   }
   await save(studio, id, content, 'delete', { deleted: true });
+}
+
+/**
+ * Merges the Need `from` into the Need `into` (item ids), Publishers only: every card's text for `from` moves to
+ * `into`, after the text it already has for it, `from`'s example profiles are added to `into`'s, and `from` is deleted.
+ * All of it is saved at once, each change recorded in its item's history.
+ */
+export async function mergeNeed(studio: Studio, from: string, into: string): Promise<void> {
+  await requirePublisher(studio);
+  if (from === into) throw new Error('A Need cannot be merged into itself.');
+  const gone = needIdOf(from);
+  const kept = needIdOf(into);
+  const holdsText = (content: ItemContent) =>
+    content.type === 'card' && Object.values(content.versions).some((v) => v.needTexts !== undefined && gone in v.needTexts);
+  // Deleted cards too, so one restored later brings no text for a Need that is gone. Only these cards and the two
+  // Needs are read in the transaction, so saves of anything else meanwhile do not hold it up.
+  const cards = (await getDocs(items(studio))).docs.filter((d) => holdsText(d.data().content as ItemContent)).map((d) => d.id);
+  const ids = [from, into, ...cards];
+  await runTransaction(studio.db, async (tx) => {
+    const current = await Promise.all(ids.map((id) => tx.get(doc(items(studio), id))));
+    const need = (id: string) => {
+      const d = current.find((c) => c.id === id);
+      const data = d?.data();
+      if (!d || !data || data.deleted === true || data.content.type !== 'need') throw new ItemNotFoundError(id);
+      return { ref: d.ref, version: data.version as number, content: data.content as NeedContent };
+    };
+    const source = need(from);
+    const target = need(into);
+    const description = { ...target.content.description };
+    for (const [language, text] of Object.entries(source.content.description)) {
+      const have = (description[language] ?? '').split('\n').map((l) => l.trim()).filter(Boolean);
+      const added = [...new Set(text.split('\n').map((l) => l.trim()))].filter((l) => l && !have.includes(l));
+      if (added.length > 0) description[language] = [...have, ...added].join('\n');
+    }
+    for (const d of current) {
+      const data = d.data();
+      // Read again: a card may have changed since it was found.
+      if (!data || !holdsText(data.content as ItemContent)) continue;
+      const card = data.content as CardContent;
+      const versions = Object.fromEntries(
+        Object.entries(card.versions).map(([language, v]) => {
+          if (!v.needTexts || !(gone in v.needTexts)) return [language, v];
+          const { [gone]: moved, ...others } = v.needTexts;
+          const text = [others[kept], moved].filter((t) => t?.trim()).join('\n\n');
+          return [language, { ...v, needTexts: { ...others, ...(text ? { [kept]: text } : {}) } }];
+        }),
+      );
+      recordSave(studio, tx, d.ref, data.version, { ...card, versions }, 'save', { deleted: data.deleted === true });
+    }
+    recordSave(studio, tx, target.ref, target.version, { ...target.content, description }, 'save');
+    recordSave(studio, tx, source.ref, source.version, source.content, 'delete', { deleted: true });
+  });
 }
 
 /** A deleted item, as the recovery list shows it. Restore its newest version to bring it back. */
@@ -460,6 +553,8 @@ export function itemLabel(id: string, content: ItemContent, names: CardNames): s
       return 'Assistant Instructions';
     case 'image':
       return content.name;
+    case 'need':
+      return needName(content, names) ?? id;
     case 'languages':
       return 'Languages';
   }
@@ -480,17 +575,7 @@ async function save(
     const stored = current.exists() ? (current.data().version as number) : 0;
     // Saved over since it was opened: nothing is written; the caller gets their version.
     if (options.openedVersion !== undefined && options.openedVersion !== stored) return current.data() ?? null;
-    const version = stored + 1;
-    const saved = {
-      content,
-      deleted: options.deleted ?? false,
-      version,
-      savedBy: studio.auth.currentUser?.uid ?? '',
-      savedAt: serverTimestamp(),
-    };
-    tx.set(ref, saved);
-    const restored = options.restoredFrom === undefined ? {} : { restoredFrom: options.restoredFrom };
-    tx.set(doc(ref, 'history', String(version)), { ...saved, action, ...restored });
+    recordSave(studio, tx, ref, stored, content, action, options);
     return undefined;
   });
   if (theirs === undefined) return;
@@ -508,6 +593,29 @@ async function save(
       savedAt: (theirs.savedAt as Timestamp).toDate(),
     },
   });
+}
+
+/** Writes, in `tx`, the item saved at version `stored` + 1 and its history entry. */
+function recordSave(
+  studio: Studio,
+  tx: Transaction,
+  ref: DocumentReference,
+  stored: number,
+  content: ItemContent,
+  action: HistoryAction,
+  options: { deleted?: boolean; restoredFrom?: number } = {},
+): void {
+  const version = stored + 1;
+  const saved = {
+    content,
+    deleted: options.deleted ?? false,
+    version,
+    savedBy: studio.auth.currentUser?.uid ?? '',
+    savedAt: serverTimestamp(),
+  };
+  tx.set(ref, saved);
+  const restored = options.restoredFrom === undefined ? {} : { restoredFrom: options.restoredFrom };
+  tx.set(doc(ref, 'history', String(version)), { ...saved, action, ...restored });
 }
 
 /** Each team member's name or nickname, by uid. */
@@ -530,12 +638,40 @@ export async function loadKnowledgeBase(studio: Studio, studioLanguage: Language
     cards: children(live, null, { studioLanguage, languages }, today),
     images: imageNodes(live),
     imageTree: imageTreeOf(live),
+    needs: needNodes(live, { studioLanguage, languages }),
     assistantInstructions: { kind: 'assistantInstructions', id: ASSISTANT_INSTRUCTIONS },
     appTexts,
     translations: { app: translationsOf(live, languages.languages, 'app'), studio: translationsOf(live, languages.languages, 'studio') },
     studioTexts: studioTextsOf(live),
     languages,
   };
+}
+
+/** The Needs among the Draft's `live` items, by name. */
+function needNodes(live: Item[], names: CardNames): NeedNode[] {
+  /** Cards with text, by Need id. */
+  const counts = new Map<string, number>();
+  for (const c of live) {
+    if (c.content.type !== 'card') continue;
+    const written = Object.values(c.content.versions).flatMap((v) => Object.entries(v.needTexts ?? {}).filter(([, text]) => text.trim()));
+    for (const needId of new Set(written.map(([needId]) => needId))) counts.set(needId, (counts.get(needId) ?? 0) + 1);
+  }
+  return live
+    .flatMap((i) => {
+      if (i.content.type !== 'need') return [];
+      const needId = needIdOf(i.id);
+      const cards = counts.get(needId) ?? 0;
+      const { name, description } = i.content;
+      return [{ kind: 'need' as const, id: i.id, needId, title: needName(i.content, names) ?? needId, name, description, version: i.version, cards }];
+    })
+    .sort((a, b) => byName(a.title, b.title));
+}
+
+/** A Need's name, chosen like a card's title (see `cardTitle`). */
+function needName(need: NeedContent, { studioLanguage, languages }: CardNames): string | undefined {
+  const order = allLanguages([...(studioLanguage ? [studioLanguage] : []), languages.fallback, ...languages.languages], Object.keys(need.name));
+  const named = order.find((l) => need.name[l]?.trim());
+  return named && need.name[named];
 }
 
 /** The images among the Draft's `live` items, by name. */
@@ -672,6 +808,23 @@ export function imagesOf(live: Item[]): SnapshotImage[] {
     const c = i.content;
     return c.type === 'image' ? [{ id: imageIdOf(i.id), url: c.url, sha256: c.sha256, description: c.description }] : [];
   });
+}
+
+const NEED_PREFIX = 'need:';
+
+/** The Draft item holding the Need with this snapshot id. */
+export function needItemId(needId: string): string {
+  return `${NEED_PREFIX}${needId}`;
+}
+
+/** The snapshot id of the Need an item of the Draft holds. */
+export function needIdOf(itemId: string): string {
+  return itemId.slice(NEED_PREFIX.length);
+}
+
+/** The Needs among the Draft's `live` items, as the Draft keeps them: names and descriptions not checked yet. */
+export function needsOf(live: Item[]): { id: string; name: Record<Language, string>; description: Record<Language, string> }[] {
+  return live.flatMap((i) => (i.content.type === 'need' ? [{ id: needIdOf(i.id), name: i.content.name, description: i.content.description }] : []));
 }
 
 const IMAGE_PREFIX = 'image:';

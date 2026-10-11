@@ -4,6 +4,7 @@ import {
   cardChecks,
   isWebAddress,
   missingVersions,
+  needIdOf,
   todayIso,
   withText,
   type CardContent,
@@ -13,6 +14,7 @@ import {
   type ItemContent,
   type Language,
   type LanguageSettings,
+  type NeedNode,
 } from '../core';
 import { BodyEditor, BodyView } from './BodyEditor';
 import { CardImages } from './CardImages';
@@ -21,6 +23,7 @@ import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
 import { formatDay, languageName } from './format';
 import { LanguageBar } from './LanguageBar';
+import { useAddNeed } from './NeedsPanel';
 import { useScrollDock, useWidth } from './dock';
 import { useT, type T } from './texts';
 import { useItemEditor } from './useItemEditor';
@@ -63,10 +66,12 @@ export function CardEditor({
   folders,
   folderName,
   images,
+  needs,
   onSaved,
   onDeleted,
   onDirtyChange,
   onImagesChanged,
+  onNeedsChanged,
 }: {
   id: string;
   languages: LanguageSettings;
@@ -74,10 +79,13 @@ export function CardEditor({
   folderName: (id: string) => string | undefined;
   /** The Images section, to attach from; null until it has loaded. */
   images: ImageNode[] | null;
+  /** Every Need, to write text for. */
+  needs: NeedNode[];
   onSaved: () => void;
   onDeleted: () => void;
   onDirtyChange: (dirty: boolean) => void;
   onImagesChanged: () => Promise<void>;
+  onNeedsChanged: () => Promise<void>;
 }) {
   const t = useT();
   const validate = useCallback((card: CardContent) => needsTitle(card, t) ?? sourceProblem(card, t) ?? verifiedOnProblem(card, t), [t]);
@@ -116,14 +124,17 @@ export function CardEditor({
     editor.edit((c) => ({ ...c, ...change }));
   }
 
-  function editVersion(change: Partial<CardVersion>) {
+  /** `change`: the fields to set, or a function of the version as it is now (for edits that finish after a wait). */
+  function editVersion(change: Partial<CardVersion> | ((version: CardVersion) => Partial<CardVersion>)) {
     editor.edit((c) => {
       const { [language]: was, ...others } = c.versions;
-      const { workInProgress, ...next } = { ...EMPTY_VERSION, ...was, ...change };
+      const current = { ...EMPTY_VERSION, ...was };
+      const { workInProgress, needTexts, ...next } = { ...current, ...(typeof change === 'function' ? change(current) : change) };
+      const hasNeedTexts = needTexts !== undefined && Object.keys(needTexts).length > 0;
       // A translation started and wiped out again is no version at all, unless it is marked: rewriting it keeps the mark.
-      const empty = !next.title.trim() && !next.body.trim() && next.keywords.length === 0 && !workInProgress;
-      // Only a marked version carries the mark, so unmarking gives back the version as it was.
-      const version = workInProgress ? { ...next, workInProgress } : next;
+      const empty = !next.title.trim() && !next.body.trim() && next.keywords.length === 0 && !workInProgress && !hasNeedTexts;
+      // Only a marked version carries the mark, so unmarking gives back the version as it was; likewise Need texts.
+      const version = { ...next, ...(workInProgress ? { workInProgress } : {}), ...(hasNeedTexts ? { needTexts } : {}) };
       return { ...c, versions: empty ? others : { ...others, [language]: version } };
     });
   }
@@ -283,6 +294,14 @@ export function CardEditor({
               dockTools={docking ? { into: toolsHost } : undefined}
             />
           </article>
+          <NeedTexts
+            key={`${revision}-${language}`}
+            texts={version.needTexts ?? {}}
+            needs={needs}
+            language={language}
+            onChange={(change) => editVersion((v) => ({ needTexts: change(v.needTexts ?? {}) }))}
+            onNeedsChanged={onNeedsChanged}
+          />
           {conflict && (
             <ConflictPanel
               conflict={conflict}
@@ -295,7 +314,7 @@ export function CardEditor({
           )}
         </div>
         {beside && (
-          <ReferenceSheet language={beside} version={card.versions[beside]} onSwap={() => choose(beside)} onHide={() => setReference(null)} />
+          <ReferenceSheet language={beside} version={card.versions[beside]} needs={needs} onSwap={() => choose(beside)} onHide={() => setReference(null)} />
         )}
         {wide ? (
           <aside className="card-rail">
@@ -361,11 +380,13 @@ function Grip({ open, onOpen }: { open: boolean; onOpen: (open: boolean) => void
 function ReferenceSheet({
   language,
   version,
+  needs,
   onSwap,
   onHide,
 }: {
   language: Language;
   version: CardVersion | undefined;
+  needs: NeedNode[];
   onSwap: () => void;
   onHide: () => void;
 }) {
@@ -391,11 +412,104 @@ function ReferenceSheet({
             {version.keywords.length > 0 && <p className="reference-keywords">{version.keywords.join(', ')}</p>}
             {version.workInProgress && <p className="hint">{t('studio.card.workInProgressOn')}</p>}
             <BodyView key={version.body} markdown={version.body} />
+            {needs
+              .filter((n) => version.needTexts?.[n.needId]?.trim())
+              .map((n) => (
+                <section key={n.needId} className="need-text">
+                  <h3>{t('studio.card.needTextFor', { need: n.title })}</h3>
+                  <BodyView key={version.needTexts![n.needId]} markdown={version.needTexts![n.needId]} />
+                </section>
+              ))}
           </>
         ) : (
           <p className="hint">{t('studio.card.notWrittenIn', { language: languageName(language) })}</p>
         )}
       </div>
+    </section>
+  );
+}
+
+/**
+ * What the card means for someone with a Need, in the language being edited: one text per Need, written like the body.
+ * A text for a deleted Need is not shown, but stays in the card for when the Need comes back.
+ */
+function NeedTexts({
+  texts,
+  needs,
+  language,
+  onChange,
+  onNeedsChanged,
+}: {
+  texts: Record<string, string>;
+  needs: NeedNode[];
+  language: Language;
+  /** Changes the texts as they are when it applies. */
+  onChange: (change: (texts: Record<string, string>) => Record<string, string>) => void;
+  onNeedsChanged: () => Promise<void>;
+}) {
+  const t = useT();
+  const addNeed = useAddNeed();
+  const [error, setError] = useState<string | null>(null);
+  const written = needs.filter((n) => n.needId in texts);
+  const unwritten = needs.filter((n) => !(n.needId in texts));
+  const NEW = ':new';
+
+  async function add(choice: string) {
+    setError(null);
+    if (choice !== NEW) {
+      onChange((now) => ({ ...now, [choice]: '' }));
+      return;
+    }
+    try {
+      const id = await addNeed();
+      if (!id) return;
+      await onNeedsChanged();
+      onChange((now) => ({ ...now, [needIdOf(id)]: '' }));
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  function remove(needId: string) {
+    onChange(({ [needId]: _removed, ...others }) => others);
+  }
+
+  return (
+    <section className="card-sheet need-texts" lang={language}>
+      <h2 className="item-label">{t('studio.card.needTexts')}</h2>
+      <p className="hint">{t('studio.card.needTextsHint', { language: languageName(language) })}</p>
+      {written.map((n) => (
+        <section key={n.needId} className="need-text">
+          <header>
+            <h3>{t('studio.card.needTextFor', { need: n.title })}</h3>
+            <button type="button" className="quiet" aria-label={t('studio.card.removeNeedText', { need: n.title })} onClick={() => remove(n.needId)}>
+              ×
+            </button>
+          </header>
+          <BodyEditor
+            markdown={texts[n.needId]}
+            label={t('studio.card.needTextFor', { need: n.title })}
+            onChange={(text) => onChange((now) => ({ ...now, [n.needId]: text }))}
+          />
+        </section>
+      ))}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <label className="item-row">
+        <span>{t('studio.card.addNeedText')}</span>
+        <select value="" onChange={(e) => void add(e.target.value)}>
+          <option value="">{t('studio.card.chooseNeed')}</option>
+          {unwritten.map((n) => (
+            <option key={n.needId} value={n.needId}>
+              {n.title}
+            </option>
+          ))}
+          <option value={NEW}>{t('studio.card.newNeed')}</option>
+        </select>
+      </label>
     </section>
   );
 }
