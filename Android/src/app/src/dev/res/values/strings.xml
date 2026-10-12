@@ -26,6 +26,11 @@
   <string name="developer_screen_downloaded" translatable="false">downloaded</string>
   <string name="developer_screen_not_downloaded" translatable="false">not downloaded</string>
   <string name="developer_screen_build" translatable="false">Build: %1$s</string>
+  <!-- Weak phone simulation: dev build only and team-facing, so English and not App Texts. -->
+  <string name="weak_phone" translatable="false">Weak phone</string>
+  <string name="weak_phone_switch" translatable="false">Act as a phone with 4 GB of RAM and no model: Preparation offers Tips only and the Tips reader opens. No model is deleted.</string>
+  <string name="weak_phone_bar" translatable="false">Dev: acting as a weak phone (Tips only).</string>
+  <string name="weak_phone_switch_off" translatable="false">Switch off</string>
   <!-- Studio sign-in and Tests (ADR-0006): dev build only and team-facing, so English and not App Texts. -->
   <string name="studio_account" translatable="false">Studio account</string>
   <string name="studio_cannot_sign_in" translatable="false">This build cannot sign in: it was built without studio.firebaseProjectId and studio.firebaseApiKey.</string>

@@ -31,6 +31,7 @@ class DataStoreDeveloperChoiceStore(private val dataStore: DataStore<Settings>) 
     DeveloperChoice(
       engineId = settings.developerEngine.ifEmpty { null },
       modelName = settings.developerModel.ifEmpty { null },
+      weakPhone = settings.developerWeakPhone,
     )
   }
 
@@ -41,6 +42,7 @@ class DataStoreDeveloperChoiceStore(private val dataStore: DataStore<Settings>) 
           .toBuilder()
           .setDeveloperEngine(choice.engineId ?: "")
           .setDeveloperModel(choice.modelName ?: "")
+          .setDeveloperWeakPhone(choice.weakPhone)
           .build()
       }
     }

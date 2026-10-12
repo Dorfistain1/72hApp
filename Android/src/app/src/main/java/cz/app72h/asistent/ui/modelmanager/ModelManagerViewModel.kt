@@ -233,6 +233,16 @@ constructor(
    */
   @Volatile var testAccelerator: Accelerator? = null
 
+  private val _simulatesWeakPhone = MutableStateFlow(developerOptions.simulatesWeakPhone())
+
+  /** The developer screen made the app act as on a phone too weak for the Assistant (dev only). */
+  val simulatesWeakPhone: StateFlow<Boolean> = _simulatesWeakPhone.asStateFlow()
+
+  fun simulateWeakPhone(on: Boolean) {
+    developerOptions.simulateWeakPhone(on)
+    _simulatesWeakPhone.value = developerOptions.simulatesWeakPhone()
+  }
+
   private val _testRunning = MutableStateFlow(false)
 
   /** A Test Run is using the models, so the chat does not unload them while it looks idle. */

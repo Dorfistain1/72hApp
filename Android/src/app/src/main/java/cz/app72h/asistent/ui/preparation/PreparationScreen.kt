@@ -76,10 +76,14 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
   val context = LocalContext.current
   val uiState by modelManagerViewModel.uiState.collectAsState()
   // Read again whenever the Citizen comes back, e.g. after freeing storage in the settings.
-  var device by remember { mutableStateOf(readDevice(context)) }
+  // The developer screen (dev only) may make the phone act as a weak one.
+  val options = modelManagerViewModel.developerOptions
+  var device by remember { mutableStateOf(options.device(readDevice(context))) }
   val lifecycleOwner = LocalLifecycleOwner.current
   LaunchedEffect(lifecycleOwner) {
-    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) { device = readDevice(context) }
+    lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+      device = options.device(readDevice(context))
+    }
   }
 
   val models = task.models
@@ -148,7 +152,7 @@ fun PreparationScreen(task: Task, modelManagerViewModel: ModelManagerViewModel) 
             modifierWhenExpanded = Modifier.fillMaxWidth(),
             canStartDownload = {
               // Read again at the tap: the storage may have changed since the screen was shown.
-              device = readDevice(context)
+              device = options.device(readDevice(context))
               missingSpace(
                 model.downloadBytes - (status?.receivedBytes ?: 0L),
                 device.freeStorageBytes,

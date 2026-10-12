@@ -20,10 +20,14 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -32,6 +36,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -113,6 +119,27 @@ private object DevDeveloperScreen : DeveloperScreen {
       )
     }
   }
+
+  @Composable
+  override fun WeakPhoneBar(onSwitchOff: () -> Unit, modifier: Modifier) {
+    Surface(
+      modifier = modifier.fillMaxWidth().windowInsetsPadding(WindowInsets.navigationBars),
+      color = MaterialTheme.colorScheme.tertiaryContainer,
+    ) {
+      Row(
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+      ) {
+        Text(
+          stringResource(R.string.weak_phone_bar),
+          style = MaterialTheme.typography.bodySmall,
+          color = MaterialTheme.colorScheme.onTertiaryContainer,
+          modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onSwitchOff) { Text(stringResource(R.string.weak_phone_switch_off)) }
+      }
+    }
+  }
 }
 
 /**
@@ -183,6 +210,31 @@ private fun DeveloperDialog(
               onModelChosen(model)
             },
           )
+        }
+
+        SectionTitle(R.string.weak_phone)
+        val weakPhone by modelManagerViewModel.simulatesWeakPhone.collectAsState()
+        Row(
+          modifier =
+            Modifier.fillMaxWidth()
+              .toggleable(
+                value = weakPhone,
+                enabled = canChooseModel,
+                role = Role.Switch,
+                onValueChange = { on ->
+                  modelManagerViewModel.simulateWeakPhone(on)
+                  // The app changes to Preparation and the Tips reader behind this screen.
+                  if (on) onDismissed()
+                },
+              ),
+          verticalAlignment = Alignment.CenterVertically,
+        ) {
+          Text(
+            stringResource(R.string.weak_phone_switch),
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+          )
+          Switch(checked = weakPhone, onCheckedChange = null, enabled = canChooseModel)
         }
 
         SectionTitle(R.string.studio_account)

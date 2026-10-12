@@ -17,7 +17,9 @@
 package cz.app72h.asistent.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeveloperOptionsTest {
@@ -31,6 +33,43 @@ class DeveloperOptionsTest {
     override fun write(choice: DeveloperChoice) {
       stored = choice
     }
+  }
+
+  private val strongPhone = Device(ramGb = 8, freeStorageBytes = 10_000_000_000L)
+
+  @Test
+  fun aWeakPhoneIsSimulatedWithTooLittleRamForTheAssistantAfterARestart() {
+    val store = InMemoryStore()
+    DeveloperOptions(Flavour.DEV, store).simulateWeakPhone(true)
+
+    val afterRestart = DeveloperOptions(Flavour.DEV, store)
+
+    assertTrue(afterRestart.simulatesWeakPhone())
+    val device = afterRestart.device(strongPhone)
+    assertEquals(WEAK_PHONE_RAM_GB, device.ramGb)
+    assertEquals(strongPhone.freeStorageBytes, device.freeStorageBytes)
+    assertEquals(PreparationPlan.TipsOnly, planPreparation(device, listOf(PreparationModel("Qwen", Tier.CARD_SEARCH, 1L))))
+  }
+
+  @Test
+  fun switchedOffThePhoneIsItself() {
+    val options = DeveloperOptions(Flavour.DEV, InMemoryStore())
+    options.simulateWeakPhone(true)
+    options.simulateWeakPhone(false)
+
+    assertFalse(options.simulatesWeakPhone())
+    assertEquals(strongPhone, options.device(strongPhone))
+  }
+
+  @Test
+  fun theProdBuildNeverSimulatesAWeakPhone() {
+    val store = InMemoryStore(DeveloperChoice(weakPhone = true))
+    val options = DeveloperOptions(Flavour.PROD, store)
+
+    assertFalse(options.simulatesWeakPhone())
+    assertEquals(strongPhone, options.device(strongPhone))
+    options.simulateWeakPhone(true)
+    assertEquals(DeveloperChoice(weakPhone = true), store.stored)
   }
 
   @Test

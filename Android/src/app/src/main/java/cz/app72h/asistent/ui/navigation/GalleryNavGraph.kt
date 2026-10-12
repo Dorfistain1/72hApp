@@ -48,6 +48,7 @@ import cz.app72h.asistent.data.BuiltInTaskId
 import cz.app72h.asistent.data.pickStartModel
 import cz.app72h.asistent.data.readDevice
 import cz.app72h.asistent.ui.aboutme.AboutMeStepScreen
+import cz.app72h.asistent.ui.developer.developerScreen
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersButton
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.preparation.PreparationScreen
@@ -95,9 +96,20 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
   }
 
   val chatTask = modelManagerViewModel.getCustomTaskByTaskId(id = BuiltInTaskId.LLM_CHAT)
+  // dev only: the developer screen can make the phone act as one too weak for the Assistant, with
+  // no model downloaded, so the Tips-only tier is checked on any phone. No model is deleted.
+  val simulatesWeakPhone by modelManagerViewModel.simulatesWeakPhone.collectAsState()
   // Preparation until a chat model is on the phone.
-  if (chatTask != null && chatTask.task.models.none(uiState::isDownloaded)) {
-    PreparationScreen(task = chatTask.task, modelManagerViewModel = modelManagerViewModel)
+  if (chatTask != null && (simulatesWeakPhone || chatTask.task.models.none(uiState::isDownloaded))) {
+    Box(modifier = Modifier.fillMaxSize()) {
+      PreparationScreen(task = chatTask.task, modelManagerViewModel = modelManagerViewModel)
+      if (simulatesWeakPhone) {
+        developerScreen?.WeakPhoneBar(
+          onSwitchOff = { modelManagerViewModel.simulateWeakPhone(false) },
+          modifier = Modifier.align(Alignment.BottomCenter),
+        )
+      }
+    }
     return
   }
   // The optional "About Me" step right after Preparation (never on a Tips-only phone).
@@ -120,7 +132,7 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
         modelManagerViewModel.developerOptions.preferredModel(customTask.task.models.map { it.name })
       }
     }
-  val ramGb = remember { readDevice(context).ramGb }
+  val ramGb = remember { modelManagerViewModel.developerOptions.device(readDevice(context)).ramGb }
   // Tasks get their models once the bundled model list has been loaded.
   val startModel =
     chatTask?.let { customTask ->

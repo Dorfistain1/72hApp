@@ -34,7 +34,15 @@ enum class AnswerEngine(val id: String) {
 }
 
 /** What the team chose on the developer screen; null means "not chosen". */
-data class DeveloperChoice(val engineId: String? = null, val modelName: String? = null)
+data class DeveloperChoice(
+  val engineId: String? = null,
+  val modelName: String? = null,
+  /** The app acts as on a phone too weak for the Assistant; see [DeveloperOptions.device]. */
+  val weakPhone: Boolean = false,
+)
+
+/** The RAM a simulated weak phone has: below every Assistant [Tier], so it gets Tips only. */
+const val WEAK_PHONE_RAM_GB = 4
 
 /** Where the [DeveloperChoice] is kept between app starts. */
 interface DeveloperChoiceStore {
@@ -76,4 +84,19 @@ class DeveloperOptions(private val flavour: Flavour, private val store: Develope
     if (!flavour.hasDeveloperScreen) return
     store.write(store.read().copy(modelName = name))
   }
+
+  /**
+   * Whether the team made this phone act as one too weak for the Assistant, so the Tips-only tier
+   * can be checked on a strong phone. Never in `prod`.
+   */
+  fun simulatesWeakPhone(): Boolean = flavour.hasDeveloperScreen && store.read().weakPhone
+
+  fun simulateWeakPhone(on: Boolean) {
+    if (!flavour.hasDeveloperScreen) return
+    store.write(store.read().copy(weakPhone = on))
+  }
+
+  /** The phone as the app treats it: with [WEAK_PHONE_RAM_GB] of RAM while a weak phone is simulated. */
+  fun device(real: Device): Device =
+    if (simulatesWeakPhone()) real.copy(ramGb = WEAK_PHONE_RAM_GB) else real
 }

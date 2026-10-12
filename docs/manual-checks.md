@@ -83,13 +83,13 @@ Partly run 2026-10-08 on the A55, build `1.0.20-dev`. To avoid downloading 2.9 G
 - [x] **Done.** When the download finishes. Expected: the chat opens with the downloaded model. (First run: the chat opened on Gemma-4-E2B-it, which was not on the phone, because the developer screen's choice won. Fixed: a chosen model only wins when it is downloaded.)
 - [x] **The chat opens with the best downloaded model.** In `dev`, with Gemma-4-E2B-it chosen on the developer screen, move its folder out of `files/` and reopen the app. Expected: the chat opens on Qwen2.5-1.5B-Instruct. Move it back and reopen. Expected: the chat opens on Gemma-4-E2B-it. A question in Czech is answered (Gemma-4-E2B-it uses the Skill engine; logcat `AGLoadSkillTool` shows the `load_skill` call).
 - [ ] **Not enough space.** Check `adb shell df /sdcard`; temporarily fill storage so less than the download size plus 512 MB is free (e.g. `adb shell dd if=/dev/zero of=/sdcard/Download/fill bs=1m count=<MB>`), then tap Download. Expected: the download does not start, and a message says how much to free. Delete the file (`adb shell rm /sdcard/Download/fill`), come back to the app and tap Download. Expected: it starts.
-- [ ] **Weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB). Expected: the Preparation screen says the phone will use offline guides without AI and shows no Download button and no size; "Advanced" still lists the models.
+- [ ] **Weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB, or `dev` with Weak phone on). Expected: the Preparation screen says the phone will use offline guides without AI and shows no Download button and no size; "Advanced" still lists the models.
 
 ## #11 Tips
 
 Build and install `dev` from `Android/src`: `./gradlew :app:installDevDebug`. The bundled sample Knowledge Base has two Tips: drinking water and the emergency kit.
 
-Partly run 2026-10-08 on the A55, build `1.0.20-dev`. The A55 has 8 GB of RAM, so the Tips reader needs an emulator. Unticked items were not run.
+Partly run 2026-10-08 on the A55, build `1.0.20-dev`. The A55 has 8 GB of RAM, so the Tips reader needs an emulator. Unticked items were not run. Since 2026-10-12 the `dev` app can act as a weak phone instead: ⋮ → Developer screen → Weak phone (4 GB of RAM and no model, without deleting any; a bar at the bottom switches it off).
 
 - [x] **Tips while the model loads.** Close the app from recent apps and open it again. Expected: under "the model is loading", a Tip with its title and text; after 12 s it fades to the other Tip. (The emergency-kit Tip showed in Czech. Gemma-4-E2B-it loaded in under 12 s, so the fade to the next Tip was not seen.)
 - [ ] **Tips reader on a weak phone.** On an emulator with 4 GB of RAM (or a phone with less than 6 GB) and no model downloaded. Expected: instead of Preparation, "Tips and guides" with a search field and every Knowledge Card, the Tips first and marked "Tip".

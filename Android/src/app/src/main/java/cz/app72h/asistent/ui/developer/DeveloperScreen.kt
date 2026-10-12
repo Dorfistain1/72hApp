@@ -17,6 +17,7 @@
 package cz.app72h.asistent.ui.developer
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
@@ -52,6 +53,9 @@ interface DeveloperScreen {
     onModelChosen: (Model) -> Unit,
     onDismissed: () -> Unit,
   )
+
+  /** Says the app acts as a weak phone (Tips only) and switches that off. */
+  @Composable fun WeakPhoneBar(onSwitchOff: () -> Unit, modifier: Modifier)
 }
 
 /** Taps on the chat's title that open the developer screen. */
