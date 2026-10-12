@@ -18,6 +18,7 @@ package cz.app72h.asistent.ui.navigation
 
 import android.app.Activity
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -101,12 +102,15 @@ private fun ChatDestination(modelManagerViewModel: ModelManagerViewModel) {
   val simulatesWeakPhone by modelManagerViewModel.simulatesWeakPhone.collectAsState()
   // Preparation until a chat model is on the phone.
   if (chatTask != null && (simulatesWeakPhone || chatTask.task.models.none(uiState::isDownloaded))) {
-    Box(modifier = Modifier.fillMaxSize()) {
-      PreparationScreen(task = chatTask.task, modelManagerViewModel = modelManagerViewModel)
+    // The bar sits below the screen, not over it, so it hides nothing.
+    Column(modifier = Modifier.fillMaxSize()) {
+      Box(modifier = Modifier.weight(1f)) {
+        PreparationScreen(task = chatTask.task, modelManagerViewModel = modelManagerViewModel)
+      }
       if (simulatesWeakPhone) {
         developerScreen?.WeakPhoneBar(
           onSwitchOff = { modelManagerViewModel.simulateWeakPhone(false) },
-          modifier = Modifier.align(Alignment.BottomCenter),
+          modifier = Modifier,
         )
       }
     }
