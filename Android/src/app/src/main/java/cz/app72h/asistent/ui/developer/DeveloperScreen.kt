@@ -21,14 +21,28 @@ import cz.app72h.asistent.data.Model
 import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 
+/** Where the developer screen opens. */
+enum class DeveloperPage {
+  /** The engine and model choices and the Studio sign-in. */
+  OPTIONS,
+
+  /** The Tests (ADR-0006); the sign-in instead while not signed in. */
+  TESTS,
+}
+
 /**
- * The hidden screen where the team chooses the answer engine and the model independently. It
- * exists only in the `dev` build: the `dev` source set sets [developerScreen], `prod` sets it to
- * null, so the Citizens' build contains no developer screen at all.
+ * The team's screen where they choose the answer engine and the model independently, sign in to
+ * the Studio and run tests. It exists only in the `dev` build: the `dev` source set sets
+ * [developerScreen], `prod` sets it to null, so the Citizens' build contains no developer screen at
+ * all. The chat's ⋮ menu opens each [DeveloperPage].
  */
 interface DeveloperScreen {
+  /** The menu item's wording for [page]. */
+  @Composable fun label(page: DeveloperPage): String
+
   @Composable
   fun Show(
+    page: DeveloperPage,
     task: Task,
     currentModel: Model,
     modelManagerViewModel: ModelManagerViewModel,

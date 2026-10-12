@@ -212,9 +212,8 @@ export const en: Manual = {
         },
         {
           steps: [
-            'In the dev app, tap the title at the top of the chat 7 times quickly. The **Developer screen** opens.',
-            'Under **Studio account**, enter your Studio email and password and tap **Sign in**.',
-            'Tap **Tests**, choose a Test Set and what to run it under: the models, the engines, the Accelerators and Guesses on or off. Every combination the models support is run.',
+            'In the dev app, tap **⋮** in the top right corner and then **Tests**. The first time, the **Developer screen** opens instead: under **Studio account**, enter your Studio email and password, tap **Sign in** and then **Tests**.',
+            'Choose a Test Set and what to run it under: the models, the engines, the Accelerators and Guesses on or off. Every combination the models support is run.',
             'Tap **Run**. Each question is asked in a fresh conversation, in its language, as its Persona. The screen stays on, and every answer is uploaded as soon as it is done.',
           ],
         },

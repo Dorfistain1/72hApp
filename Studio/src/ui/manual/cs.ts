@@ -213,9 +213,8 @@ export const cs: Manual = {
         },
         {
           steps: [
-            'Ve vývojové aplikaci rychle sedmkrát klepněte na název nahoře v chatu. Otevře se obrazovka „Developer screen“ (anglicky, je jen pro tým).',
-            'V části „Studio account“ zadejte e-mail a heslo ze Studia a klepněte na „Sign in“.',
-            'Klepněte na „Tests“, vyberte sadu testů a s čím ji spustit: modely, enginy, akcelerátory a odhady zapnuté nebo vypnuté. Spustí se každá kombinace, kterou modely umí.',
+            'Ve vývojové aplikaci klepněte vpravo nahoře na **⋮** a pak na „Tests“. Poprvé se místo toho otevře obrazovka „Developer screen“ (anglicky, je jen pro tým): v části „Studio account“ zadejte e-mail a heslo ze Studia, klepněte na „Sign in“ a pak na „Tests“.',
+            'Vyberte sadu testů a s čím ji spustit: modely, enginy, akcelerátory a odhady zapnuté nebo vypnuté. Spustí se každá kombinace, kterou modely umí.',
             'Klepněte na „Run“. Každá otázka se položí v novém rozhovoru, ve svém jazyce, za svou personu. Obrazovka zůstane rozsvícená a každá odpověď se nahraje, jakmile je hotová.',
           ],
         },

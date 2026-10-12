@@ -24,9 +24,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AddComment
+import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Tune
@@ -64,6 +66,7 @@ import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.aboutme.AboutMeDialog
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAPS
 import cz.app72h.asistent.ui.developer.DEVELOPER_SCREEN_TAP_GAP_MS
+import cz.app72h.asistent.ui.developer.DeveloperPage
 import cz.app72h.asistent.ui.developer.developerScreen
 import cz.app72h.asistent.ui.emergency.EmergencyNumbersIconButton
 import cz.app72h.asistent.ui.knowledgecard.LocalKnowledgeBaseRepository
@@ -97,7 +100,7 @@ fun ModelPageAppBar(
   var showDraftSync by remember { mutableStateOf(false) }
   var showReleaseUpdate by remember { mutableStateOf(false) }
   val devScreen = developerScreen
-  var showDeveloperScreen by remember { mutableStateOf(false) }
+  var developerPage by remember { mutableStateOf<DeveloperPage?>(null) }
   val hiddenTaps = remember {
     HiddenTaps(required = DEVELOPER_SCREEN_TAPS, maxGapMs = DEVELOPER_SCREEN_TAP_GAP_MS)
   }
@@ -120,7 +123,7 @@ fun ModelPageAppBar(
           else
             Modifier.pointerInput(Unit) {
               detectTapGestures {
-                if (hiddenTaps.tap(System.currentTimeMillis())) showDeveloperScreen = true
+                if (hiddenTaps.tap(System.currentTimeMillis())) developerPage = DeveloperPage.OPTIONS
               }
             }
         Row(
@@ -221,6 +224,15 @@ fun ModelPageAppBar(
               showLanguagePicker = true
             }
           }
+          // dev only: Tests and the developer screen.
+          if (devScreen != null) {
+            item(devScreen.label(DeveloperPage.TESTS), Icons.Rounded.Science) {
+              developerPage = DeveloperPage.TESTS
+            }
+            item(devScreen.label(DeveloperPage.OPTIONS), Icons.Rounded.Build) {
+              developerPage = DeveloperPage.OPTIONS
+            }
+          }
           if (shouldShowAnswerSettingsButton) {
             item(appText(AppText.ANSWER_SETTINGS_TITLE), Icons.Rounded.Tune) {
               showAnswerSettingsDialog = true
@@ -232,15 +244,17 @@ fun ModelPageAppBar(
     },
   )
 
-  if (devScreen != null && showDeveloperScreen) {
+  val page = developerPage
+  if (devScreen != null && page != null) {
     devScreen.Show(
+      page = page,
       task = task,
       currentModel = model,
       modelManagerViewModel = modelManagerViewModel,
       // Like the model picker: no switching while a model loads or an answer is generated.
       canChooseModel = !isModelInitializing && !inProgress,
       onModelChosen = { chosen -> if (chosen.name != model.name) onModelSelected(model, chosen) },
-      onDismissed = { showDeveloperScreen = false },
+      onDismissed = { developerPage = null },
     )
   }
 

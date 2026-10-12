@@ -66,7 +66,17 @@ val developerScreen: DeveloperScreen? = DevDeveloperScreen
 
 private object DevDeveloperScreen : DeveloperScreen {
   @Composable
+  override fun label(page: DeveloperPage): String =
+    stringResource(
+      when (page) {
+        DeveloperPage.OPTIONS -> R.string.developer_screen_title
+        DeveloperPage.TESTS -> R.string.tests_title
+      }
+    )
+
+  @Composable
   override fun Show(
+    page: DeveloperPage,
     task: Task,
     currentModel: Model,
     modelManagerViewModel: ModelManagerViewModel,
@@ -75,8 +85,14 @@ private object DevDeveloperScreen : DeveloperScreen {
     onDismissed: () -> Unit,
   ) {
     val testsViewModel: TestsViewModel = hiltViewModel()
-    // A run keeps the Tests open until it ends.
-    var showTests by remember { mutableStateOf(testsViewModel.isRunning) }
+    val accountViewModel: StudioAccountViewModel = hiltViewModel()
+    // A run keeps the Tests open until it ends. Not signed in, Tests opens on the sign-in.
+    var showTests by remember {
+      mutableStateOf(
+        testsViewModel.isRunning ||
+          (page == DeveloperPage.TESTS && accountViewModel.account.value != null)
+      )
+    }
     if (showTests) {
       TestsDialog(
         viewModel = testsViewModel,
