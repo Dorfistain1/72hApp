@@ -130,7 +130,7 @@ fun TestsDialog(
             Choosing(viewModel, uiState, downloaded) { configurations ->
               viewModel.start(context, task, modelManagerViewModel, configurations)
             }
-          is TestRunState.Running -> Running(run.progress, onCancel = viewModel::cancel)
+          is TestRunState.Running -> Running(run, onCancel = viewModel::cancel)
           is TestRunState.Finished ->
             Ended(stringResource(R.string.tests_finished, run.answers), viewModel::dismissResult)
           is TestRunState.Cancelled ->
@@ -235,11 +235,12 @@ private fun Choosing(
 }
 
 @Composable
-private fun Running(progress: TestRunProgress?, onCancel: () -> Unit) {
+private fun Running(run: TestRunState.Running, onCancel: () -> Unit) {
   Text(stringResource(R.string.tests_screen_on))
-  when (progress) {
+  when (val progress = run.progress) {
     null,
-    is TestRunProgress.Finished -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+    is TestRunProgress.Finished,
+    is TestRunProgress.UploadFailed -> LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
     is TestRunProgress.Preparing -> {
       LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
       Text(stringResource(R.string.tests_preparing, progress.configuration.label()))
@@ -253,11 +254,12 @@ private fun Running(progress: TestRunProgress?, onCancel: () -> Unit) {
       Text(progress.configuration.label(), style = MaterialTheme.typography.bodySmall)
       Text(progress.testCase.question, style = MaterialTheme.typography.bodyMedium)
     }
-    is TestRunProgress.UploadFailed ->
-      Text(
-        stringResource(R.string.tests_upload_failed, progress.message, progress.attempt),
-        color = MaterialTheme.colorScheme.error,
-      )
+  }
+  run.uploadFailed?.let {
+    Text(
+      stringResource(R.string.tests_upload_failed, it.message, it.attempt),
+      color = MaterialTheme.colorScheme.error,
+    )
   }
   OutlinedButton(onClick = onCancel) { Text(stringResource(R.string.tests_cancel)) }
 }

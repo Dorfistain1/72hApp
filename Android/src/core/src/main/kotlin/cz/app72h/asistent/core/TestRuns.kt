@@ -135,7 +135,7 @@ sealed interface TestRunProgress {
     val configuration: TestConfiguration,
   ) : TestRunProgress
 
-  /** An upload failed; it is tried again after a pause. */
+  /** An upload failed; it is tried again after a pause. [message] says why, for the team. */
   data class UploadFailed(val message: String, val attempt: Int) : TestRunProgress
 
   /** Every answer is uploaded. */
@@ -261,11 +261,15 @@ class TestRunner(
       val failure = runCatchingNotCancelled(action).exceptionOrNull() ?: return
       if (failure is SignedOutException || (failure is StudioException && !failure.retryable)) throw failure
       attempt++
-      onProgress(TestRunProgress.UploadFailed(failure.message ?: failure.javaClass.simpleName, attempt))
+      onProgress(TestRunProgress.UploadFailed(uploadFailure(failure), attempt))
       pause(minOf(FIRST_RETRY_PAUSE_MS shl minOf(attempt - 1, 15), MAX_RETRY_PAUSE_MS))
     }
   }
 }
+
+/** Why an upload failed: what the Studio said, else that it could not be reached. */
+private fun uploadFailure(failure: Throwable): String =
+  (failure as? StudioException)?.message ?: "The Studio cannot be reached"
 
 /** Like [runCatching], but a cancelled coroutine stays cancelled. */
 private inline fun <T> runCatchingNotCancelled(block: () -> T): Result<T> =

@@ -309,7 +309,7 @@ class TestRunTest {
     assertEquals(4, results.attempts)
     assertEquals(1, results.answers.size)
     assertEquals(listOf(1_000L, 2_000L, 4_000L), pauses)
-    assertTrue(progress.any { it is TestRunProgress.UploadFailed && it.message == "offline" })
+    assertTrue(progress.any { it is TestRunProgress.UploadFailed && it.message == "The Studio cannot be reached" })
   }
 
   @Test
@@ -394,6 +394,7 @@ class TestRunTest {
       }
     runner(FakeBench(), slow).runAll(run, listOf(case("a")))
     assertEquals(1, slow.answers.size)
+    assertTrue(progress.any { it is TestRunProgress.UploadFailed && it.message == "The Studio refused: busy" })
   }
 
   @Test

@@ -72,7 +72,12 @@ data class TestChoices(
 sealed interface TestRunState {
   data object Idle : TestRunState
 
-  data class Running(val progress: TestRunProgress?) : TestRunState
+  data class Running(
+    /** What the run is doing: loading a model or asking a Test Case. */
+    val progress: TestRunProgress? = null,
+    /** The last upload failed and is being tried again; null once the run goes on. */
+    val uploadFailed: TestRunProgress.UploadFailed? = null,
+  ) : TestRunState
 
   data class Finished(val answers: Int) : TestRunState
 
@@ -181,7 +186,7 @@ constructor(
     val set = uiState.value.chosenSet ?: return
     if (isRunning || configurations.isEmpty()) return
     var answers = 0
-    _uiState.update { it.copy(run = TestRunState.Running(progress = null)) }
+    _uiState.update { it.copy(run = TestRunState.Running()) }
     modelManagerViewModel.setTestRunning(true)
     val searched = knowledgeBaseRepository.knowledgeBase
     val answerKnowledgeBase = knowledgeBaseRepository.answerKnowledgeBase(searched)
@@ -223,7 +228,13 @@ constructor(
             .run(run, cases, personas) { progress ->
               if (progress is TestRunProgress.Answering) answers = progress.done
               if (progress is TestRunProgress.Finished) answers = progress.answers
-              _uiState.update { it.copy(run = TestRunState.Running(progress)) }
+              _uiState.update { state ->
+                val running = state.run as? TestRunState.Running ?: TestRunState.Running()
+                val next =
+                  if (progress is TestRunProgress.UploadFailed) running.copy(uploadFailed = progress)
+                  else TestRunState.Running(progress)
+                state.copy(run = next)
+              }
             }
           _uiState.update { it.copy(run = TestRunState.Finished(answers)) }
         } catch (e: CancellationException) {
