@@ -103,11 +103,13 @@ fun ChatViewWrapper(
 
   // An idle model is unloaded to save battery; the next question loads it again (onSendMessage).
   // The model counts as loaded until the unload finishes, so a question meanwhile waits for it.
+  // A Test Run (dev build) uses the models without the chat being in progress.
   val scope = rememberCoroutineScope()
   var unloading by remember { mutableStateOf(false) }
   val loaded = initStatus is Model.InitializationStatus.Initialized
-  LaunchedEffect(selectedModel.name, loaded, uiState.inProgress) {
-    if (loaded && !uiState.inProgress) {
+  val testRunning by modelManagerViewModel.testRunning.collectAsState()
+  LaunchedEffect(selectedModel.name, loaded, uiState.inProgress, testRunning) {
+    if (loaded && !uiState.inProgress && !testRunning) {
       delay(MODEL_IDLE_UNLOAD_MS)
       Log.d(TAG, "Unloading '${selectedModel.name}' after ${MODEL_IDLE_UNLOAD_MS / 1000} s idle")
       unloading = true

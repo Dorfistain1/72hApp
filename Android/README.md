@@ -20,6 +20,17 @@ The `dev` build Syncs the Draft the Studio exports to the Firestore document `sn
 - `studio.firebaseProjectId`: the Firebase project id. Empty (the default): the Sync button says the build has no Studio address, and `prod` never offers a Release.
 - `studio.firestoreUrl`: only for the local emulators, e.g. `http://127.0.0.1:8080`. Default `https://firestore.googleapis.com`.
 
+## Signing in to run tests (`dev` only)
+
+The `dev` build's developer screen signs in with an Author's Studio account to run Test Sets and upload the answers (ADR-0006), over Firebase Auth's and Firestore's REST interfaces. It needs the Studio's web API key besides the project id:
+
+- `studio.firebaseApiKey`: the Firebase web API key, the Studio's `VITE_FIREBASE_API_KEY`. Empty: the developer screen says the build cannot sign in; everything else works as before.
+
+When `studio.firebaseProjectId` or `studio.firebaseApiKey` is not set, the build takes it from the Studio's `Studio/.env.production.local` (`VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_API_KEY`), if that file is there. So on the machine that deploys the Studio, a plain `./gradlew :app:assembleDevDebug` builds an APK that Syncs and signs in; Authors install it from App Distribution as before and need nothing else.
+- `studio.authEmulatorUrl`: only for the local emulators, e.g. `http://127.0.0.1:9099` (with `adb reverse tcp:9099 tcp:9099`, and `demo-key` as the API key).
+
+The `prod` build never signs in.
+
 ## The Knowledge Base in the APK
 
 Every build (both flavours) first runs its `bundleLatestRelease<Variant>` task, e.g. `:app:bundleLatestReleaseProdRelease`. It fetches the latest Release and its images from `snapshots/release` and puts them into the APK's assets at `knowledge_base/`, after checking them with the app core's validator. A Release that fails validation, or an image that does not match its hash, fails the build; so does a Studio that cannot be reached (offline) in a release build, while a debug build then bundles no Release. With no Firebase project set, no Release cut yet, or `-Pstudio.bundleRelease=false`, nothing is fetched.

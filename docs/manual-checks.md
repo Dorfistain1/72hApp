@@ -285,3 +285,21 @@ Build and install `dev` from `Android/src`: `./gradlew :app:assembleDevDebug`. P
 - [ ] **Need gone after Sync.** Delete the Need in the Studio and Sync. Expected: About Me no longer lists it and answers no longer get its text.
 - [ ] **New Need after Sync.** Without changing the profile text, add a second Need in the Studio whose examples fit the profile, and Sync. Open and close About Me. Expected: only the new Need gets ticked; a Need unticked earlier stays unticked. Restoring a deleted Need the same way suggests it again.
 - [ ] **Card search unchanged.** Ask the same question with and without the Need ticked. Expected: the same source cards.
+
+## #41 Sign in and run a Test Run (dev app)
+
+Build and install `dev` from `Android/src` on a machine with the Studio's `Studio/.env.production.local` (the build takes the project and web API key from it): `./gradlew :app:installDevDebug`. Deploy the Studio's rules first. Gemma-4-E2B-it downloaded. In the Studio, write a Test Set "Výpadek proudu" with two Test Cases: "Nejde proud, co mám dělat?" (cs, expected card the blackout card) and "Jak upéct chléb?" (cs, asked as a Persona "Senior" with the profile "Je mi 80 let, bydlím sám a chodím o holi."). The developer screen opens with 7 quick taps on the chat's title.
+
+- [ ] **No key, no sign-in.** In a build without `studio.firebaseApiKey`, open the developer screen. Expected: "Studio account" says the build cannot sign in; the rest of the screen and the app work as before.
+- [ ] **prod has none.** In `prod` nothing opens the developer screen (#6), so there is no sign-in.
+- [ ] **Wrong password.** Sign in with a wrong password. Expected: "Wrong email or password."; still signed out.
+- [ ] **Not a member.** Sign in with an account that has no Studio profile, or a removed Author. Expected: "This account is not a member of the Studio team."
+- [ ] **Sign in.** Sign in with your Studio account. Expected: "Signed in as <name> (<email>)", a Tests and a Sign out button. Force-stop the app and reopen the developer screen: still signed in.
+- [ ] **Tests list.** Tap Tests. Expected: the Studio's Test Sets by name (a Test Set being deleted is not listed); the chat's model is ticked, Card search, CPU and Guesses Off are ticked; the configurations below list what will run. Ticking Skills adds a Skills configuration only for Gemma.
+- [ ] **Run.** Choose the Test Set, tick Skills and Card search, tap Run. Expected: "Loading the model for …", then "Answer 1 of 4" with the configuration and the question, the bar moving on; the screen does not turn off; back does nothing; at the end "Done: 4 answers uploaded". The Firestore console has `testRuns/<id>` with the Test Set, both configurations, the Knowledge Base hash, the app version and "samsung SM-A556B", and four documents in its `answers`: the blackout answer with `sourceCards` holding the blackout card and `expectedCardsFound` true; the bread answer with `isNoInformation` true, `persona` "senior" and `needs` holding the Needs the Senior profile matches (if the Draft has such Needs); `firstWordMs` and `totalMs` filled in.
+- [ ] **Fresh conversation.** The bread answer (asked right after the blackout one) is the no-information text, never a follow-up of the blackout card.
+- [ ] **Accelerator.** Run one Test Case with GPU ticked only. Expected: `adb logcat | grep -i backend` shows the GPU backend loaded; afterwards a chat question runs on the Accelerator set in Answer Settings again.
+- [ ] **Cancel.** Start a run and tap "Cancel the run" during an answer. Expected: "Cancelled: N answers uploaded"; the Studio has exactly N answers; the chat answers normally afterwards.
+- [ ] **Offline.** Switch Wi-Fi and data off during a run. Expected: after the current answer, "Upload failed (…). Trying again, attempt N."; switch them on: the run goes on, and no answer is missing or doubled.
+- [ ] **Crash.** Force-stop the app during a run. Expected: the answers uploaded before stay; at most the one being written is missing.
+- [ ] **Signed out.** Sign out. Expected: the Tests button is gone; the chat works as before.

@@ -26,6 +26,41 @@
   <string name="developer_screen_downloaded" translatable="false">downloaded</string>
   <string name="developer_screen_not_downloaded" translatable="false">not downloaded</string>
   <string name="developer_screen_build" translatable="false">Build: %1$s</string>
+  <!-- Studio sign-in and Tests (ADR-0006): dev build only and team-facing, so English and not App Texts. -->
+  <string name="studio_account" translatable="false">Studio account</string>
+  <string name="studio_cannot_sign_in" translatable="false">This build cannot sign in: it was built without studio.firebaseProjectId and studio.firebaseApiKey.</string>
+  <string name="studio_sign_in_hint" translatable="false">Sign in with your Studio account to run tests. Without it the app works as before.</string>
+  <string name="studio_email" translatable="false">Email</string>
+  <string name="studio_password" translatable="false">Password</string>
+  <string name="studio_sign_in" translatable="false">Sign in</string>
+  <string name="studio_sign_out" translatable="false">Sign out</string>
+  <string name="studio_signed_in" translatable="false">Signed in as %1$s (%2$s).</string>
+  <string name="tests_open" translatable="false">Tests</string>
+  <string name="tests_title" translatable="false">Tests</string>
+  <string name="tests_reload" translatable="false">Reload</string>
+  <string name="tests_load_failed" translatable="false">Could not read the Test Sets: %1$s</string>
+  <string name="tests_none" translatable="false">The Studio has no Test Sets yet.</string>
+  <string name="tests_set" translatable="false">Test Set</string>
+  <string name="tests_models" translatable="false">Models (downloaded)</string>
+  <string name="tests_no_models" translatable="false">No model is downloaded.</string>
+  <string name="tests_engines" translatable="false">Engines</string>
+  <string name="tests_engine_skills_note" translatable="false">Skills run only with a model that calls functions (Gemma).</string>
+  <string name="tests_accelerators" translatable="false">Accelerators</string>
+  <string name="tests_guesses" translatable="false">Guesses</string>
+  <string name="tests_guesses_off" translatable="false">Off</string>
+  <string name="tests_guesses_on" translatable="false">On</string>
+  <string name="tests_configurations" translatable="false">Configurations: %1$d</string>
+  <string name="tests_configuration" translatable="false">%1$s · %2$s · %3$s · Guesses %4$s</string>
+  <string name="tests_run" translatable="false">Run</string>
+  <string name="tests_preparing" translatable="false">Loading the model for %1$s…</string>
+  <string name="tests_answering" translatable="false">Answer %1$d of %2$d</string>
+  <string name="tests_upload_failed" translatable="false">Upload failed (%1$s). Trying again, attempt %2$d.</string>
+  <string name="tests_screen_on" translatable="false">The screen stays on until the run ends. Each answer is uploaded as soon as it is done.</string>
+  <string name="tests_cancel" translatable="false">Cancel the run</string>
+  <string name="tests_finished" translatable="false">Done: %1$d answers uploaded. Rate them in the Studio.</string>
+  <string name="tests_cancelled" translatable="false">Cancelled: %1$d answers uploaded.</string>
+  <string name="tests_failed" translatable="false">The run stopped: %1$s. %2$d answers uploaded.</string>
+  <string name="tests_close" translatable="false">Close</string>
   <!-- Draft Sync: dev build only and team-facing, so English and not App Texts. -->
   <string name="draft_sync_title" translatable="false">Sync the Draft</string>
   <string name="draft_sync_built_in" translatable="false">This phone has the Knowledge Base built into the app, no Draft yet.</string>

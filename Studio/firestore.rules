@@ -149,6 +149,83 @@ service cloud.firestore {
         && isSigned(request.resource.data);
     }
 
+    // Test Runs (ADR-0006): the dev app, signed in as a member, records a run and uploads each answer of it as soon as
+    // it is done, in its own name, now. Nobody changes or deletes a result afterwards, so every Rating belongs to
+    // exactly the answer it rates. The phone writes over Firestore's REST interface; see StudioTests.kt.
+    function isConfiguration(c) {
+      return c is map
+        && c.keys().hasOnly(['model', 'engine', 'accelerator', 'allowGuesses'])
+        && isTestName(c.model)
+        && c.engine in ['card_search', 'skills']
+        && c.accelerator in ['CPU', 'GPU']
+        && c.allowGuesses is bool;
+    }
+
+    // The exact state a result ran against.
+    function isRunState(data) {
+      return data.knowledgeBaseHash is string && data.knowledgeBaseHash.size() <= 200
+        && (data.releaseNumber == null || data.releaseNumber is int)
+        && data.appVersion is string && data.appVersion.size() <= 100
+        && data.phone is string && data.phone.size() <= 200;
+    }
+
+    function isShortList(list) {
+      return list is list && list.size() <= 50;
+    }
+
+    match /testRuns/{run} {
+      allow read: if isMember();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['testSet', 'testSetName', 'configurations', 'cases',
+          'knowledgeBaseHash', 'releaseNumber', 'appVersion', 'phone', 'savedBy', 'savedAt'])
+        && request.resource.data.testSet is string && request.resource.data.testSet.size() <= 100
+        && isTestName(request.resource.data.testSetName)
+        // What the run was planned under; rules cannot check every item of a list, so each answer's own
+        // configuration is the one checked in full.
+        && request.resource.data.configurations is list
+        && request.resource.data.configurations.size() > 0
+        && request.resource.data.configurations.size() <= 50
+        && isConfiguration(request.resource.data.configurations[0])
+        && request.resource.data.cases is int
+        && isRunState(request.resource.data)
+        && isSigned(request.resource.data);
+      allow update, delete: if false;
+
+      // An answer only into a run its writer started.
+      match /answers/{answer} {
+        allow read: if isMember();
+        allow create: if isMember()
+          && get(/databases/$(database)/documents/testRuns/$(run)).data.savedBy == request.auth.uid
+          && request.resource.data.keys().hasOnly(['testCase', 'order', 'question', 'language', 'persona',
+            'expectedCards', 'mustSay', 'mustNotSay', 'configuration', 'text', 'sourceCards', 'isGuess',
+            'isNoInformation', 'expectedCardsFound', 'firstWordMs', 'totalMs', 'needs', 'error',
+            'knowledgeBaseHash', 'releaseNumber', 'appVersion', 'phone', 'savedBy', 'savedAt'])
+          && request.resource.data.testCase is string && request.resource.data.testCase.size() <= 100
+          && request.resource.data.order is int
+          && request.resource.data.question is string && request.resource.data.question.size() <= 2000
+          && request.resource.data.language is string && request.resource.data.language.size() <= 20
+          && (request.resource.data.persona == null
+            || (request.resource.data.persona is string && request.resource.data.persona.size() <= 100))
+          && isShortList(request.resource.data.expectedCards)
+          && isShortList(request.resource.data.mustSay)
+          && isShortList(request.resource.data.mustNotSay)
+          && isConfiguration(request.resource.data.configuration)
+          && request.resource.data.text is string && request.resource.data.text.size() <= 50000
+          && isShortList(request.resource.data.sourceCards)
+          && request.resource.data.isGuess is bool
+          && request.resource.data.isNoInformation is bool
+          && (request.resource.data.expectedCardsFound == null || request.resource.data.expectedCardsFound is bool)
+          && (request.resource.data.firstWordMs == null || request.resource.data.firstWordMs is int)
+          && request.resource.data.totalMs is int
+          && isShortList(request.resource.data.needs)
+          && (request.resource.data.error == null
+            || (request.resource.data.error is string && request.resource.data.error.size() <= 2000))
+          && isRunState(request.resource.data)
+          && isSigned(request.resource.data);
+        allow update, delete: if false;
+      }
+    }
+
     // The Draft: one document per item (topic folder, Knowledge Card,
     // Assistant Instructions, App Text, image, Need, language settings). Every save writes the item and a
     // history entry holding the same content, together; items are never

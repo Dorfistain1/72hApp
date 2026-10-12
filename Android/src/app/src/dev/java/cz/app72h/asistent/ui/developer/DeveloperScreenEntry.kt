@@ -24,9 +24,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -35,12 +39,16 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
 import cz.app72h.asistent.BuildConfig
 import cz.app72h.asistent.R
 import cz.app72h.asistent.core.AnswerEngine
@@ -50,6 +58,8 @@ import cz.app72h.asistent.data.Task
 import cz.app72h.asistent.ui.modelmanager.ModelManagerViewModel
 import cz.app72h.asistent.ui.text.AppText
 import cz.app72h.asistent.ui.text.appText
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 /** The team's build has the developer screen. */
 val developerScreen: DeveloperScreen? = DevDeveloperScreen
@@ -64,14 +74,28 @@ private object DevDeveloperScreen : DeveloperScreen {
     onModelChosen: (Model) -> Unit,
     onDismissed: () -> Unit,
   ) {
-    DeveloperDialog(
-      task,
-      currentModel,
-      modelManagerViewModel,
-      canChooseModel,
-      onModelChosen,
-      onDismissed,
-    )
+    val testsViewModel: TestsViewModel = hiltViewModel()
+    // A run keeps the Tests open until it ends.
+    var showTests by remember { mutableStateOf(testsViewModel.isRunning) }
+    if (showTests) {
+      TestsDialog(
+        viewModel = testsViewModel,
+        task = task,
+        currentModel = currentModel,
+        modelManagerViewModel = modelManagerViewModel,
+        onDismissed = { showTests = false },
+      )
+    } else {
+      DeveloperDialog(
+        task,
+        currentModel,
+        modelManagerViewModel,
+        canChooseModel,
+        onModelChosen,
+        onTests = { showTests = true },
+        onDismissed,
+      )
+    }
   }
 }
 
@@ -87,6 +111,7 @@ private fun DeveloperDialog(
   modelManagerViewModel: ModelManagerViewModel,
   canChooseModel: Boolean,
   onModelChosen: (Model) -> Unit,
+  onTests: () -> Unit,
   onDismissed: () -> Unit,
 ) {
   val options = modelManagerViewModel.developerOptions
@@ -143,6 +168,9 @@ private fun DeveloperDialog(
             },
           )
         }
+
+        SectionTitle(R.string.studio_account)
+        StudioAccountSection(canRunTests = canChooseModel, onTests = onTests)
       }
     },
     confirmButton = {
@@ -151,8 +179,88 @@ private fun DeveloperDialog(
   )
 }
 
+/**
+ * Signs in to the Studio with an Author's account (ADR-0006), which only tests need; signed in, it
+ * opens the Tests. While a model loads or an answer is generated, the Tests wait.
+ */
+@Composable
+private fun StudioAccountSection(canRunTests: Boolean, onTests: () -> Unit) {
+  val viewModel: StudioAccountViewModel = hiltViewModel()
+  val account by viewModel.account.collectAsState()
+  val scope = rememberCoroutineScope()
+  var email by remember { mutableStateOf("") }
+  var password by remember { mutableStateOf("") }
+  var busy by remember { mutableStateOf(false) }
+  var error by remember { mutableStateOf<String?>(null) }
+
+  val signedIn = account
+  when {
+    !viewModel.canSignIn -> Hint(stringResource(R.string.studio_cannot_sign_in))
+    signedIn != null -> {
+      Hint(stringResource(R.string.studio_signed_in, signedIn.name, signedIn.email))
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Button(enabled = canRunTests, onClick = onTests) { Text(stringResource(R.string.tests_open)) }
+        OutlinedButton(onClick = { scope.launch { viewModel.signOut() } }) {
+          Text(stringResource(R.string.studio_sign_out))
+        }
+      }
+    }
+    else -> {
+      Hint(stringResource(R.string.studio_sign_in_hint))
+      OutlinedTextField(
+        value = email,
+        onValueChange = { email = it },
+        label = { Text(stringResource(R.string.studio_email)) },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+        modifier = Modifier.fillMaxWidth(),
+      )
+      OutlinedTextField(
+        value = password,
+        onValueChange = { password = it },
+        label = { Text(stringResource(R.string.studio_password)) },
+        singleLine = true,
+        visualTransformation = PasswordVisualTransformation(),
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+        modifier = Modifier.fillMaxWidth(),
+      )
+      error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+      Button(
+        enabled = !busy && email.isNotBlank() && password.isNotEmpty(),
+        onClick = {
+          busy = true
+          error = null
+          scope.launch {
+            try {
+              viewModel.signIn(email, password)
+              password = ""
+            } catch (e: CancellationException) {
+              throw e
+            } catch (e: Exception) {
+              error = e.message ?: e.javaClass.simpleName
+            } finally {
+              busy = false
+            }
+          }
+        },
+      ) {
+        Text(stringResource(R.string.studio_sign_in))
+      }
+    }
+  }
+}
+
+@Composable
+private fun Hint(text: String) {
+  Text(
+    text,
+    style = MaterialTheme.typography.bodySmall,
+    color = MaterialTheme.colorScheme.onSurfaceVariant,
+  )
+}
+
 @StringRes
-private fun AnswerEngine.labelRes(): Int =
+internal fun AnswerEngine.labelRes(): Int =
   when (this) {
     AnswerEngine.CARD_SEARCH -> R.string.developer_screen_engine_card_search
     AnswerEngine.SKILLS -> R.string.developer_screen_engine_skills

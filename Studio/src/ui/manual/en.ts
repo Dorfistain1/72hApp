@@ -207,6 +207,20 @@ export const en: Manual = {
         {
           p: 'On the Tests page, **Rename**, **Duplicate** (a copy with all its Test Cases, to try a variant) and **Delete** work on a whole Test Set. Inside one, **Import questions** adds the questions of a question file, like the app’s card-search-questions.json, with their expected cards.',
         },
+        {
+          p: 'Tests run in the **dev app**, which needs you signed in there with your Studio account. You sign in once; the app stays signed in. Without signing in the dev app works as before, it just cannot run tests.',
+        },
+        {
+          steps: [
+            'In the dev app, tap the title at the top of the chat 7 times quickly. The **Developer screen** opens.',
+            'Under **Studio account**, enter your Studio email and password and tap **Sign in**.',
+            'Tap **Tests**, choose a Test Set and what to run it under: the models, the engines, the Accelerators and Guesses on or off. Every combination the models support is run.',
+            'Tap **Run**. Each question is asked in a fresh conversation, in its language, as its Persona. The screen stays on, and every answer is uploaded as soon as it is done.',
+          ],
+        },
+        {
+          note: 'A run of many questions takes long: keep the phone on the charger. **Cancel the run** stops it; the answers uploaded so far stay. Nobody can change an uploaded answer.',
+        },
         { note: 'A deleted Test Set, Test Case or Persona cannot be restored.' },
       ],
     },

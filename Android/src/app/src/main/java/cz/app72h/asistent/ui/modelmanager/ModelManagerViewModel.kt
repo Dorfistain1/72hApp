@@ -54,6 +54,7 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -226,13 +227,29 @@ constructor(
     }
   }
 
+  /**
+   * While a Test Run runs (dev build), the Accelerator of the configuration being tested, which
+   * models load on instead of the Citizen's choice; null otherwise.
+   */
+  @Volatile var testAccelerator: Accelerator? = null
+
+  private val _testRunning = MutableStateFlow(false)
+
+  /** A Test Run is using the models, so the chat does not unload them while it looks idle. */
+  val testRunning: StateFlow<Boolean> = _testRunning.asStateFlow()
+
+  fun setTestRunning(running: Boolean) {
+    _testRunning.value = running
+  }
+
   /** Sets the Accelerator the Citizen chose in Answer Settings; it holds for whichever model runs. */
   private fun applyAcceleratorChoice(model: Model) {
     val accelerator =
-      chooseAccelerator(
-        useGpu = dataStoreRepository.readUseGpu(),
-        supported = model.backendSpec.accelerators,
-      )
+      testAccelerator?.takeIf { it in model.backendSpec.accelerators }
+        ?: chooseAccelerator(
+          useGpu = dataStoreRepository.readUseGpu(),
+          supported = model.backendSpec.accelerators,
+        )
     model.configValues = model.configValues + (ConfigKeys.ACCELERATOR.label to accelerator.label)
   }
 

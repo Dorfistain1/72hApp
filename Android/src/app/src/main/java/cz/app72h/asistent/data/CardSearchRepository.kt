@@ -113,6 +113,16 @@ constructor(
   }
 
   /**
+   * The card search over the current Knowledge Base, waiting until its cards are embedded; null when
+   * the embedding model that came with [model] is not on the phone, or embedding failed.
+   */
+  suspend fun awaitCardSearch(model: Model): CardSearch? {
+    prepare(model)
+    synchronized(this) { embedding }?.join()
+    return cardSearch(knowledgeBaseRepository.knowledgeBase)
+  }
+
+  /**
    * The ids of the [needs] that [profileText] matches (ADR-0005); null when the embedding
    * model that came with [model] is not on the phone, as on a Tips-only phone, so nothing can be
    * matched.

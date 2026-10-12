@@ -55,6 +55,12 @@ android {
       versionNameSuffix = "-dev"
       // Sync reads the Draft from the Studio's Firestore document snapshots/draft.
       buildConfigField("String", "KNOWLEDGE_BASE_URL", "\"${snapshotUrl("draft")}\"")
+      // Signing in to the Studio to run tests (ADR-0006): Firebase Auth with the project's web API
+      // key, and Firestore. Empty: the developer screen says the build cannot sign in.
+      buildConfigField("String", "STUDIO_PROJECT_ID", "\"${studioProperty("firebaseProjectId")}\"")
+      buildConfigField("String", "STUDIO_API_KEY", "\"${studioProperty("firebaseApiKey")}\"")
+      buildConfigField("String", "STUDIO_FIRESTORE_URL", "\"${studioProperty("firestoreUrl")}\"")
+      buildConfigField("String", "STUDIO_AUTH_EMULATOR_URL", "\"${studioProperty("authEmulatorUrl")}\"")
     }
     create("prod") {
       dimension = "audience"
@@ -88,13 +94,39 @@ kotlin {
 }
 
 /**
+ * The Gradle property `studio.<name>`; when it is unset or empty, the Studio's own setting from its
+ * production config (`Studio/.env.production.local`, not in git) if the property has one there, so
+ * builds on the machine that deploys the Studio need no `-P`. Empty when neither is set.
+ */
+fun studioProperty(name: String): String {
+  providers.gradleProperty("studio.$name").orNull?.takeIf { it.isNotBlank() }?.let { return it }
+  val key =
+    when (name) {
+      "firebaseProjectId" -> "VITE_FIREBASE_PROJECT_ID"
+      "firebaseApiKey" -> "VITE_FIREBASE_API_KEY"
+      else -> return ""
+    }
+  val file = rootDir.resolve("../../Studio/.env.production.local")
+  if (!file.isFile) return ""
+  return file
+    .readLines()
+    .map { it.trim() }
+    .firstOrNull { it.substringBefore("=").trim() == key }
+    ?.substringAfter("=")
+    ?.trim()
+    ?.trim('"', '\'')
+    .orEmpty()
+}
+
+/**
  * The Studio's snapshot document `snapshots/<id>` (`draft` or `release`) over Firestore's REST
  * interface; empty while no Firebase project is set. Set `studio.firebaseProjectId` (and, for the
- * local emulators, `studio.firestoreUrl`) in `gradle.properties` or with `-P`; see
+ * local emulators, `studio.firestoreUrl`) in `gradle.properties` or with `-P`, else it is read from
+ * the Studio's config ([studioProperty]); see
  * `Android/README.md`.
  */
 fun snapshotUrl(id: String): String {
-  val project = providers.gradleProperty("studio.firebaseProjectId").orNull.orEmpty()
+  val project = studioProperty("firebaseProjectId")
   if (project.isBlank()) return ""
   val firestore =
     providers.gradleProperty("studio.firestoreUrl").orNull ?: "https://firestore.googleapis.com"
