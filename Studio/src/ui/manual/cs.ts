@@ -221,6 +221,19 @@ export const cs: Manual = {
         {
           note: 'Běh s mnoha otázkami trvá dlouho: nechte telefon na nabíječce. „Cancel the run“ ho zastaví; dosud nahrané odpovědi zůstanou. Nahranou odpověď nikdo nezmění.',
         },
+        {
+          p: 'Výsledky: na stránce Testy jsou pod sadami všechny **Běhy testů**, nejnovější nahoře. Otevřete běh a uvidíte každou otázku s jejími odpověďmi vedle sebe, jednu za každou konfiguraci, pod body, které musí a nesmí říct. Pod každou odpovědí je, co telefon zkontroloval sám: jestli byly mezi zdroji očekávané karty, jestli šlo o odhad a jak dlouho trvala. Stránka také uvádí, s jakou znalostní bází (její kód a Release, nebo Draft) a jakou aplikací běh proběhl.',
+        },
+        {
+          steps: [
+            'Přečtěte si odpověď a porovnejte ji s otázkou, očekávanými kartami a body.',
+            'V části **Vaše hodnocení** jí dejte 1 (špatně) až 5 (dobře) za **Správnost**, **Úplnost**, **Srozumitelnost** a **Nepodložená tvrzení**. U nepodložených tvrzení znamená 5, že odpověď netvrdí nic, co na našich kartách není.',
+            'Případně napište komentář, třeba co je špatně, a klikněte na **Uložit hodnocení**.',
+          ],
+        },
+        {
+          p: 'Každý autor může hodnotit každou odpověď; má u ní jedno hodnocení a může ho později změnit. Hodnocení ostatních jsou pod odpovědí. **Shrnutí** nahoře ukazuje pro každou konfiguraci průměr ± směrodatnou odchylku každého kritéria, kolik odpovědí našlo očekávané karty a mediány časů. **Odpovědi a hodnocení (CSV)** a **Shrnutí (CSV)** je stáhnou do tabulky, třeba pro město nebo IZS.',
+        },
         { note: 'Smazanou sadu testů, test ani personu nejde obnovit.' },
       ],
     },

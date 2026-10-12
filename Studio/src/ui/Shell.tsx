@@ -30,6 +30,7 @@ import { LanguagesPanel } from './LanguagesPanel';
 import { NeedEditor, NeedsPanel } from './NeedsPanel';
 import { Sidebar, useEditingPhrase, type ItemKind, type Selection } from './Sidebar';
 import { TeamPanel } from './TeamPanel';
+import { TestRunPanel } from './TestRunPanel';
 import { cardOptions, PersonasPanel, TestSetPanel, TestsPanel } from './TestsPanel';
 import { useStudioTexts } from './texts';
 import { TextsEditor } from './TextsEditor';
@@ -47,6 +48,7 @@ type Pane =
   | { kind: 'needs' }
   | { kind: 'tests' }
   | { kind: 'testSet'; id: string }
+  | { kind: 'testRun'; id: string }
   | { kind: 'personas' }
   | { kind: 'feedback' }
   | { kind: 'help' }
@@ -225,7 +227,9 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             {t('studio.topbar.needs')}
           </button>
           <button
-            aria-current={pane.kind === 'tests' || pane.kind === 'testSet' || pane.kind === 'personas' ? 'page' : undefined}
+            aria-current={pane.kind === 'tests' || pane.kind === 'testSet' || pane.kind === 'testRun' || pane.kind === 'personas'
+                ? 'page'
+                : undefined}
             onClick={() => open({ kind: 'tests' })}
           >
             {t('studio.topbar.tests')}
@@ -330,7 +334,11 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
           />
         )}
         {pane.kind === 'tests' && (
-          <TestsPanel onOpen={(id) => open({ kind: 'testSet', id })} onPersonas={() => open({ kind: 'personas' })} />
+          <TestsPanel
+            onOpen={(id) => open({ kind: 'testSet', id })}
+            onOpenRun={(id) => open({ kind: 'testRun', id })}
+            onPersonas={() => open({ kind: 'personas' })}
+          />
         )}
         {pane.kind === 'testSet' && tree && (
           <TestSetPanel
@@ -338,6 +346,16 @@ export function Shell({ member, onSignedOut }: { member: Member; onSignedOut: ()
             id={pane.id}
             languages={tree.languages.languages}
             cards={cards}
+            onBack={() => open({ kind: 'tests' })}
+            onDirtyChange={setDirty}
+          />
+        )}
+        {pane.kind === 'testRun' && tree && (
+          <TestRunPanel
+            key={pane.id}
+            id={pane.id}
+            cards={cards}
+            needs={tree.needs}
             onBack={() => open({ kind: 'tests' })}
             onDirtyChange={setDirty}
           />
@@ -398,6 +416,7 @@ function pageName(pane: Pane): string {
   if (pane.kind === 'item') return `${pane.type}: ${pane.id}`;
   if (pane.kind === 'translateTexts') return `${pane.scope} texts: ${pane.language}`;
   if (pane.kind === 'testSet') return `test set: ${pane.id}`;
+  if (pane.kind === 'testRun') return `test run: ${pane.id}`;
   return pane.kind === 'empty' ? 'nothing open' : pane.kind;
 }
 
@@ -405,6 +424,7 @@ function pageName(pane: Pane): string {
 function sameView(a: Pane, b: Pane): boolean {
   if (a.kind === 'item' && b.kind === 'item') return a.id === b.id;
   if (a.kind === 'testSet' && b.kind === 'testSet') return a.id === b.id;
+  if (a.kind === 'testRun' && b.kind === 'testRun') return a.id === b.id;
   if (a.kind === 'translateTexts' && b.kind === 'translateTexts') return a.scope === b.scope && a.language === b.language;
   return a.kind === b.kind;
 }

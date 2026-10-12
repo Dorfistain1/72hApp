@@ -95,9 +95,50 @@ for (const [key, texts] of Object.entries(sample.appTexts)) {
   await writeItem(`text:${key}`, { type: 'appText', key, texts });
 }
 
+// A Test Run as the dev app uploads it (Android: StudioTests.kt), so the results page has something to show.
+const card = sample.cards[0];
+const question = { language: 'cs', persona: null, expectedCards: [card.id], mustSay: ['Šetřete baterii telefonu'], mustNotSay: ['Volejte 112'] };
+const state = { knowledgeBaseHash: sample.hash ?? 'sample', releaseNumber: null, appVersion: '1.0.0-dev', phone: 'samsung SM-A556B' };
+const configurations = [
+  { model: 'Gemma-4-E2B-it', engine: 'skills', accelerator: 'CPU', allowGuesses: false },
+  { model: 'Gemma-4-E2B-it', engine: 'card_search', accelerator: 'GPU', allowGuesses: true },
+];
+const ranAt = new Date();
+await writeDoc('testRuns/sample-run', {
+  testSet: 'sample-set',
+  testSetName: 'Sample',
+  configurations,
+  cases: 1,
+  ...state,
+  savedBy: localId,
+  savedAt: ranAt,
+});
+for (const [index, configuration] of configurations.entries()) {
+  await writeDoc(`testRuns/sample-run/answers/${index}-case-1`, {
+    testCase: 'case-1',
+    order: 0,
+    question: card.versions.cs?.title ?? 'Co mám dělat?',
+    ...question,
+    configuration,
+    text: index === 0 ? 'Šetřete baterii telefonu a mějte po ruce baterku.' : 'Zavolejte 112 a čekejte.',
+    sourceCards: index === 0 ? [card.id] : [],
+    isGuess: index === 1,
+    isNoInformation: false,
+    expectedCardsFound: index === 0,
+    firstWordMs: index === 0 ? 2400 : 900,
+    totalMs: index === 0 ? 9100 : 3800,
+    needs: [],
+    error: null,
+    ...state,
+    savedBy: localId,
+    savedAt: ranAt,
+  });
+}
+
 console.log(`
   Studio dev data (emulators, project ${projectId}):
     Publisher sign-in : ${publisher.email} / ${publisher.password}
     Invite link       : http://localhost:5173/join/${inviteToken}
     Sample cards      : ${sample.cards.length}
+    Sample Test Run   : 1 question, 2 configurations
 `);

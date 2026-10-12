@@ -173,6 +173,10 @@ service cloud.firestore {
       return list is list && list.size() <= 50;
     }
 
+    function isScore(score) {
+      return score is int && score >= 1 && score <= 5;
+    }
+
     match /testRuns/{run} {
       allow read: if isMember();
       allow create: if isMember()
@@ -223,6 +227,25 @@ service cloud.firestore {
           && isRunState(request.resource.data)
           && isSigned(request.resource.data);
         allow update, delete: if false;
+      }
+
+      // Ratings (ADR-0006): any member rates an answer of the run 1 to 5 on each criterion, with a comment. One Rating
+      // per answer and member, under the id `{answer}_{uid}`, so only its Author writes it, and changes it later.
+      match /ratings/{rating} {
+        allow read: if isMember();
+        allow create, update: if isMember()
+          && request.resource.data.keys().hasOnly(['answer', 'correctness', 'completeness', 'clarity', 'unsupportedClaims',
+            'comment', 'savedBy', 'savedAt'])
+          && request.resource.data.answer is string
+          && rating == request.resource.data.answer + '_' + request.auth.uid
+          && exists(/databases/$(database)/documents/testRuns/$(run)/answers/$(request.resource.data.answer))
+          && isScore(request.resource.data.correctness)
+          && isScore(request.resource.data.completeness)
+          && isScore(request.resource.data.clarity)
+          && isScore(request.resource.data.unsupportedClaims)
+          && request.resource.data.comment is string && request.resource.data.comment.size() <= 5000
+          && isSigned(request.resource.data);
+        allow delete: if false;
       }
     }
 

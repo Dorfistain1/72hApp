@@ -13,3 +13,4 @@ export * from './languages';
 export * from './appTexts';
 export * from './feedback';
 export * from './testSets';
+export * from './testRuns';

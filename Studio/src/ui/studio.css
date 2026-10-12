@@ -3578,3 +3578,245 @@ textarea.translate-target[readonly] {
 :is(.test-set, .personas) > p:first-child {
   margin-top: 0;
 }
+
+/* Test Run results: the summary per configuration, and each Test Case with its answers side by side */
+
+.tests.test-run {
+  max-width: 96rem;
+}
+
+.test-run > p:first-child {
+  margin-top: 0;
+}
+
+/* The Knowledge Base hash is one long word. */
+.test-run > .hint {
+  overflow-wrap: anywhere;
+}
+
+.test-runs {
+  margin-top: 2.5rem;
+}
+
+.run-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.run-table table {
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+}
+
+.run-table :is(th, td) {
+  padding: 0.5rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  vertical-align: top;
+}
+
+.run-table thead th {
+  border-bottom-color: var(--rule-strong);
+  font-weight: 700;
+}
+
+.run-table tbody th {
+  font-weight: 600;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.run-table td {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tests-actions > span {
+  align-self: center;
+  color: var(--ink-soft);
+}
+
+.run-cases {
+  list-style: none;
+  margin: 1rem 0 0;
+  padding: 0;
+}
+
+.run-cases > li {
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--rule);
+  margin-top: 1.5rem;
+}
+
+.test-run .run-cases h2 {
+  margin-top: 0;
+}
+
+.run-question {
+  margin: 0 0 0.25rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+.run-cases .test-points ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+}
+
+.run-answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.run-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 1rem 1.25rem;
+  background: var(--field);
+  border-radius: 4px;
+}
+
+.run-answer h3 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+.run-answer :is(p, .error) {
+  margin: 0;
+}
+
+.run-answer-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.run-checks {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.run-checks li {
+  padding: 0.125rem 0.5rem;
+  border-radius: var(--r-round);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+
+.run-checks .good {
+  color: var(--added);
+  background: var(--added-wash);
+  border-color: transparent;
+}
+
+.run-checks .bad {
+  color: var(--removed);
+  background: var(--removed-wash);
+  border-color: transparent;
+}
+
+.run-ratings ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.875rem;
+}
+
+.run-ratings q {
+  display: block;
+  color: var(--ink-soft);
+}
+
+.run-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rule);
+  border-left: 3px solid transparent;
+  padding-left: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+.run-rating.pending {
+  border-left-color: var(--signal);
+}
+
+.run-rating :is(.hint, .item-label) {
+  margin: 0;
+}
+
+.run-rating > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.run-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.run-score legend {
+  float: left;
+  min-width: 10rem;
+  margin-right: 0.5rem;
+  padding: 0;
+  font-size: 0.875rem;
+}
+
+.run-score label {
+  position: relative;
+}
+
+.run-score input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.run-score span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--rule-strong);
+  border-radius: var(--r-control);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
+.run-score input:checked + span {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: #fff;
+  font-weight: 700;
+}
+
+.run-score input:focus-visible + span {
+  box-shadow: var(--ring);
+}
+
+@media (max-width: 30rem) {
+  .run-score legend {
+    width: 100%;
+    margin-bottom: 0.25rem;
+  }
+}

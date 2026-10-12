@@ -10,6 +10,8 @@ import {
   importTestCases,
   listPersonas,
   listTestCases,
+  listMembers,
+  listTestRuns,
   listTestSets,
   pointsFromLines,
   readQuestionFile,
@@ -22,11 +24,13 @@ import {
   type NewTestCase,
   type Persona,
   type TestCase,
+  type Member,
+  type TestRun,
   type TestSet,
   type TreeNode,
 } from '../core';
 import { studio } from '../firebase';
-import { languageName } from './format';
+import { languageName, when } from './format';
 import { useT } from './texts';
 
 /** A Knowledge Card a Test Case can expect, with the folders it is in. */
@@ -44,7 +48,7 @@ export function cardOptions(nodes: TreeNode[], above: string[] = []): CardOption
 }
 
 /** What went wrong last: `run` an action (clearing the last error first), or `load` what is shown (keeping it). */
-function useAction() {
+export function useAction() {
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async (action: () => Promise<unknown>) => {
     try {
@@ -66,7 +70,7 @@ function useAction() {
 }
 
 /** Which of a page's forms have unsaved changes, told to the Shell as one. */
-function useDirtyForms(onDirtyChange: (dirty: boolean) => void) {
+export function useDirtyForms(onDirtyChange: (dirty: boolean) => void) {
   const [dirty, setDirty] = useState<ReadonlySet<string>>(new Set());
   const mark = useCallback((key: string, isDirty: boolean) => {
     setDirty((d) => {
@@ -82,7 +86,7 @@ function useDirtyForms(onDirtyChange: (dirty: boolean) => void) {
 }
 
 /** Tells `onDirtyChange` whether a form is dirty, and that it no longer is once the form is gone. */
-function useReportDirty(dirty: boolean, onDirtyChange: (dirty: boolean) => void) {
+export function useReportDirty(dirty: boolean, onDirtyChange: (dirty: boolean) => void) {
   const report = useRef(onDirtyChange);
   report.current = onDirtyChange;
   useEffect(() => report.current(dirty), [dirty]);
@@ -92,7 +96,7 @@ function useReportDirty(dirty: boolean, onDirtyChange: (dirty: boolean) => void)
 type SaveStatus = 'saving' | 'saved' | null;
 
 /** Save (also Ctrl+S), delete and how the form stands. */
-function useFormSave(save: () => Promise<boolean>, canSave: boolean) {
+export function useFormSave(save: () => Promise<boolean>, canSave: boolean) {
   const [status, setStatus] = useState<SaveStatus>(null);
   const busy = useRef(false);
   const submit = useCallback(async () => {
@@ -144,7 +148,7 @@ function FormActions({
   );
 }
 
-function ErrorLine({ error }: { error: string | null }) {
+export function ErrorLine({ error }: { error: string | null }) {
   return error ? (
     <p className="error" role="alert">
       {error}
@@ -153,7 +157,15 @@ function ErrorLine({ error }: { error: string | null }) {
 }
 
 /** The Tests page: every Test Set, to open, add, rename, duplicate or delete; and the way to the Personas. */
-export function TestsPanel({ onOpen, onPersonas }: { onOpen: (id: string) => void; onPersonas: () => void }) {
+export function TestsPanel({
+  onOpen,
+  onOpenRun,
+  onPersonas,
+}: {
+  onOpen: (id: string) => void;
+  onOpenRun: (id: string) => void;
+  onPersonas: () => void;
+}) {
   const t = useT();
   const [sets, setSets] = useState<TestSet[] | null>(null);
   const { error, run, load } = useAction();
@@ -223,6 +235,58 @@ export function TestsPanel({ onOpen, onPersonas }: { onOpen: (id: string) => voi
                 <button type="button" className="quiet danger" onClick={() => void remove(set)}>
                   {t('studio.tests.delete')}
                 </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <TestRunList onOpen={onOpenRun} />
+    </section>
+  );
+}
+
+/** Every Test Run, newest first, to open its results. */
+function TestRunList({ onOpen }: { onOpen: (id: string) => void }) {
+  const t = useT();
+  const [runs, setRuns] = useState<TestRun[] | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const { error, load } = useAction();
+
+  useEffect(() => {
+    void load(async () => {
+      const [found, team] = await Promise.all([listTestRuns(studio), listMembers(studio)]);
+      setRuns(found);
+      setMembers(team);
+    });
+  }, [load]);
+
+  const memberName = (uid: string) => members.find((m) => m.uid === uid)?.name ?? uid;
+  return (
+    <section className="test-runs">
+      <h2>{t('studio.tests.runs')}</h2>
+      <p className="hint">{t('studio.tests.runsIntro')}</p>
+      <ErrorLine error={error} />
+      {runs === null ? (
+        !error && <p className="hint">{t('studio.common.loading')}</p>
+      ) : runs.length === 0 ? (
+        <p className="hint">{t('studio.tests.noRuns')}</p>
+      ) : (
+        <ul className="test-set-list">
+          {runs.map((run) => (
+            <li key={run.id}>
+              <button type="button" className="need-open" onClick={() => onOpen(run.id)}>
+                <strong>{run.testSetName}</strong>
+                <span className="hint">
+                  {t('studio.tests.runLine', {
+                    date: run.savedAt ? when.format(run.savedAt) : '',
+                    member: memberName(run.savedBy),
+                    phone: run.phone,
+                  })}
+                </span>
+              </button>
+              <span className="hint">
+                {t.count('studio.tests.configurations', run.configurations.length)} ·{' '}
+                {t('studio.tests.runAnswers', { count: run.answers, total: run.cases * run.configurations.length })}
               </span>
             </li>
           ))}

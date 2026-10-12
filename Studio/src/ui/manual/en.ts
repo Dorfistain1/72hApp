@@ -220,6 +220,19 @@ export const en: Manual = {
         {
           note: 'A run of many questions takes long: keep the phone on the charger. **Cancel the run** stops it; the answers uploaded so far stay. Nobody can change an uploaded answer.',
         },
+        {
+          p: 'Results: the Tests page lists every **Test Run** under the Test Sets, newest first. Open one to see each question with its answers side by side, one per configuration, under the points it must and must not say. Under each answer is what the phone checked by itself: whether the expected cards were among its sources, whether it was a Guess, and how long it took. The page also says which Knowledge Base (its code, and the Release or the Draft) and which app the run used.',
+        },
+        {
+          steps: [
+            'Read the answer against the question, the expected cards and the points.',
+            'Under **Your Rating**, give it 1 (bad) to 5 (good) on **Correctness**, **Completeness**, **Clarity** and **Unsupported claims**. For unsupported claims, 5 means the answer claims nothing that is not on our cards.',
+            'Optionally write a comment, e.g. what is wrong, and click **Save Rating**.',
+          ],
+        },
+        {
+          p: 'Every Author can rate every answer; each has one Rating per answer and can change it later. The Ratings of others are shown under the answer. The **Summary** at the top gives, per configuration, the average ± spread of every criterion, how many answers found their expected cards, and the median times. **Answers and Ratings (CSV)** and **Summary (CSV)** download them for a spreadsheet, e.g. for the city or IZS.',
+        },
         { note: 'A deleted Test Set, Test Case or Persona cannot be restored.' },
       ],
     },

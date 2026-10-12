@@ -3,7 +3,16 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing';
 import { deleteApp, initializeApp, type FirebaseApp } from 'firebase/app';
 import { deleteDoc, doc, getDoc, serverTimestamp, setDoc, updateDoc, type Firestore } from 'firebase/firestore';
-import { connectStudio, signUp, type Studio } from '../src/core';
+import {
+  ScoreOutOfRangeError,
+  connectStudio,
+  listTestRuns,
+  loadTestRun,
+  rateAnswer,
+  signUp,
+  type NewRating,
+  type Studio,
+} from '../src/core';
 
 // Test Run results as the dev app writes them (Android: StudioTests.kt), over the same rules.
 
@@ -168,5 +177,113 @@ describe('Test Run results', () => {
     await assertFails(setDoc(answers('a6'), { ...answer(jana), text: 'x'.repeat(50001) }));
     await assertFails(setDoc(answers('a7'), { ...answer(jana), error: 'x'.repeat(2001) }));
     await assertSucceeds(setDoc(answers('a8'), { ...answer(jana), releaseNumber: 3 }));
+  });
+});
+
+const good: NewRating = { correctness: 5, completeness: 4, clarity: 5, unsupportedClaims: 5, comment: 'Clear.' };
+
+async function recorded(jana: Studio, id = 'run-1') {
+  await setDoc(doc(jana.db, 'testRuns', id), run(jana));
+  await setDoc(doc(jana.db, 'testRuns', id, 'answers', '0-case-1'), answer(jana));
+  await setDoc(doc(jana.db, 'testRuns', id, 'answers', '1-case-1'), {
+    ...answer(jana),
+    configuration: { ...configuration, engine: 'card_search', accelerator: 'GPU' },
+  });
+}
+
+describe('Test Run results in the Studio', () => {
+  it('lists every run, newest first, with how many answers it has so far', async () => {
+    const jana = await author('Jana');
+    await recorded(jana, 'run-1');
+    await setDoc(doc(jana.db, 'testRuns', 'run-2'), run(jana));
+
+    const runs = await listTestRuns(jana);
+    expect(runs.map((r) => [r.id, r.answers])).toEqual([
+      ['run-2', 0],
+      ['run-1', 2],
+    ]);
+    expect(runs[1]).toMatchObject({ testSetName: 'Blackout', cases: 2, knowledgeBaseHash: 'sha256:abc', releaseNumber: null });
+    expect(runs[1].configurations[1]).toEqual({ ...configuration, engine: 'card_search', accelerator: 'GPU' });
+    expect(runs[1].savedAt).toBeInstanceOf(Date);
+  });
+
+  it('opens a run with its answers in order and every Rating', async () => {
+    const jana = await author('Jana');
+    const petr = await author('Petr');
+    await recorded(jana);
+    await rateAnswer(petr, 'run-1', '0-case-1', good);
+
+    const opened = await loadTestRun(jana, 'run-1');
+    expect(opened?.run.testSetName).toBe('Blackout');
+    expect(opened?.answers.map((a) => a.id)).toEqual(['0-case-1', '1-case-1']);
+    expect(opened?.answers[0]).toMatchObject({ text: 'Rozsviťte baterku.', expectedCardsFound: true, totalMs: 5400, needs: ['mobility'] });
+    expect(opened?.ratings).toEqual([
+      expect.objectContaining({ answer: '0-case-1', ...good, savedBy: petr.auth.currentUser!.uid }),
+    ]);
+    expect(await loadTestRun(jana, 'no-such-run')).toBeNull();
+  });
+
+  it('several Authors rate one answer, one Rating each, and each changes only their own', async () => {
+    const jana = await author('Jana');
+    const petr = await author('Petr');
+    await recorded(jana);
+
+    await rateAnswer(jana, 'run-1', '0-case-1', good);
+    await rateAnswer(petr, 'run-1', '0-case-1', { ...good, clarity: 2, comment: '' });
+    await rateAnswer(petr, 'run-1', '0-case-1', { ...good, clarity: 3, comment: '  Too long.  ' });
+
+    const ratings = (await loadTestRun(jana, 'run-1'))!.ratings;
+    expect(ratings).toHaveLength(2);
+    expect(ratings.find((r) => r.savedBy === petr.auth.currentUser!.uid)).toMatchObject({ clarity: 3, comment: 'Too long.' });
+
+    // Writing Petr's Rating as Jana, or deleting it, is refused.
+    const petrsRating = doc(jana.db, 'testRuns', 'run-1', 'ratings', `0-case-1_${petr.auth.currentUser!.uid}`);
+    await assertFails(setDoc(petrsRating, { answer: '0-case-1', ...good, savedBy: jana.auth.currentUser!.uid, savedAt: serverTimestamp() }));
+    await assertFails(deleteDoc(petrsRating));
+  });
+
+  it('a score is a whole number from 1 to 5', async () => {
+    const jana = await author('Jana');
+    await recorded(jana);
+
+    await expect(rateAnswer(jana, 'run-1', '0-case-1', { ...good, correctness: 0 })).rejects.toBeInstanceOf(ScoreOutOfRangeError);
+    await expect(rateAnswer(jana, 'run-1', '0-case-1', { ...good, clarity: 2.5 })).rejects.toBeInstanceOf(ScoreOutOfRangeError);
+
+    const mine = doc(jana.db, 'testRuns', 'run-1', 'ratings', `0-case-1_${jana.auth.currentUser!.uid}`);
+    const signed = { savedBy: jana.auth.currentUser!.uid, savedAt: serverTimestamp() };
+    await assertFails(setDoc(mine, { answer: '0-case-1', ...good, correctness: 6, ...signed }));
+    await assertFails(setDoc(mine, { answer: '0-case-1', ...good, completeness: '4', ...signed }));
+    await assertFails(setDoc(mine, { answer: '0-case-1', ...good, extra: 1, ...signed }));
+    await assertFails(setDoc(mine, { answer: '0-case-1', ...good, comment: 'x'.repeat(5001), ...signed }));
+    await assertFails(setDoc(mine, { answer: '0-case-1', ...good, savedBy: 'someone-else', savedAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(mine, { answer: '0-case-1', ...good, ...signed }));
+  });
+
+  it('a Rating belongs to an answer that exists, under the id of that answer and its Author', async () => {
+    const jana = await author('Jana');
+    await recorded(jana);
+    const signed = { savedBy: jana.auth.currentUser!.uid, savedAt: serverTimestamp() };
+    const uid = jana.auth.currentUser!.uid;
+
+    await assertFails(setDoc(doc(jana.db, 'testRuns', 'run-1', 'ratings', `no-such-answer_${uid}`), { answer: 'no-such-answer', ...good, ...signed }));
+    await assertFails(setDoc(doc(jana.db, 'testRuns', 'run-1', 'ratings', `1-case-1_${uid}`), { answer: '0-case-1', ...good, ...signed }));
+    await assertFails(setDoc(doc(jana.db, 'testRuns', 'run-1', 'ratings', 'whatever'), { answer: '0-case-1', ...good, ...signed }));
+  });
+
+  it('someone who is not a member, or a removed Author, neither reads nor writes Ratings', async () => {
+    const jana = await author('Jana');
+    await recorded(jana);
+    await rateAnswer(jana, 'run-1', '0-case-1', good);
+
+    const stranger = env.authenticatedContext('stranger', { email: 'stranger@example.com' }).firestore() as unknown as Firestore;
+    await assertFails(getDoc(doc(stranger, 'testRuns', 'run-1', 'ratings', `0-case-1_${jana.auth.currentUser!.uid}`)));
+    await assertFails(
+      setDoc(doc(stranger, 'testRuns', 'run-1', 'ratings', '0-case-1_stranger'), { answer: '0-case-1', ...good, savedBy: 'stranger', savedAt: serverTimestamp() }),
+    );
+
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore() as unknown as Firestore, 'members', jana.auth.currentUser!.uid), { removed: true });
+    });
+    await expect(rateAnswer(jana, 'run-1', '0-case-1', good)).rejects.toThrow();
   });
 });
