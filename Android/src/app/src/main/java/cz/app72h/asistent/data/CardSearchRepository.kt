@@ -19,6 +19,7 @@ package cz.app72h.asistent.data
 import android.content.Context
 import android.util.Log
 import cz.app72h.asistent.core.CardSearch
+import cz.app72h.asistent.core.DeveloperOptions
 import cz.app72h.asistent.core.FileEmbeddingStore
 import cz.app72h.asistent.core.KnowledgeBase
 import cz.app72h.asistent.core.Need
@@ -62,6 +63,8 @@ class CardSearchRepository
 constructor(
   @ApplicationContext private val context: Context,
   private val knowledgeBaseRepository: KnowledgeBaseRepository,
+  /** A simulated weak phone (dev only) has no embedding model either. */
+  private val developerOptions: DeveloperOptions,
 ) {
   private class Ready(val knowledgeBase: KnowledgeBase, val search: CardSearch)
 
@@ -133,6 +136,7 @@ constructor(
     profileText: String,
   ): Set<String>? =
     withContext(Dispatchers.Default) {
+      if (developerOptions.simulatesWeakPhone()) return@withContext null
       val embedder =
         embedder
           ?: model

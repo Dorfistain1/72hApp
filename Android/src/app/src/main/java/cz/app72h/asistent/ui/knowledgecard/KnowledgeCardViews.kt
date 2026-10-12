@@ -112,9 +112,9 @@ fun KnowledgeCardDialog(
         Text(version.title, style = MaterialTheme.typography.headlineSmall)
         MarkdownText(text = version.body)
         // The card's texts for the Citizen's confirmed Needs, each a section under the Need's name.
+        // A heading like the card's own, as the Assistant gets it too.
         for (needText in needTexts) {
-          Text(needText.needName, style = MaterialTheme.typography.titleMedium)
-          MarkdownText(text = needText.text)
+          MarkdownText(text = "## ${needText.needName}\n\n${needText.text}")
         }
         for (image in kb.imagesOf(card)) KnowledgeCardImage(image, repository)
         KnowledgeCardSources(kb.sourcesOf(listOf(card), repository.citizenLanguage()))

@@ -2,7 +2,7 @@
   "formatVersion": 2,
   "kind": "release",
   "releaseNumber": 0,
-  "hash": "sha256:00a1fd4ab742b0abb569edaad7b0e4c6440ae083ef629c08a1cf1ca0199bae34",
+  "hash": "sha256:46b3e565e42a0c50338639e5aed1a0e2a3b4c922aa1f92376765f164a0d87c5d",
   "languages": [
     "cs",
     "en"
@@ -633,7 +633,19 @@
       }
     }
   ],
-  "needs": [],
+  "needs": [
+    {
+      "id": "sample-limited-mobility",
+      "name": {
+        "cs": "[UKÁZKA] Omezená pohyblivost",
+        "en": "[SAMPLE] Limited mobility"
+      },
+      "description": {
+        "cs": "je mi 80 let\nchodím o holi\njezdím na vozíku\nšpatně chodím",
+        "en": "I am 80\nI walk with a stick\nI use a wheelchair"
+      }
+    }
+  ],
   "cards": [
     {
       "id": "sample-blackout",
@@ -664,7 +676,9 @@
             "tma",
             "bez elektřiny"
           ],
-          "needTexts": {}
+          "needTexts": {
+            "sample-limited-mobility": "Svítilnu a telefon mějte u postele. Požádejte souseda, ať se k vám zastaví, a nechoďte po tmě po schodech."
+          }
         },
         "en": {
           "title": "[SAMPLE] Power outage",
@@ -677,7 +691,9 @@
             "power cut",
             "dark"
           ],
-          "needTexts": {}
+          "needTexts": {
+            "sample-limited-mobility": "Keep a torch and your phone by the bed. Ask a neighbour to check on you and do not use the stairs in the dark."
+          }
         }
       }
     },
@@ -811,7 +827,9 @@
             "evakuace",
             "nouzová taška"
           ],
-          "needTexts": {}
+          "needTexts": {
+            "sample-limited-mobility": "Zavazadlo mějte lehké, na kolečkách nebo jako batoh. Domluvte se předem, kdo vám pomůže při odchodu."
+          }
         },
         "en": {
           "title": "[SAMPLE] Emergency kit",
@@ -823,7 +841,9 @@
             "what to pack",
             "evacuation"
           ],
-          "needTexts": {}
+          "needTexts": {
+            "sample-limited-mobility": "Keep the bag light, on wheels or as a backpack. Agree in advance who will help you leave."
+          }
         }
       }
     }

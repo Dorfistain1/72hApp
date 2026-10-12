@@ -67,6 +67,19 @@ class BundledKnowledgeBaseTest {
   }
 
   @Test
+  fun aSampleNeedHasTextsOnTwoCardsInCzechAndEnglish() {
+    // So My needs, Need texts in answers and in the card view can be seen before a real Release.
+    val need = kb.needs.single()
+    assertTrue(need.names.getValue("cs").startsWith("[UKÁZKA] "))
+    assertTrue(need.names.getValue("en").startsWith("[SAMPLE] "))
+    assertEquals(setOf("cs", "en"), need.descriptions.keys)
+    assertEquals(
+      listOf("sample-blackout", "sample-emergency-kit"),
+      kb.cards.filter { card -> card.versions.values.all { need.id in it.needTexts } }.map { it.id },
+    )
+  }
+
+  @Test
   fun drinkingWaterAndTheEmergencyKitAreTips() {
     // Two, so the loading screen visibly rotates its Tips.
     assertEquals(listOf("sample-drinking-water", "sample-emergency-kit"), kb.tips.map { it.id })
