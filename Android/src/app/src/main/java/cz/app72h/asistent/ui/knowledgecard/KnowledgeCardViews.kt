@@ -151,13 +151,16 @@ fun KnowledgeCardSources(sources: List<ShownSource>, modifier: Modifier = Modifi
           color = MaterialTheme.colorScheme.primary,
           textDecoration = TextDecoration.Underline,
           modifier =
-            Modifier.clickable {
-              try {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-              } catch (e: ActivityNotFoundException) {
-                // No browser: the label still says where the guidance comes from.
+            Modifier.fillMaxWidth()
+              .heightIn(min = 48.dp)
+              .clickable {
+                try {
+                  context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                } catch (e: ActivityNotFoundException) {
+                  // No browser: the label still says where the guidance comes from.
+                }
               }
-            },
+              .padding(vertical = 12.dp),
         )
       }
     }

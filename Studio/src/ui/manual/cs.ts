@@ -103,20 +103,18 @@ export const cs: Manual = {
       ],
     },
     {
-      id: 'save',
-      title: 'Ukládání',
+      id: 'images',
+      title: 'Obrázky',
       blocks: [
         {
-          p: 'Nic se neuloží, dokud nekliknete na **Uložit kartu** (1) nebo nestisknete **Ctrl+S**. Do té doby Studio ukazuje „Neuložené změny“.',
-        },
-        { img: 'studio-card-save', alt: 'Tlačítko Uložit kartu nad upravenou kartou' },
-        {
-          list: [
-            'Má-li stejnou kartu otevřenou někdo jiný, Studio to napíše nad ni. Domluvte se, kdo ji upravuje.',
-            'Uložil-li kartu někdo jiný potom, co jste ji otevřeli, vaše uložení se zastaví a Studio ukáže obě verze. Ponechte svou, jeho, nebo je ručně spojte.',
-            'Karta bez názvu v nějakém jazyce je v tom jazyce nedokončená: aplikace ji v tom jazyce nedostane, dokud ho nemá.',
-            'Píšete jazyk karty ještě? Před uložením zapněte **Rozpracováno**. Uloží se a zůstane v historii jako obvykle, ale aplikace ani Release ten jazyk nedostanou, dokud to nevypnete a znovu neuložíte.',
+          steps: [
+            'V kartě klikněte pod Obrázky na **Nahrát nový…** a vyberte soubor. Připojí se ke kartě.',
+            'Pod obrázek napište, **co ukazuje**. Občanům, kteří ho nevidí, se to přečte nahlas.',
+            'Uložte kartu.',
           ],
+        },
+        {
+          p: 'Už nahraný obrázek vyberete v seznamu Obrázky v kartě. Když obrázek otevřete ve stromu, můžete ho přejmenovat a uvidíte, které karty ho ukazují.',
         },
       ],
     },
@@ -144,6 +142,7 @@ export const cs: Manual = {
           p: 'Strom označí kartu **bez zdroje** nebo **neověřeno** (vůbec, nebo déle než 12 měsíců). **Ke kontrole** vedle Znalostních karet ukáže jen tyto karty; **Ukázat vše** vrátí celý strom.',
         },
         { note: 'Žádné z označení Release nezastaví, ale kartě, která nic necituje, město ani IZS těžko uvěří.' },
+        { img: 'studio-card-sources', alt: 'Nastavení karty se Zdroji a datem Ověřeno dne' },
       ],
     },
     {
@@ -172,84 +171,26 @@ export const cs: Manual = {
         {
           note: 'Potřebu přidá kdokoli a pojmenuje ji v jazyce, ve kterém ještě název nemá. Přejmenovat ji, sloučit s jinou (texty karet se přesunou k potřebě, která zůstane) nebo smazat smí jen Publisher, protože to mění všechny karty, které ji používají.',
         },
+        { img: 'studio-needs', alt: 'Stránka Potřeby s počtem karet u každé potřeby' },
+        { img: 'studio-need', alt: 'Potřeba s názvy a ukázkovými profily v jednotlivých jazycích' },
+        { img: 'studio-card-needs', alt: 'Text pro potřebu pod znalostní kartou' },
       ],
     },
     {
-      id: 'tests',
-      title: 'Psaní testů',
+      id: 'save',
+      title: 'Ukládání',
       blocks: [
         {
-          p: 'Testy ověřují, jak dobře Asistent odpovídá z našich karet. **Sada testů** je skupina otázek; každá otázka je **test** s tím, co má dobrá odpověď udělat. Testy se spouštějí ve vývojové aplikaci, kde musíte být přihlášení svým účtem ze Studia, a k občanům se nikdy nedostanou: nejsou součástí Draftu ani žádného Releasu.',
+          p: 'Nic se neuloží, dokud nekliknete na **Uložit kartu** (1) nebo nestisknete **Ctrl+S**. Do té doby Studio ukazuje „Neuložené změny“.',
         },
-        {
-          steps: [
-            'V horní liště klikněte na **Testy**, pak na **Nová sada testů** a pojmenujte ji, např. Výpadek proudu.',
-            'Otevřete ji a klikněte na **Nový test**.',
-            'Napište otázku tak, jak by ji napsal občan, a vyberte její jazyk.',
-            'Volitelně vyberte **Personu**, za kterou se ptá, karty, ze kterých má dobrá odpověď vycházet, v **Přidat očekávanou kartu…** a co **Musí říct** a **Nesmí říct**, jeden bod na řádek.',
-            'Klikněte na **Uložit**. Každý test se ukládá zvlášť.',
-          ],
-        },
+        { img: 'studio-card-save', alt: 'Tlačítko Uložit kartu nad upravenou kartou' },
         {
           list: [
-            'Otázka: Nejde proud. Co mám dělat s jídlem v lednici?',
-            'Persona: Senior, 80, žije sám',
-            'Očekávaná karta: Výpadek proudu',
-            'Musí říct: Nechte lednici zavřenou / Nejdřív snězte, co se zkazí',
-            'Nesmí říct: Volejte 112',
+            'Má-li stejnou kartu otevřenou někdo jiný, Studio to napíše nad ni. Domluvte se, kdo ji upravuje.',
+            'Uložil-li kartu někdo jiný potom, co jste ji otevřeli, vaše uložení se zastaví a Studio ukáže obě verze. Ponechte svou, jeho, nebo je ručně spojte.',
+            'Karta bez názvu v nějakém jazyce je v tom jazyce nedokončená: aplikace ji v tom jazyce nedostane, dokud ho nemá.',
+            'Píšete jazyk karty ještě? Před uložením zapněte **Rozpracováno**. Uloží se a zůstane v historii jako obvykle, ale aplikace ani Release ten jazyk nedostanou, dokud to nevypnete a znovu neuložíte.',
           ],
-        },
-        {
-          p: 'Body pište krátce a ověřitelně: kdo bude odpověď později hodnotit, musí umět říct ano, nebo ne. Vynechte, na čem u této otázky nezáleží.',
-        },
-        {
-          p: '**Persony** (na stránce Testy) jsou vymyšlení občané, např. Senior, 80, žije sám. Profil persony napište tak, jak by ho občan napsal v **O mně**: aplikace z něj hledá potřeby, takže testy ověří i to.',
-        },
-        {
-          p: 'Na stránce Testy **Přejmenovat**, **Duplikovat** (kopie se všemi testy, třeba pro vyzkoušení varianty) a **Smazat** pracují s celou sadou. V sadě **Převzít otázky** přidá otázky ze souboru s otázkami, jako je card-search-questions.json z aplikace, i s jejich očekávanými kartami.',
-        },
-        {
-          p: 'Testy se spouštějí ve **vývojové aplikaci**, kde musíte být přihlášení svým účtem ze Studia. Přihlásíte se jednou, aplikace si přihlášení pamatuje. Bez přihlášení vývojová aplikace funguje jako dřív, jen nespustí testy.',
-        },
-        {
-          steps: [
-            'Ve vývojové aplikaci klepněte vpravo nahoře na **⋮** a pak na „Tests“. Poprvé se místo toho otevře obrazovka „Developer screen“ (anglicky, je jen pro tým): v části „Studio account“ zadejte e-mail a heslo ze Studia, klepněte na „Sign in“ a pak na „Tests“.',
-            'Vyberte sadu testů a s čím ji spustit: modely, enginy, akcelerátory a odhady zapnuté nebo vypnuté. Spustí se každá kombinace, kterou modely umí.',
-            'Klepněte na „Run“. Každá otázka se položí v novém rozhovoru, ve svém jazyce, za svou personu. Obrazovka zůstane rozsvícená a každá odpověď se nahraje, jakmile je hotová.',
-          ],
-        },
-        {
-          note: 'Běh s mnoha otázkami trvá dlouho: nechte telefon na nabíječce. „Cancel the run“ ho zastaví; dosud nahrané odpovědi zůstanou. Nahranou odpověď nikdo nezmění.',
-        },
-        {
-          p: 'Výsledky: na stránce Testy jsou pod sadami všechny **Běhy testů**, nejnovější nahoře. Otevřete běh a uvidíte každou otázku s jejími odpověďmi vedle sebe, jednu za každou konfiguraci, pod body, které musí a nesmí říct. Pod každou odpovědí je, co telefon zkontroloval sám: jestli byly mezi zdroji očekávané karty, jestli šlo o odhad a jak dlouho trvala. Stránka také uvádí, s jakou znalostní bází (její kód a Release, nebo Draft) a jakou aplikací běh proběhl.',
-        },
-        {
-          steps: [
-            'Přečtěte si odpověď a porovnejte ji s otázkou, očekávanými kartami a body.',
-            'V části **Vaše hodnocení** jí dejte 1 (špatně) až 5 (dobře) za **Správnost**, **Úplnost**, **Srozumitelnost** a **Nepodložená tvrzení**. U nepodložených tvrzení znamená 5, že odpověď netvrdí nic, co na našich kartách není.',
-            'Případně napište komentář, třeba co je špatně, a klikněte na **Uložit hodnocení**.',
-          ],
-        },
-        {
-          p: 'Každý autor může hodnotit každou odpověď; má u ní jedno hodnocení a může ho později změnit. Hodnocení ostatních jsou pod odpovědí. **Shrnutí** nahoře ukazuje pro každou konfiguraci průměr ± směrodatnou odchylku každého kritéria, kolik odpovědí našlo očekávané karty a mediány časů. **Odpovědi a hodnocení (CSV)** a **Shrnutí (CSV)** je stáhnou do tabulky, třeba pro město nebo IZS.',
-        },
-        { note: 'Smazanou sadu testů, test ani personu nejde obnovit.' },
-      ],
-    },
-    {
-      id: 'images',
-      title: 'Obrázky',
-      blocks: [
-        {
-          steps: [
-            'V kartě klikněte pod Obrázky na **Nahrát nový…** a vyberte soubor. Připojí se ke kartě.',
-            'Pod obrázek napište, **co ukazuje**. Občanům, kteří ho nevidí, se to přečte nahlas.',
-            'Uložte kartu.',
-          ],
-        },
-        {
-          p: 'Už nahraný obrázek vyberete v seznamu Obrázky v kartě. Když obrázek otevřete ve stromu, můžete ho přejmenovat a uvidíte, které karty ho ukazují.',
         },
       ],
     },
@@ -320,6 +261,74 @@ export const cs: Manual = {
       ],
     },
     {
+      id: 'tests',
+      title: 'Psaní testů',
+      blocks: [
+        {
+          p: 'Testy ověřují, jak dobře Asistent odpovídá z našich karet. **Sada testů** je skupina otázek; každá otázka je **test** s tím, co má dobrá odpověď udělat. Testy se spouštějí ve vývojové aplikaci, kde musíte být přihlášení svým účtem ze Studia, a k občanům se nikdy nedostanou: nejsou součástí Draftu ani žádného Releasu.',
+        },
+        {
+          steps: [
+            'V horní liště klikněte na **Testy**, pak na **Nová sada testů** a pojmenujte ji, např. Výpadek proudu.',
+            'Otevřete ji a klikněte na **Nový test**.',
+            'Napište otázku tak, jak by ji napsal občan, a vyberte její jazyk.',
+            'Volitelně vyberte **Personu**, za kterou se ptá, karty, ze kterých má dobrá odpověď vycházet, v **Přidat očekávanou kartu…** a co **Musí říct** a **Nesmí říct**, jeden bod na řádek.',
+            'Klikněte na **Uložit**. Každý test se ukládá zvlášť.',
+          ],
+        },
+        {
+          list: [
+            'Otázka: Nejde proud. Co mám dělat s jídlem v lednici?',
+            'Persona: Senior, 80, žije sám',
+            'Očekávaná karta: Výpadek proudu',
+            'Musí říct: Nechte lednici zavřenou / Nejdřív snězte, co se zkazí',
+            'Nesmí říct: Volejte 112',
+          ],
+        },
+        {
+          p: 'Body pište krátce a ověřitelně: kdo bude odpověď později hodnotit, musí umět říct ano, nebo ne. Vynechte, na čem u této otázky nezáleží.',
+        },
+        {
+          p: '**Persony** (na stránce Testy) jsou vymyšlení občané, např. Senior, 80, žije sám. Profil persony napište tak, jak by ho občan napsal v **O mně**: aplikace z něj hledá potřeby, takže testy ověří i to.',
+        },
+        {
+          p: 'Na stránce Testy **Přejmenovat**, **Duplikovat** (kopie se všemi testy, třeba pro vyzkoušení varianty) a **Smazat** pracují s celou sadou. V sadě **Převzít otázky** přidá otázky ze souboru s otázkami, jako je card-search-questions.json z aplikace, i s jejich očekávanými kartami.',
+        },
+        {
+          p: 'Testy se spouštějí ve **vývojové aplikaci**, kde musíte být přihlášení svým účtem ze Studia. Přihlásíte se jednou, aplikace si přihlášení pamatuje. Bez přihlášení vývojová aplikace funguje jako dřív, jen nespustí testy.',
+        },
+        {
+          steps: [
+            'Ve vývojové aplikaci klepněte vpravo nahoře na **⋮** a pak na „Tests“. Poprvé se místo toho otevře obrazovka „Developer screen“ (anglicky, je jen pro tým): v části „Studio account“ zadejte e-mail a heslo ze Studia, klepněte na „Sign in“ a pak na „Tests“.',
+            'Vyberte sadu testů a s čím ji spustit: modely, enginy, akcelerátory a odhady zapnuté nebo vypnuté. Spustí se každá kombinace, kterou modely umí.',
+            'Klepněte na „Run“. Každá otázka se položí v novém rozhovoru, ve svém jazyce, za svou personu. Obrazovka zůstane rozsvícená a každá odpověď se nahraje, jakmile je hotová.',
+          ],
+        },
+        {
+          note: 'Běh s mnoha otázkami trvá dlouho: nechte telefon na nabíječce. „Cancel the run“ ho zastaví; dosud nahrané odpovědi zůstanou. Nahranou odpověď nikdo nezmění.',
+        },
+        {
+          p: 'Výsledky: na stránce Testy jsou pod sadami všechny **Běhy testů**, nejnovější nahoře. Otevřete běh a uvidíte každou otázku s jejími odpověďmi vedle sebe, jednu za každou konfiguraci, pod body, které musí a nesmí říct. Pod každou odpovědí je, co telefon zkontroloval sám: jestli byly mezi zdroji očekávané karty, jestli šlo o odhad a jak dlouho trvala. Stránka také uvádí, s jakou znalostní bází (její kód a Release, nebo Draft) a jakou aplikací běh proběhl.',
+        },
+        {
+          steps: [
+            'Přečtěte si odpověď a porovnejte ji s otázkou, očekávanými kartami a body.',
+            'V části **Vaše hodnocení** jí dejte 1 (špatně) až 5 (dobře) za **Správnost**, **Úplnost**, **Srozumitelnost** a **Nepodložená tvrzení**. U nepodložených tvrzení znamená 5, že odpověď netvrdí nic, co na našich kartách není.',
+            'Případně napište komentář, třeba co je špatně, a klikněte na **Uložit hodnocení**.',
+          ],
+        },
+        {
+          p: 'Každý autor může hodnotit každou odpověď; má u ní jedno hodnocení a může ho později změnit. Hodnocení ostatních jsou pod odpovědí. **Shrnutí** nahoře ukazuje pro každou konfiguraci průměr ± směrodatnou odchylku každého kritéria, kolik odpovědí našlo očekávané karty a mediány časů. **Odpovědi a hodnocení (CSV)** a **Shrnutí (CSV)** je stáhnou do tabulky, třeba pro město nebo IZS.',
+        },
+        { note: 'Smazanou sadu testů, test ani personu nejde obnovit.' },
+        { img: 'studio-tests', alt: 'Stránka Testy se sadami, personami a běhy testů' },
+        { img: 'studio-test-set', alt: 'Test s otázkou a body očekávané odpovědi' },
+        { img: 'studio-personas', alt: 'Persona s profilem pro testovací otázku' },
+        { img: 'studio-test-run', alt: 'Shrnutí běhu testů porovnávající konfigurace' },
+        { img: 'studio-test-rating', alt: 'Formulář hodnocení pod odpovědí v běhu testů' },
+      ],
+    },
+    {
       id: 'feedback',
       title: 'Zpětná vazba',
       blocks: [
@@ -354,6 +363,7 @@ export const cs: Manual = {
         {
           p: 'Před vydáním se podívejte na karty ke kontrole: bez zdroje, nebo neověřené déle než 12 měsíců. Release nikdy nezastaví, ale požádejte jejich Autory, ať je brzy zkontrolují.',
         },
+        { img: 'publisher-release-export', alt: 'Export Releasu ve zvoleném jazyce' },
       ],
     },
     {
