@@ -98,12 +98,26 @@ for (const [key, texts] of Object.entries(sample.appTexts)) {
 // A Test Run as the dev app uploads it (Android: StudioTests.kt), so the results page has something to show.
 const card = sample.cards[0];
 const question = { language: 'cs', persona: null, expectedCards: [card.id], mustSay: ['Šetřete baterii telefonu'], mustNotSay: ['Volejte 112'] };
+const ranAt = new Date();
+await writeDoc('testSets/sample-set', { name: 'Power outage', savedBy: localId, savedAt: ranAt });
+await writeDoc('testSets/sample-set/cases/case-1', {
+  question: card.versions.cs?.title ?? 'Co mám dělat?',
+  ...question,
+  order: 0,
+  savedBy: localId,
+  savedAt: ranAt,
+});
+await writeDoc('personas/sample-senior', {
+  name: 'Senior living alone',
+  profile: 'I am 80 and live alone. I walk with a stick.',
+  savedBy: localId,
+  savedAt: ranAt,
+});
 const state = { knowledgeBaseHash: sample.hash ?? 'sample', releaseNumber: null, appVersion: '1.0.0-dev', phone: 'samsung SM-A556B' };
 const configurations = [
   { model: 'Gemma-4-E2B-it', engine: 'skills', accelerator: 'CPU', allowGuesses: false },
   { model: 'Gemma-4-E2B-it', engine: 'card_search', accelerator: 'GPU', allowGuesses: true },
 ];
-const ranAt = new Date();
 await writeDoc('testRuns/sample-run', {
   testSet: 'sample-set',
   testSetName: 'Sample',

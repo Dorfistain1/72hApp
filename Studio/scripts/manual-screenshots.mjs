@@ -135,6 +135,7 @@ async function nav(page, name) {
   await page.keyboard.press('Escape');
 
   await openInTree(page, 'Power outage');
+  await page.locator('.card-rail .language-tabs button', { hasText: 'English' }).first().click();
   await shot(page, 'studio-card', [
     [page.locator('.card-title'), 1],
     [page.locator('.keywords'), 2],
@@ -144,9 +145,12 @@ async function nav(page, name) {
     [page.locator('.body-tools.dock-ghost'), 5],
   ]);
 
+  await shot(page, 'studio-card-sources', [[page.locator('.card-source').first(), 1]]);
+  await shot(page, 'studio-card-needs', [[page.locator('.need-texts'), 1]]);
+
   await page.locator('.ProseMirror').first().click();
   await page.keyboard.press('Control+End');
-  await page.keyboard.type(' Svíčky drž dál od záclon.');
+  await page.keyboard.type(' Keep candles away from curtains.');
   await shot(page, 'studio-card-save', [[page.locator('.card-rail [data-dock-item="save"] button'), 1]]);
   await page.keyboard.press('Control+s');
   // The save is sent to the dev app a moment later; the top bar shows its code again once it is there.
@@ -183,7 +187,7 @@ async function nav(page, name) {
     [page.locator('.deleted li button').first(), 2],
   ]);
 
-  // The Studio's own texts in Czech: mostly still to translate.
+  // The Studio's own texts in Czech.
   await page.locator('#studio-tree .tree-card', { hasText: 'Czech (cs)' }).nth(1).click();
   await page.waitForTimeout(1500);
   await shot(page, 'studio-translate', [
@@ -193,6 +197,43 @@ async function nav(page, name) {
 
   await nav(page, 'Dev app');
   await shot(page, 'studio-dev-app', [[page.locator('.topbar-nav button').first(), 1], [page.locator('.draft-code').first(), 2]]);
+
+  await nav(page, 'Needs');
+  await shot(page, 'studio-needs', [
+    [page.locator('.needs .primary'), 1],
+    [page.locator('.need-list .need-open').first(), 2],
+  ]);
+  await page.locator('.need-list .need-open').first().click();
+  await page.locator('.need-names').waitFor();
+  await shot(page, 'studio-need', [
+    [page.locator('.need-names'), 1],
+    [page.locator('.language-texts'), 2],
+  ]);
+
+  await nav(page, 'Tests');
+  await page.locator('.test-runs .need-open').first().waitFor();
+  await shot(page, 'studio-tests', [
+    [page.locator('.tests-actions'), 1],
+    [page.locator('.test-set-list').first(), 2],
+    [page.locator('.test-runs'), 3],
+  ]);
+  await page.locator('.test-set-list .need-open').first().click();
+  await page.locator('.test-case').first().waitFor();
+  await shot(page, 'studio-test-set', [[page.locator('.test-case').first(), 1]]);
+
+  await nav(page, 'Tests');
+  await page.locator('.tests-actions button', { hasText: 'Personas' }).click();
+  await page.locator('.persona-list').waitFor();
+  await shot(page, 'studio-personas', [[page.locator('.persona-list'), 1]]);
+
+  await nav(page, 'Tests');
+  await page.locator('.test-runs .need-open').first().click();
+  await page.locator('.run-table').waitFor();
+  await shot(page, 'studio-test-run', [
+    [page.locator('.run-table'), 1],
+    [page.locator('.tests-actions'), 2],
+  ]);
+  await shot(page, 'studio-test-rating', [[page.locator('.run-rating').first(), 1]]);
 
   await page.click('.topbar-feedback');
   await page.waitForTimeout(300);
@@ -207,6 +248,14 @@ async function nav(page, name) {
   // Publisher only
   await nav(page, 'Releases');
   await shot(page, 'publisher-releases', [[page.locator('.releases button', { hasText: 'Cut Release' }), 1]]);
+  await page.locator('.releases button', { hasText: 'Cut Release' }).click();
+  await page.locator('.release-list > li').first().waitFor();
+  await page.locator('.release-list > li button', { hasText: 'Export' }).first().click();
+  await page.locator('.release-export button').first().waitFor();
+  await shot(page, 'publisher-release-export', [
+    [page.locator('.release-list > li button', { hasText: 'Export' }).first(), 1],
+    [page.locator('.release-export'), 2],
+  ]);
   await nav(page, 'Team');
   await shot(page, 'publisher-team', [[page.locator('.team button', { hasText: 'New invite link' }), 1]]);
   await nav(page, 'Languages');

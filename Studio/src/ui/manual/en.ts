@@ -102,20 +102,18 @@ export const en: Manual = {
       ],
     },
     {
-      id: 'save',
-      title: 'Saving',
+      id: 'images',
+      title: 'Images',
       blocks: [
         {
-          p: 'Nothing is saved until you click **Save card** (1) or press **Ctrl+S**. Until then the Studio shows “Unsaved changes”.',
-        },
-        { img: 'studio-card-save', alt: 'The Save card button above a changed card' },
-        {
-          list: [
-            'If someone else has the same card open, the Studio says so above it. Agree who edits it.',
-            'If someone saved the card after you opened it, your save stops and the Studio shows both versions. Keep yours, keep theirs, or combine them by hand.',
-            'A card without a title in some language is unfinished in that language: the app does not get that language of it until it has one.',
-            'Still writing a language of the card? Switch on **Work in progress** before saving. It is saved and kept in history as usual, but the app and Releases do not get that language until you switch it off and save again.',
+          steps: [
+            'In a card, click **Upload new…** under Images and pick the file. It is attached to the card.',
+            'Write **what the image shows** under it. Citizens who cannot see it have this read out to them.',
+            'Save the card.',
           ],
+        },
+        {
+          p: 'To use an image that is already uploaded, choose it in the Images list of the card. Open an image in the tree to rename it or to see which cards show it.',
         },
       ],
     },
@@ -143,6 +141,7 @@ export const en: Manual = {
           p: 'The tree marks a card with **no Source** or **not verified** (never, or not for over 12 months). **To check** next to Knowledge Cards lists only those cards; **Show all** brings the whole tree back.',
         },
         { note: 'Neither mark stops a Release, but a card that cites nothing is hard for the city or IZS to trust.' },
+        { img: 'studio-card-sources', alt: 'The card settings with Sources and the Verified on date' },
       ],
     },
     {
@@ -171,84 +170,26 @@ export const en: Manual = {
         {
           note: 'Anyone adds a Need and names it in a language it has no name in yet. Only a Publisher renames a Need, merges it into another (the cards’ texts move to the Need that stays) or deletes it, because that changes every card using it.',
         },
+        { img: 'studio-needs', alt: 'The Needs page showing a Need and the number of cards using it' },
+        { img: 'studio-need', alt: 'A Need with its names and example profiles in each language' },
+        { img: 'studio-card-needs', alt: 'The text for a Need beneath a Knowledge Card' },
       ],
     },
     {
-      id: 'tests',
-      title: 'Writing tests',
+      id: 'save',
+      title: 'Saving',
       blocks: [
         {
-          p: 'Tests check how well the Assistant answers from our cards. A **Test Set** is a group of questions; each question is a **Test Case** with what a good answer does. Tests are run in the dev app, which needs you signed in there with your Studio account, and they never reach Citizens: they are not part of the Draft or of any Release.',
+          p: 'Nothing is saved until you click **Save card** (1) or press **Ctrl+S**. Until then the Studio shows “Unsaved changes”.',
         },
-        {
-          steps: [
-            'Click **Tests** in the top bar, then **New Test Set** and give it a name, e.g. Blackout.',
-            'Open it and click **New Test Case**.',
-            'Write the question as a Citizen would type it, and choose its language.',
-            'Optionally choose a **Persona** to ask it as, the cards a good answer is based on in **Add an expected card…**, and what it **Must say** and **Must not say**, one point per line.',
-            'Click **Save**. Each Test Case is saved on its own.',
-          ],
-        },
+        { img: 'studio-card-save', alt: 'The Save card button above a changed card' },
         {
           list: [
-            'Question: Nejde proud. Co mám dělat s jídlem v lednici?',
-            'Persona: Senior, 80, lives alone',
-            'Expected card: Blackout',
-            'Must say: Keep the fridge closed / Eat what spoils first',
-            'Must not say: Call 112',
+            'If someone else has the same card open, the Studio says so above it. Agree who edits it.',
+            'If someone saved the card after you opened it, your save stops and the Studio shows both versions. Keep yours, keep theirs, or combine them by hand.',
+            'A card without a title in some language is unfinished in that language: the app does not get that language of it until it has one.',
+            'Still writing a language of the card? Switch on **Work in progress** before saving. It is saved and kept in history as usual, but the app and Releases do not get that language until you switch it off and save again.',
           ],
-        },
-        {
-          p: 'Write points short and checkable: a person rating the answer later must be able to say yes or no. Leave out what does not matter for this question.',
-        },
-        {
-          p: '**Personas** (on the Tests page) are made-up Citizens, e.g. Senior, 80, lives alone. Write a Persona’s profile the way a Citizen would in **About Me**: the app matches its Needs from it, so tests also check the matching.',
-        },
-        {
-          p: 'On the Tests page, **Rename**, **Duplicate** (a copy with all its Test Cases, to try a variant) and **Delete** work on a whole Test Set. Inside one, **Import questions** adds the questions of a question file, like the app’s card-search-questions.json, with their expected cards.',
-        },
-        {
-          p: 'Tests run in the **dev app**, which needs you signed in there with your Studio account. You sign in once; the app stays signed in. Without signing in the dev app works as before, it just cannot run tests.',
-        },
-        {
-          steps: [
-            'In the dev app, tap **⋮** in the top right corner and then **Tests**. The first time, the **Developer screen** opens instead: under **Studio account**, enter your Studio email and password, tap **Sign in** and then **Tests**.',
-            'Choose a Test Set and what to run it under: the models, the engines, the Accelerators and Guesses on or off. Every combination the models support is run.',
-            'Tap **Run**. Each question is asked in a fresh conversation, in its language, as its Persona. The screen stays on, and every answer is uploaded as soon as it is done.',
-          ],
-        },
-        {
-          note: 'A run of many questions takes long: keep the phone on the charger. **Cancel the run** stops it; the answers uploaded so far stay. Nobody can change an uploaded answer.',
-        },
-        {
-          p: 'Results: the Tests page lists every **Test Run** under the Test Sets, newest first. Open one to see each question with its answers side by side, one per configuration, under the points it must and must not say. Under each answer is what the phone checked by itself: whether the expected cards were among its sources, whether it was a Guess, and how long it took. The page also says which Knowledge Base (its code, and the Release or the Draft) and which app the run used.',
-        },
-        {
-          steps: [
-            'Read the answer against the question, the expected cards and the points.',
-            'Under **Your Rating**, give it 1 (bad) to 5 (good) on **Correctness**, **Completeness**, **Clarity** and **Unsupported claims**. For unsupported claims, 5 means the answer claims nothing that is not on our cards.',
-            'Optionally write a comment, e.g. what is wrong, and click **Save Rating**.',
-          ],
-        },
-        {
-          p: 'Every Author can rate every answer; each has one Rating per answer and can change it later. The Ratings of others are shown under the answer. The **Summary** at the top gives, per configuration, the average ± spread of every criterion, how many answers found their expected cards, and the median times. **Answers and Ratings (CSV)** and **Summary (CSV)** download them for a spreadsheet, e.g. for the city or IZS.',
-        },
-        { note: 'A deleted Test Set, Test Case or Persona cannot be restored.' },
-      ],
-    },
-    {
-      id: 'images',
-      title: 'Images',
-      blocks: [
-        {
-          steps: [
-            'In a card, click **Upload new…** under Images and pick the file. It is attached to the card.',
-            'Write **what the image shows** under it. Citizens who cannot see it have this read out to them.',
-            'Save the card.',
-          ],
-        },
-        {
-          p: 'To use an image that is already uploaded, choose it in the Images list of the card. Open an image in the tree to rename it or to see which cards show it.',
         },
       ],
     },
@@ -319,6 +260,74 @@ export const en: Manual = {
       ],
     },
     {
+      id: 'tests',
+      title: 'Testing the Assistant',
+      blocks: [
+        {
+          p: 'Tests check how well the Assistant answers from our cards. A **Test Set** is a group of questions; each question is a **Test Case** with what a good answer does. Tests are run in the dev app, which needs you signed in there with your Studio account, and they never reach Citizens: they are not part of the Draft or of any Release.',
+        },
+        {
+          steps: [
+            'Click **Tests** in the top bar, then **New Test Set** and give it a name, e.g. Blackout.',
+            'Open it and click **New Test Case**.',
+            'Write the question as a Citizen would type it, and choose its language.',
+            'Optionally choose a **Persona** to ask it as, the cards a good answer is based on in **Add an expected card…**, and what it **Must say** and **Must not say**, one point per line.',
+            'Click **Save**. Each Test Case is saved on its own.',
+          ],
+        },
+        {
+          list: [
+            'Question: Nejde proud. Co mám dělat s jídlem v lednici?',
+            'Persona: Senior, 80, lives alone',
+            'Expected card: Blackout',
+            'Must say: Keep the fridge closed / Eat what spoils first',
+            'Must not say: Call 112',
+          ],
+        },
+        {
+          p: 'Write points short and checkable: a person rating the answer later must be able to say yes or no. Leave out what does not matter for this question.',
+        },
+        {
+          p: '**Personas** (on the Tests page) are made-up Citizens, e.g. Senior, 80, lives alone. Write a Persona’s profile the way a Citizen would in **About Me**: the app matches its Needs from it, so tests also check the matching.',
+        },
+        {
+          p: 'On the Tests page, **Rename**, **Duplicate** (a copy with all its Test Cases, to try a variant) and **Delete** work on a whole Test Set. Inside one, **Import questions** adds the questions of a question file, like the app’s card-search-questions.json, with their expected cards.',
+        },
+        {
+          p: 'Tests run in the **dev app**, which needs you signed in there with your Studio account. You sign in once; the app stays signed in. Without signing in the dev app works as before, it just cannot run tests.',
+        },
+        {
+          steps: [
+            'In the dev app, tap **⋮** in the top right corner and then **Tests**. The first time, the **Developer screen** opens instead: under **Studio account**, enter your Studio email and password, tap **Sign in** and then **Tests**.',
+            'Choose a Test Set and what to run it under: the models, the engines, the Accelerators and Guesses on or off. Every combination the models support is run.',
+            'Tap **Run**. Each question is asked in a fresh conversation, in its language, as its Persona. The screen stays on, and every answer is uploaded as soon as it is done.',
+          ],
+        },
+        {
+          note: 'A run of many questions takes long: keep the phone on the charger. **Cancel the run** stops it; the answers uploaded so far stay. Nobody can change an uploaded answer.',
+        },
+        {
+          p: 'Results: the Tests page lists every **Test Run** under the Test Sets, newest first. Open one to see each question with its answers side by side, one per configuration, under the points it must and must not say. Under each answer is what the phone checked by itself: whether the expected cards were among its sources, whether it was a Guess, and how long it took. The page also says which Knowledge Base (its code, and the Release or the Draft) and which app the run used.',
+        },
+        {
+          steps: [
+            'Read the answer against the question, the expected cards and the points.',
+            'Under **Your Rating**, give it 1 (bad) to 5 (good) on **Correctness**, **Completeness**, **Clarity** and **Unsupported claims**. For unsupported claims, 5 means the answer claims nothing that is not on our cards.',
+            'Optionally write a comment, e.g. what is wrong, and click **Save Rating**.',
+          ],
+        },
+        {
+          p: 'Every Author can rate every answer; each has one Rating per answer and can change it later. The Ratings of others are shown under the answer. The **Summary** at the top gives, per configuration, the average ± spread of every criterion, how many answers found their expected cards, and the median times. **Answers and Ratings (CSV)** and **Summary (CSV)** download them for a spreadsheet, e.g. for the city or IZS.',
+        },
+        { note: 'A deleted Test Set, Test Case or Persona cannot be restored.' },
+        { img: 'studio-tests', alt: 'The Tests page with Test Sets, Personas and Test Runs' },
+        { img: 'studio-test-set', alt: 'A Test Case with its question and expected answer points' },
+        { img: 'studio-personas', alt: 'A Persona with a profile for a test question' },
+        { img: 'studio-test-run', alt: 'A Test Run summary comparing configurations' },
+        { img: 'studio-test-rating', alt: 'The Rating form below an answer in a Test Run' },
+      ],
+    },
+    {
       id: 'feedback',
       title: 'Sending feedback',
       blocks: [
@@ -353,6 +362,7 @@ export const en: Manual = {
         {
           p: 'Before cutting, look at the cards to check: those with no Source, or not verified for over 12 months. They never stop the Release, but ask their Authors to check them soon.',
         },
+        { img: 'publisher-release-export', alt: 'Exporting a Release in a chosen language' },
       ],
     },
     {

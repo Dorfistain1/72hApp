@@ -22,7 +22,8 @@ npm run manual:screenshots        # another
 ```
 
 `scripts/manual-screenshots.mjs` signs in as the seeded Publisher and writes
-`studio-*.png` and `publisher-*.png`. The Studio is shown in English. The
+`studio-*.png` and `publisher-*.png`, including Sources, Needs, Test Sets,
+Personas, Test Run results, Ratings and Release export. The Studio is shown in English. The
 Czech text still names the Studio's buttons as the Studio shows them in Czech
 (its built-in Studio Texts); `test/manual.test.ts` checks it. The dev app's
 own menu (Sync the Draft, Sync) is English only, so it stays English.
@@ -32,6 +33,11 @@ own menu (Sync the Draft, Sync) is English only, so it stays English.
 `app-menu.png`, `app-sync.png` and `app-settings.png` come from a phone
 running the `dev` app in Czech, on a **new conversation** (no messages, so
 nothing from earlier chats shows):
+
+The additional Sources, My needs, Studio sign-in and Test Run captures are
+tracked in [issue #46](https://github.com/Dorfistain1/72hApp/issues/46) for
+a machine with a connected phone and ADB. Retake the existing three at the
+same time so all app images show the polished UI.
 
 1. Hide notification icons: `adb shell settings put global sysui_demo_allowed 1`,
    then `adb shell am broadcast -a com.android.systemui.demo -e command enter`

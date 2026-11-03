@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BUILT_IN_STUDIO_TEXTS } from '../src/core';
+import { BUILT_IN_APP_TEXTS, BUILT_IN_STUDIO_TEXTS, missingTexts } from '../src/core';
 import { cs } from '../src/ui/manual/cs';
 import { en } from '../src/ui/manual/en';
 import type { Block, Manual } from '../src/ui/manual/types';
@@ -16,6 +16,12 @@ const outline = (manual: Manual) =>
   manual.sections.map((s) => ({ id: s.id, publisher: s.publisher ?? false, blocks: s.blocks.map(kind) }));
 
 describe('the team manual', () => {
+  it('starts with every App Text and Studio Text translated into Czech and English', () => {
+    for (const texts of [BUILT_IN_APP_TEXTS, BUILT_IN_STUDIO_TEXTS]) {
+      expect(Object.entries(texts).filter(([, wording]) => missingTexts(wording, ['cs', 'en']).length > 0)).toEqual([]);
+    }
+  });
+
   it('says the same in Czech as in English', () => {
     expect(outline(cs)).toEqual(outline(en));
   });
