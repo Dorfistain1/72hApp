@@ -18,6 +18,7 @@ import {
 } from '../core';
 import { BodyEditor, BodyView } from './BodyEditor';
 import { CardImages } from './CardImages';
+import { CardJsonFill } from './CardJsonFill';
 import { FolderSelect, type FolderOption } from './FolderSelect';
 import { ConflictPanel } from './ConflictPanel';
 import { HistoryPanel } from './HistoryPanel';
@@ -98,6 +99,8 @@ export function CardEditor({
   const { item, content: card, dirty, status, revision, conflict, combining, save, saveOnShortcut } = editor;
   const [chosen, setChosen] = useState<Language | null>(null);
   const [reference, setReference] = useState<Language | null>(null);
+  /** Counts cards filled in from JSON; the text editors remount to show the new text. */
+  const [filled, setFilled] = useState(0);
   /** On a narrow screen the settings are pulled down from under the toolbar. */
   const [settingsOpen, setSettingsOpen] = useState(false);
   const measure = useWidth();
@@ -181,6 +184,19 @@ export function CardEditor({
 
   const settings = (
     <div className="card-settings" id="card-settings">
+      <CardJsonFill
+        card={card}
+        context={{
+          languages: shown,
+          folders: folders.map((f) => ({ id: f.id, name: f.name, path: f.path })),
+          needs,
+        }}
+        onApply={(filledCard, written) => {
+          editor.edit(() => filledCard);
+          setFilled((n) => n + 1);
+          if (written.length > 0 && !written.includes(language)) choose(written[0]);
+        }}
+      />
       <div className="card-setting">
         <label className="item-label" htmlFor="card-folder">
           {t('studio.card.in')}
@@ -293,14 +309,14 @@ export function CardEditor({
               onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
             />
             <BodyEditor
-              key={`${revision}-${language}`}
+              key={`${revision}-${filled}-${language}`}
               markdown={version.body}
               onChange={(body) => editVersion({ body })}
               dockTools={docking ? { into: toolsHost } : undefined}
             />
           </article>
           <NeedTexts
-            key={`${revision}-${language}`}
+            key={`${revision}-${filled}-${language}`}
             texts={version.needTexts ?? {}}
             needs={needs}
             language={language}

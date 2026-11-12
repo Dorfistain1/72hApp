@@ -1435,8 +1435,7 @@ textarea.card-title:focus-visible {
   margin-top: 1rem;
   padding: 1.25rem 1.5rem 1.5rem;
   background: var(--paper);
-  border: 1px solid var(--rule);
-  border-left: 4px solid var(--removed);
+  border: 1px solid var(--removed);
   border-radius: var(--r-sheet);
 }
 
@@ -3284,6 +3283,28 @@ textarea.translate-target[readonly] {
   .switch-knob::after {
     transition: none;
   }
+}
+
+/* Fill the card from AI-made JSON: closed by default, at the top of the settings. */
+.card-json summary {
+  cursor: pointer;
+}
+
+.card-json[open] {
+  gap: 0.5rem;
+}
+
+.card-json .hint {
+  margin: 0;
+  font-size: 0.8125rem;
+}
+
+.card-json textarea {
+  width: 100%;
+  min-height: 6rem;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8125rem;
+  resize: vertical;
 }
 
 /* A card's Sources and Verified on date, in the settings. */

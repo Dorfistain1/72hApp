@@ -162,6 +162,16 @@ const EN = {
   'studio.card.newNeed': 'New Need…',
   'studio.card.removeNeedText': 'Remove the text for {need}',
 
+  'studio.cardJson.title': 'Fill with AI (JSON)',
+  'studio.cardJson.hint': 'Copy the instructions, give them to an AI together with your topic or notes, and paste the JSON it answers with. The card is filled in; nothing is saved until you save it.',
+  'studio.cardJson.copy': 'Copy instructions for the AI',
+  'studio.cardJson.copied': 'Instructions copied. Paste them into an AI, add your topic or notes after them.',
+  'studio.cardJson.copyFailed': 'The browser did not allow copying.',
+  'studio.cardJson.paste': 'Paste the JSON here',
+  'studio.cardJson.apply': 'Fill in the card',
+  'studio.cardJson.applied': 'Filled in: {languages}. Check the card, then save it.',
+  'studio.cardJson.noLanguages': 'settings only',
+
   'studio.body.label': 'Card body',
   'studio.body.formatting': 'Formatting',
   'studio.body.bold': 'Bold',
@@ -658,6 +668,16 @@ const CS: Record<CzechKey, string> = {
   'studio.card.chooseNeed': 'Vyberte potřebu…',
   'studio.card.newNeed': 'Nová potřeba…',
   'studio.card.removeNeedText': 'Odebrat text pro {need}',
+
+  'studio.cardJson.title': 'Vyplnit pomocí AI (JSON)',
+  'studio.cardJson.hint': 'Zkopírujte pokyny, předejte je AI spolu s tématem nebo poznámkami a vložte JSON, kterým odpoví. Karta se vyplní; nic se neuloží, dokud kartu sami neuložíte.',
+  'studio.cardJson.copy': 'Kopírovat pokyny pro AI',
+  'studio.cardJson.copied': 'Pokyny zkopírovány. Vložte je do AI a za ně připište téma nebo poznámky.',
+  'studio.cardJson.copyFailed': 'Prohlížeč kopírování nepovolil.',
+  'studio.cardJson.paste': 'Sem vložte JSON',
+  'studio.cardJson.apply': 'Vyplnit kartu',
+  'studio.cardJson.applied': 'Vyplněno: {languages}. Zkontrolujte kartu a uložte ji.',
+  'studio.cardJson.noLanguages': 'jen nastavení',
 
   'studio.body.label': 'Text karty',
   'studio.body.formatting': 'Formátování',
