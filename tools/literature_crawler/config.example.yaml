@@ -1,0 +1,101 @@
+project:
+  name: "72hApp source discovery"
+  timezone: "Europe/Prague"
+  thesis_description: >-
+    72hApp is an offline phone assistant for Czech citizens during a crisis such as a long
+    blackout, the first 72 hours when the state cannot help each person. It answers only
+    from short Knowledge Cards written by non-technical authors from official sources. We
+    are collecting sources to write those cards from. A good source is official, current,
+    applicable in Czechia, and gives steps an ordinary person can follow without
+    electricity, internet or special equipment. Topics: water; food; heat and cooking
+    without power; light and power; hygiene; first aid and CPR; medication and chronic
+    illness; communication and warnings; documents, cash and evacuation bag; evacuation
+    and shelter; children, elderly and disabled people; pets; CBRN and other hazards.
+
+db_path: "data/research.db"
+
+search:
+  languages: ["cs", "en"]
+  max_results_per_query_provider: 200
+
+snowball:
+  enabled: false
+  max_depth: 2
+  max_backward_per_paper: 100
+  max_forward_per_paper: 100
+  expand_only_if_priority_score_gte: 35
+  max_total_new_nodes: 10000
+
+providers:
+  openalex:
+    enabled: false
+    requests_per_second: 2
+    mailto_env: "OPENALEX_MAILTO"
+  semantic_scholar:
+    enabled: false
+    requests_per_second: 0.3
+    api_key_env: "SEMANTIC_SCHOLAR_API_KEY"
+  crossref:
+    enabled: false
+    requests_per_second: 1
+    mailto_env: "CROSSREF_MAILTO"
+  dblp:
+    enabled: false
+    requests_per_second: 0.5
+  arxiv:
+    enabled: false
+    requests_per_second: 0.33
+  google_web:
+    enabled: false
+    headless: true
+    min_delay_seconds: 8
+    max_delay_seconds: 15
+  google_scholar:
+    enabled: false
+    headless: true
+  bing:
+    enabled: false
+  duckduckgo:
+    enabled: true
+
+workers:
+  api: 4
+  browser: 1
+
+budget:
+  max_total_works: 10000
+  max_search_results_per_query_provider: 50
+  max_snowball_depth: 2
+  max_runtime_hours: null
+
+export:
+  jsonl: "data/exports/sources.jsonl"
+  json: "data/exports/sources.json"
+  csv: "data/exports/sources.csv"
+
+retry:
+  schedule_seconds: [10, 30, 120, 600, 1800]
+
+documents:
+  enabled: true
+  fetch_only_if_priority_score_gte: 40
+  max_documents: 500
+  max_file_size_mb: 25
+  timeout_seconds: 30
+
+# Local-LLM 0-100 source scoring. Runs as its own
+# batch pass (`litcrawl score`), never inside `litcrawl run`'s discovery
+# loop -- a 14B-class local model can take tens of seconds per call, which
+# would stall the whole crawler if it shared the same sequential loop.
+llm_scoring:
+  enabled: true
+  backend: "ollama"
+  base_url: "http://localhost:11434"
+  model: "qwen3:14b"
+  system_prompt_version: "izs1"
+  max_evidence_chars: 9000
+  timeout_seconds: 120
+  always_score_priority_gte: 40
+  maybe_score_priority_gte: 25
+  max_scored_works: 400
+  tier2_top_n: 100

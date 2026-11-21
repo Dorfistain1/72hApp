@@ -1,0 +1,28 @@
+{
+  "id": "https://openalex.org/W111",
+  "doi": "https://doi.org/10.1/oa-example",
+  "display_name": "Large Language Models for Requirements Engineering",
+  "publication_year": 2024,
+  "publication_date": "2024-03-01",
+  "type": "article",
+  "language": "en",
+  "cited_by_count": 12,
+  "referenced_works": ["https://openalex.org/W1", "https://openalex.org/W2"],
+  "primary_location": {
+    "landing_page_url": "https://example.org/landing",
+    "pdf_url": "https://example.org/paper.pdf",
+    "source": {"display_name": "Journal of Requirements"}
+  },
+  "open_access": {"is_oa": true, "oa_url": "https://example.org/oa.pdf"},
+  "authorships": [
+    {"author": {"display_name": "Jane Doe"}},
+    {"author": {"display_name": "John Smith"}}
+  ],
+  "abstract_inverted_index": {
+    "LLMs": [0],
+    "help": [1],
+    "extract": [2],
+    "requirements.": [3]
+  },
+  "ids": {"mag": "12345"}
+}

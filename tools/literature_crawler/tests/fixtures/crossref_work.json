@@ -1,0 +1,15 @@
+{
+  "DOI": "10.1/cr-example",
+  "title": ["Structured Extraction of Requirements Using LLMs"],
+  "author": [{"given": "Alice", "family": "Example"}],
+  "type": "journal-article",
+  "issued": {"date-parts": [[2023, 6]]},
+  "container-title": ["Requirements Journal"],
+  "URL": "https://example.org/cr-landing",
+  "is-referenced-by-count": 7,
+  "references-count": 2,
+  "reference": [
+    {"DOI": "10.1/ref1", "article-title": "Foundational NLP Extraction", "year": "2019"},
+    {"unstructured": "Some report with no DOI, 2020"}
+  ]
+}

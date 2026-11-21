@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>litcrawler viewer - 72hApp source discovery</title>
+<style>
+  :root {
+    --bg: #f7f7f8; --panel: #ffffff; --border: #e2e2e6; --text: #1c1c1f; --muted: #6b6b76;
+    --accent: #3457d5; --include: #1a8a4a; --maybe: #b5860b; --exclude: #b03030;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); }
+  header { padding: 14px 20px; background: var(--panel); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0 0 10px; font-weight: 600; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .filters input, .filters select { padding: 6px 8px; border: 1px solid var(--border); border-radius: 6px; font-size: 13px; background: #fff; }
+  .filters input[type=text] { min-width: 220px; }
+  .filters input[type=number] { width: 70px; }
+  .filters button { padding: 6px 12px; border: 1px solid var(--accent); border-radius: 6px; font-size: 13px;
+    background: var(--accent); color: #fff; cursor: pointer; }
+  .filters button:hover { opacity: .9; }
+  .filters button.include { border-color: var(--include); background: var(--include); }
+  .stat { font-size: 12px; color: var(--muted); margin-left: auto; }
+  main { padding: 16px 20px; display: flex; gap: 16px; align-items: flex-start; }
+  table { border-collapse: collapse; width: 100%; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 13px; vertical-align: top; }
+  th { cursor: pointer; user-select: none; color: var(--muted); font-weight: 600; background: #fafafa; white-space: nowrap; }
+  th.active { color: var(--accent); }
+  tr:hover td { background: #fafbff; }
+  tr.row { cursor: pointer; }
+  .title { font-weight: 500; }
+  .authors, .venue { color: var(--muted); font-size: 12px; }
+  .badge { display: inline-block; padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .badge.include { background: #e6f6ec; color: var(--include); }
+  .badge.maybe { background: #fbf1da; color: var(--maybe); }
+  .badge.exclude { background: #fbe8e8; color: var(--exclude); }
+  .score { font-variant-numeric: tabular-nums; }
+  .rank { font-variant-numeric: tabular-nums; color: var(--muted); width: 1%; white-space: nowrap; text-align: right; }
+  .pager { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 13px; }
+  .pager button { padding: 5px 10px; border: 1px solid var(--border); background: #fff; border-radius: 6px; cursor: pointer; }
+  .pager button:disabled { opacity: .4; cursor: default; }
+  #detail { width: 420px; flex: none; position: sticky; top: 76px; background: var(--panel); border: 1px solid var(--border);
+    border-radius: 8px; padding: 16px; max-height: calc(100vh - 100px); overflow-y: auto; }
+  #detail.empty { color: var(--muted); font-size: 13px; }
+  #detail h2 { font-size: 15px; margin: 0 0 6px; }
+  #detail .meta { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  #detail .section { margin-top: 12px; }
+  #detail .section h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); margin: 0 0 6px; }
+  #detail p { font-size: 13px; line-height: 1.5; margin: 0 0 8px; }
+  #detail a { color: var(--accent); }
+  #detail ul { margin: 4px 0; padding-left: 18px; font-size: 13px; }
+  .decision-buttons { display: flex; gap: 6px; margin-bottom: 8px; }
+  .decision-buttons button { flex: 1; padding: 6px 4px; border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 12px; }
+  .decision-buttons button.active.include { background: var(--include); color: #fff; border-color: var(--include); }
+  .decision-buttons button.active.maybe { background: var(--maybe); color: #fff; border-color: var(--maybe); }
+  .decision-buttons button.active.exclude { background: var(--exclude); color: #fff; border-color: var(--exclude); }
+  #detail textarea { width: 100%; font-size: 12px; padding: 6px; border-radius: 6px; border: 1px solid var(--border); resize: vertical; min-height: 44px; }
+  .subscores { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; font-size: 12px; }
+  .provenance { font-size: 12px; color: var(--muted); }
+  .provenance li { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>litcrawler viewer - 72hApp source discovery</h1>
+  <div class="filters">
+    <input id="q" type="text" placeholder="Search title/abstract…">
+    <select id="sourceType"><option value="">Any type</option></select>
+    <select id="decision">
+      <option value="">Any decision</option>
+      <option value="unset">Undecided</option>
+      <option value="include">Include</option>
+      <option value="maybe">Maybe</option>
+      <option value="exclude">Exclude</option>
+    </select>
+    <label>min priority <input id="minPriority" type="number" min="0" max="100"></label>
+    <label>min LLM score <input id="minLlm" type="number" min="0" max="100"></label>
+    <span class="stat" id="statLine"></span>
+  </div>
+  <div class="filters" style="margin-top:8px">
+    <label>Export top <input id="exportLimit" type="number" min="1" max="2000" value="50" style="width:80px"></label>
+    <button id="exportBtn">Download JSON</button>
+    <button id="exportIncludedBtn" class="include">Download included (JSON)</button>
+    <button id="exportReviewedXlsxBtn">Download handpicked (Excel)</button>
+    <span class="provenance" id="exportHint"></span>
+  </div>
+</header>
+<main>
+  <div style="flex:1">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th data-sort="title">Title</th>
+          <th data-sort="year">Year</th>
+          <th>Type</th>
+          <th data-sort="priority">Priority</th>
+          <th data-sort="llm_score">LLM score</th>
+          <th data-sort="citations">Cites</th>
+          <th>Decision</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="pager">
+      <button id="prevPage">← Prev</button>
+      <span id="pageInfo"></span>
+      <button id="nextPage">Next →</button>
+    </div>
+  </div>
+  <div id="detail" class="empty">Select a source to see details.</div>
+</main>
+
+<script>
+const state = { q: "", sourceType: "", decision: "", minPriority: "", minLlm: "", sort: "priority", dir: "desc", limit: 50, offset: 0, total: 0 };
+
+function qs(id) { return document.getElementById(id); }
+
+async function loadMeta() {
+  const r = await fetch("/api/meta");
+  const data = await r.json();
+  const sel = qs("sourceType");
+  for (const t of data.source_types) {
+    const opt = document.createElement("option");
+    opt.value = t; opt.textContent = t;
+    sel.appendChild(opt);
+  }
+  qs("statLine").textContent = `${data.stats.works_total} sources · ${data.stats.citation_edges} citation edges`;
+}
+
+function buildFilterParams() {
+  const p = new URLSearchParams();
+  if (state.q) p.set("q", state.q);
+  if (state.sourceType) p.set("source_type", state.sourceType);
+  if (state.decision) p.set("decision", state.decision);
+  if (state.minPriority !== "") p.set("min_priority_score", state.minPriority);
+  if (state.minLlm !== "") p.set("min_llm_score", state.minLlm);
+  p.set("sort", state.sort);
+  p.set("dir", state.dir);
+  return p;
+}
+
+function buildParams() {
+  const p = buildFilterParams();
+  p.set("limit", state.limit);
+  p.set("offset", state.offset);
+  return p;
+}
+
+function fmtScore(v) { return v === null || v === undefined ? "—" : Math.round(v); }
+
+async function loadWorks() {
+  const r = await fetch("/api/works?" + buildParams());
+  const data = await r.json();
+  state.total = data.total;
+  const tbody = qs("rows");
+  tbody.innerHTML = "";
+  data.items.forEach((w, i) => {
+    const tr = document.createElement("tr");
+    tr.className = "row";
+    tr.onclick = () => showDetail(w.id);
+    const decisionBadge = w.manual_decision ? `<span class="badge ${escapeHtml(w.manual_decision)}">${escapeHtml(w.manual_decision)}</span>` : "";
+    tr.innerHTML = `
+      <td class="rank">${state.offset + i + 1}</td>
+      <td><div class="title">${escapeHtml(w.title)}</div>
+          <div class="authors">${escapeHtml((w.authors||[]).join(", "))}</div>
+          <div class="venue">${escapeHtml(w.venue||"")}</div></td>
+      <td>${w.year ?? ""}</td>
+      <td>${escapeHtml(w.source_type||"")}</td>
+      <td class="score">${fmtScore(w.priority_score)}</td>
+      <td class="score">${fmtScore(w.llm_score)}</td>
+      <td class="score">${w.citation_count ?? ""}</td>
+      <td>${decisionBadge}</td>`;
+    tbody.appendChild(tr);
+  });
+  const shown = data.items.length ? state.offset + 1 : 0;
+  qs("pageInfo").textContent = `${shown}-${state.offset + data.items.length} of ${state.total}`;
+  qs("prevPage").disabled = state.offset === 0;
+  qs("nextPage").disabled = state.offset + state.limit >= state.total;
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+// URLs come from crawled/scraped sources (search results, provider metadata)
+// and are untrusted -- only allow http(s) so a javascript: or data: URL can
+// never end up as a clickable href.
+function sanitizeUrl(url) {
+  try {
+    const parsed = new URL(url, window.location.href);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return parsed.href;
+  } catch (e) { /* unparsable, fall through */ }
+  return null;
+}
+
+async function showDetail(id) {
+  const r = await fetch(`/api/works/${id}`);
+  if (!r.ok) return;
+  const d = await r.json();
+  const w = d.work;
+  const panel = qs("detail");
+  panel.classList.remove("empty");
+
+  // Two-tier scoring: pick each axis's most recent row explicitly rather
+  // than "most recent row regardless of axis" -- a newer tier2 pass must
+  // never get displayed as if it were the tier1 topic_fit breakdown.
+  const topicFitScore = d.llm_scores.find(s => s.axis === "topic_fit");
+  const researchValueScore = d.llm_scores.find(s => s.axis === "research_value");
+
+  let scoreSection = "";
+  if (topicFitScore) {
+    const sub = JSON.parse(topicFitScore.subscores_json || "{}");
+    let raw = {};
+    try { raw = JSON.parse(topicFitScore.raw_output_json); } catch (e) {}
+    scoreSection = `
+      <div class="section"><h3>Topic fit (${escapeHtml(topicFitScore.model_name)}@${escapeHtml(topicFitScore.system_prompt_version)})</h3>
+        <p><b>${escapeHtml(topicFitScore.score)}</b> raw (this rubric's own scale) —
+           <b>${escapeHtml(topicFitScore.normalized_score)}/100</b> normalized (used for sorting/ranking) —
+           ${escapeHtml(topicFitScore.classification)} (confidence ${escapeHtml(raw.confidence ?? "?")})</p>
+        <div class="subscores">
+          ${Object.entries(sub).map(([k,v]) => `<div>${escapeHtml(k)}</div><div>${escapeHtml(v)}</div>`).join("")}
+        </div>
+        ${(raw.recommended_use||[]).length ? `<p><b>Topics:</b> ${raw.recommended_use.map(x=>escapeHtml(x)).join(", ")}</p>` : ""}
+        ${(raw.why_useful||[]).length ? `<p><b>Why useful:</b></p><ul>${raw.why_useful.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+        ${(raw.limitations||[]).length ? `<p><b>Limitations:</b></p><ul>${raw.limitations.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+      </div>`;
+  }
+
+  let researchValueSection = "";
+  if (researchValueScore) {
+    const sub = JSON.parse(researchValueScore.subscores_json || "{}");
+    let raw = {};
+    try { raw = JSON.parse(researchValueScore.raw_output_json); } catch (e) {}
+    researchValueSection = `
+      <div class="section"><h3>Research value (tier 2)</h3>
+        <div class="subscores">
+          ${Object.entries(sub).map(([k,v]) => `<div>${escapeHtml(k)}</div><div>${escapeHtml(v)}</div>`).join("")}
+        </div>
+        ${(raw.reusable_elements||[]).length ? `<p><b>Reusable elements:</b></p><ul>${raw.reusable_elements.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+        ${(raw.quality_flags||[]).length ? `<p><b>Quality flags:</b></p><ul>${raw.quality_flags.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+        ${(raw.limitations||[]).length ? `<p><b>Limitations:</b></p><ul>${raw.limitations.map(x=>`<li>${escapeHtml(x)}</li>`).join("")}</ul>` : ""}
+      </div>`;
+  }
+
+  const urlLinks = d.urls.map(u => {
+    const raw = u.canonical_url || u.url;
+    const safe = sanitizeUrl(raw);
+    const linkOrText = safe
+      ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${escapeHtml(u.url_type)}</a>`
+      : `${escapeHtml(u.url_type)} <span class="provenance">(unrecognized URL scheme, not linked: ${escapeHtml(raw)})</span>`;
+    return `<li>${linkOrText} <span class="provenance">(${escapeHtml(u.provider||"")})</span></li>`;
+  }).join("");
+  const provenance = d.discoveries.map(x => `<li>${escapeHtml(x.discovery_method)} via ${escapeHtml(x.provider)} (depth ${x.depth})</li>`).join("");
+
+  // host of the first known link, for judging the publisher at a glance
+  let host = "";
+  for (const u of d.urls) {
+    const safe = sanitizeUrl(u.canonical_url || u.url);
+    if (safe) { host = new URL(safe).hostname.replace(/^www\./, ""); break; }
+  }
+
+  panel.innerHTML = `
+    <h2>${escapeHtml(w.canonical_title || w.original_title || "(untitled)")}</h2>
+    ${host ? `<div class="meta"><b>Host:</b> ${escapeHtml(host)}</div>` : ""}
+    <div class="meta">${escapeHtml((d.authors||[]).join(", "))} · ${w.year ?? "?"} · ${escapeHtml(w.source_type||"")}</div>
+
+    <div class="decision-buttons">
+      <button data-d="include" class="${w.manual_decision === "include" ? "active include" : ""}">Include</button>
+      <button data-d="maybe" class="${w.manual_decision === "maybe" ? "active maybe" : ""}">Maybe</button>
+      <button data-d="exclude" class="${w.manual_decision === "exclude" ? "active exclude" : ""}">Exclude</button>
+    </div>
+    <textarea id="reasonBox" placeholder="Reason (optional)">${escapeHtml(w.manual_decision_reason || "")}</textarea>
+
+    ${w.abstract ? `<div class="section"><h3>Abstract</h3><p>${escapeHtml(w.abstract)}</p></div>` : ""}
+    ${scoreSection}
+    ${researchValueSection}
+    <div class="section"><h3>Links</h3><ul>${urlLinks || "<li>none known</li>"}</ul></div>
+    <div class="section"><h3>Discovery</h3><ul class="provenance">${provenance || "<li>unknown</li>"}</ul></div>
+  `;
+
+  panel.querySelectorAll(".decision-buttons button").forEach(btn => {
+    btn.onclick = async () => {
+      const isActive = btn.classList.contains("active");
+      const decision = isActive ? null : btn.dataset.d;
+      const reason = qs("reasonBox").value || null;
+      await fetch(`/api/works/${id}/decision`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({decision, reason}),
+      });
+      showDetail(id);
+      loadWorks();
+    };
+  });
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+
+const reload = debounce(() => { state.offset = 0; loadWorks(); }, 250);
+
+qs("q").addEventListener("input", e => { state.q = e.target.value; reload(); });
+qs("sourceType").addEventListener("change", e => { state.sourceType = e.target.value; reload(); });
+qs("decision").addEventListener("change", e => { state.decision = e.target.value; reload(); });
+qs("minPriority").addEventListener("input", e => { state.minPriority = e.target.value; reload(); });
+qs("minLlm").addEventListener("input", e => { state.minLlm = e.target.value; reload(); });
+
+document.querySelectorAll("th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const key = th.dataset.sort;
+    if (state.sort === key) { state.dir = state.dir === "desc" ? "asc" : "desc"; }
+    else { state.sort = key; state.dir = "desc"; }
+    document.querySelectorAll("th[data-sort]").forEach(t => t.classList.remove("active"));
+    th.classList.add("active");
+    state.offset = 0;
+    loadWorks();
+  });
+});
+
+qs("prevPage").onclick = () => { state.offset = Math.max(0, state.offset - state.limit); loadWorks(); };
+qs("nextPage").onclick = () => { state.offset += state.limit; loadWorks(); };
+
+qs("exportBtn").onclick = () => {
+  const n = Math.max(1, Math.min(2000, parseInt(qs("exportLimit").value, 10) || 50));
+  const p = buildFilterParams();
+  p.set("limit", n);
+  const hint = qs("exportHint");
+  hint.textContent = `Preparing top ${n}…`;
+  // Content-Disposition: attachment on the response makes the browser
+  // download this instead of navigating away from the page.
+  window.location.href = "/api/export?" + p.toString();
+  setTimeout(() => { hint.textContent = ""; }, 2000);
+};
+
+qs("exportIncludedBtn").onclick = () => {
+  // Deliberately ignores the search/type/min-score filters currently set
+  // in the UI -- "include" is a deliberate manual curation and this button
+  // means "give me everything I marked include", not a filtered subset of
+  // it. Still respects the current sort order. limit=2000 (the API's own
+  // cap) since the whole point is ALL included works, not a top-N slice.
+  const p = new URLSearchParams();
+  p.set("decision", "include");
+  p.set("sort", state.sort);
+  p.set("dir", state.dir);
+  p.set("limit", 2000);
+  const hint = qs("exportHint");
+  hint.textContent = "Preparing included…";
+  window.location.href = "/api/export?" + p.toString();
+  setTimeout(() => { hint.textContent = ""; }, 2000);
+};
+
+qs("exportReviewedXlsxBtn").onclick = () => {
+  const hint = qs("exportHint");
+  hint.textContent = "Preparing handpicked workbook…";
+  window.location.href = "/api/export/reviewed.xlsx";
+  setTimeout(() => { hint.textContent = ""; }, 2000);
+};
+
+loadMeta();
+loadWorks();
+</script>
+</body>
+</html>

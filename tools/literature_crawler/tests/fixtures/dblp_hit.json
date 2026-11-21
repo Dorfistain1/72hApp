@@ -1,0 +1,18 @@
+{
+  "info": {
+    "title": "Requirements Engineering Meets Large Language Models.",
+    "venue": "REFSQ",
+    "year": "2024",
+    "type": "Conference and Workshop Papers",
+    "key": "conf/refsq/DoeSmith24",
+    "doi": "10.1/dblp-example",
+    "ee": "https://doi.org/10.1/dblp-example",
+    "url": "https://dblp.org/rec/conf/refsq/DoeSmith24",
+    "authors": {
+      "author": [
+        {"text": "Jane Doe"},
+        {"text": "John Smith"}
+      ]
+    }
+  }
+}

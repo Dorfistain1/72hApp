@@ -1,0 +1,6 @@
+use_default_settings: true
+server:
+  secret_key: "local-only-change-me"
+  limiter: false   # local, single user; the limiter needs Redis
+search:
+  formats: [html, json]
